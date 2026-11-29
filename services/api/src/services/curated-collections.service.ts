@@ -48,6 +48,9 @@ export interface UserPreferencesRecord {
   viewMode: 'collections' | 'grid';
   onboardingCompleted: boolean;
   onboardingStep: number;
+  autoGroupSuggestionsEnabled: boolean;
+  dismissedGroupSuggestions: string[];
+  movedOutGroupSignals: Record<string, string[]>;
   updatedAt: string;
 }
 
@@ -262,6 +265,18 @@ export class CuratedCollectionsService {
           onboarding_step INTEGER NOT NULL DEFAULT 0,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
+      `;
+      await sql`
+        ALTER TABLE user_preferences
+        ADD COLUMN IF NOT EXISTS auto_group_suggestions_enabled BOOLEAN NOT NULL DEFAULT TRUE
+      `;
+      await sql`
+        ALTER TABLE user_preferences
+        ADD COLUMN IF NOT EXISTS dismissed_group_suggestions JSONB NOT NULL DEFAULT '[]'::jsonb
+      `;
+      await sql`
+        ALTER TABLE user_preferences
+        ADD COLUMN IF NOT EXISTS moved_out_group_signals JSONB NOT NULL DEFAULT '{}'::jsonb
       `;
       this.tablesEnsured = true;
     } catch (err: any) {
@@ -906,8 +921,45 @@ export class CuratedCollectionsService {
   }
 
   // =========================================================================
-  // USER PREFERENCES (VIEW MODE + CLOUD ONBOARDING FLAG)
+  // USER PREFERENCES (VIEW MODE + CLOUD ONBOARDING + AUTO-GROUP SUGGESTIONS)
   // =========================================================================
+  private static sanitizeDismissedGroupSuggestions(raw: unknown): string[] {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of raw) {
+      if (typeof item !== 'string') continue;
+      const trimmed = item.trim().slice(0, 200);
+      if (!trimmed || seen.has(trimmed)) continue;
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+    return out.length > 500 ? out.slice(-500) : out;
+  }
+
+  private static sanitizeMovedOutGroupSignals(raw: unknown): Record<string, string[]> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out: Record<string, string[]> = {};
+    const entries = Object.entries(raw as Record<string, unknown>).slice(0, 100);
+    for (const [groupKey, list] of entries) {
+      const cleanGroup = String(groupKey || '').trim().slice(0, 128);
+      if (!cleanGroup || !Array.isArray(list)) continue;
+      const seen = new Set<string>();
+      const signals: string[] = [];
+      for (const item of list) {
+        if (typeof item !== 'string') continue;
+        const trimmed = item.trim().slice(0, 200);
+        if (!trimmed || seen.has(trimmed)) continue;
+        seen.add(trimmed);
+        signals.push(trimmed);
+      }
+      if (signals.length > 0) {
+        out[cleanGroup] = signals.length > 200 ? signals.slice(-200) : signals;
+      }
+    }
+    return out;
+  }
+
   public static async getUserPreferences(userId: string): Promise<UserPreferencesRecord> {
     await this.ensureTables();
     const fallback: UserPreferencesRecord = {
@@ -915,6 +967,9 @@ export class CuratedCollectionsService {
       viewMode: 'collections',
       onboardingCompleted: false,
       onboardingStep: 0,
+      autoGroupSuggestionsEnabled: true,
+      dismissedGroupSuggestions: [],
+      movedOutGroupSignals: {},
       updatedAt: new Date().toISOString(),
     };
     const db = getDb();
@@ -929,6 +984,11 @@ export class CuratedCollectionsService {
           viewMode: rows[0].viewMode === 'grid' ? 'grid' : 'collections',
           onboardingCompleted: Boolean(rows[0].onboardingCompleted),
           onboardingStep: Number(rows[0].onboardingStep) || 0,
+          autoGroupSuggestionsEnabled: typeof rows[0].autoGroupSuggestionsEnabled === 'boolean'
+            ? rows[0].autoGroupSuggestionsEnabled
+            : true,
+          dismissedGroupSuggestions: this.sanitizeDismissedGroupSuggestions(rows[0].dismissedGroupSuggestions),
+          movedOutGroupSignals: this.sanitizeMovedOutGroupSignals(rows[0].movedOutGroupSignals),
           updatedAt: rows[0].updatedAt.toISOString(),
         };
       }
@@ -938,7 +998,14 @@ export class CuratedCollectionsService {
 
   public static async updateUserPreferences(
     userId: string,
-    patch: Partial<{ viewMode: 'collections' | 'grid'; onboardingCompleted: boolean; onboardingStep: number }>
+    patch: Partial<{
+      viewMode: 'collections' | 'grid';
+      onboardingCompleted: boolean;
+      onboardingStep: number;
+      autoGroupSuggestionsEnabled: boolean;
+      dismissedGroupSuggestions: string[];
+      movedOutGroupSignals: Record<string, string[]>;
+    }>
   ): Promise<UserPreferencesRecord> {
     await this.ensureTables();
     const current = await this.getUserPreferences(userId);
@@ -947,6 +1014,15 @@ export class CuratedCollectionsService {
       viewMode: patch.viewMode === 'grid' ? 'grid' : (patch.viewMode === 'collections' ? 'collections' : current.viewMode),
       onboardingCompleted: typeof patch.onboardingCompleted === 'boolean' ? patch.onboardingCompleted : current.onboardingCompleted,
       onboardingStep: typeof patch.onboardingStep === 'number' ? Math.max(0, Math.min(20, patch.onboardingStep)) : current.onboardingStep,
+      autoGroupSuggestionsEnabled: typeof patch.autoGroupSuggestionsEnabled === 'boolean'
+        ? patch.autoGroupSuggestionsEnabled
+        : current.autoGroupSuggestionsEnabled,
+      dismissedGroupSuggestions: Array.isArray(patch.dismissedGroupSuggestions)
+        ? this.sanitizeDismissedGroupSuggestions(patch.dismissedGroupSuggestions)
+        : current.dismissedGroupSuggestions,
+      movedOutGroupSignals: (patch.movedOutGroupSignals && typeof patch.movedOutGroupSignals === 'object' && !Array.isArray(patch.movedOutGroupSignals))
+        ? this.sanitizeMovedOutGroupSignals(patch.movedOutGroupSignals)
+        : current.movedOutGroupSignals,
       updatedAt: new Date().toISOString(),
     };
     this.memUserPrefs.set(userId, next);
@@ -957,6 +1033,9 @@ export class CuratedCollectionsService {
         viewMode: next.viewMode,
         onboardingCompleted: next.onboardingCompleted,
         onboardingStep: next.onboardingStep,
+        autoGroupSuggestionsEnabled: next.autoGroupSuggestionsEnabled,
+        dismissedGroupSuggestions: next.dismissedGroupSuggestions,
+        movedOutGroupSignals: next.movedOutGroupSignals,
         updatedAt: new Date(),
       }).onConflictDoUpdate({
         target: schema.userPreferences.userId,
@@ -964,6 +1043,9 @@ export class CuratedCollectionsService {
           viewMode: next.viewMode,
           onboardingCompleted: next.onboardingCompleted,
           onboardingStep: next.onboardingStep,
+          autoGroupSuggestionsEnabled: next.autoGroupSuggestionsEnabled,
+          dismissedGroupSuggestions: next.dismissedGroupSuggestions,
+          movedOutGroupSignals: next.movedOutGroupSignals,
           updatedAt: new Date(),
         },
       });

@@ -112,6 +112,33 @@ export function buildApp(): FastifyInstance {
       .send(fs.readFileSync(file, 'utf8'));
   });
 
+  app.get('/group-suggestions-engine.js', async (_req, reply) => {
+    const file = resolvePublicFile('group-suggestions-engine.js');
+    if (!file) return reply.status(404).send({ error: 'group-suggestions-engine.js not found' });
+    return reply
+      .type('application/javascript; charset=utf-8')
+      .header('Cache-Control', 'public, max-age=300, must-revalidate')
+      .send(fs.readFileSync(file, 'utf8'));
+  });
+
+  app.get('/group-suggestions-sheet.js', async (_req, reply) => {
+    const file = resolvePublicFile('group-suggestions-sheet.js');
+    if (!file) return reply.status(404).send({ error: 'group-suggestions-sheet.js not found' });
+    return reply
+      .type('application/javascript; charset=utf-8')
+      .header('Cache-Control', 'public, max-age=300, must-revalidate')
+      .send(fs.readFileSync(file, 'utf8'));
+  });
+
+  app.get('/organize-book-ui.js', async (_req, reply) => {
+    const file = resolvePublicFile('organize-book-ui.js');
+    if (!file) return reply.status(404).send({ error: 'organize-book-ui.js not found' });
+    return reply
+      .type('application/javascript; charset=utf-8')
+      .header('Cache-Control', 'public, max-age=300, must-revalidate')
+      .send(fs.readFileSync(file, 'utf8'));
+  });
+
   const sendPwaManifest = async (_req: any, reply: any) => {
     const file = resolvePublicFile('manifest.webmanifest');
     const body = file ? fs.readFileSync(file, 'utf8') : FALLBACK_PWA_MANIFEST;

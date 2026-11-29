@@ -400,6 +400,9 @@ export const userPreferences = pgTable('user_preferences', {
   viewMode: varchar('view_mode', { length: 24 }).default('collections').notNull(),
   onboardingCompleted: boolean('onboarding_completed').default(false).notNull(),
   onboardingStep: integer('onboarding_step').default(0).notNull(),
+  autoGroupSuggestionsEnabled: boolean('auto_group_suggestions_enabled').notNull().default(true),
+  dismissedGroupSuggestions: jsonb('dismissed_group_suggestions').$type<string[]>().notNull().default([]),
+  movedOutGroupSignals: jsonb('moved_out_group_signals').$type<Record<string, string[]>>().notNull().default({}),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 

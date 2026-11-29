@@ -209,6 +209,9 @@ export const curatedRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
       viewMode?: 'collections' | 'grid';
       onboardingCompleted?: boolean;
       onboardingStep?: number;
+      autoGroupSuggestionsEnabled?: boolean;
+      dismissedGroupSuggestions?: string[];
+      movedOutGroupSignals?: Record<string, string[]>;
     };
     const preferences = await CuratedCollectionsService.updateUserPreferences(session.userId, body);
     return reply.send({ success: true, preferences });
