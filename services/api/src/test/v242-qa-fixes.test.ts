@@ -17,7 +17,7 @@ const APP_JSON_PATH = path.join(REPO_ROOT, 'apps', 'mobile', 'app.json');
 const VERCEL_JSON_PATH = path.join(REPO_ROOT, 'vercel.json');
 const LLM_PARSER_PATH = path.join(REPO_ROOT, 'services', 'api', 'src', 'services', 'llm-parser.service.ts');
 
-describe('v2.4.2 (Build 62) QA Stabilization Suite (P1-P5)', () => {
+describe('v2.4.2 (Build 63) QA Stabilization Suite (P1-P5)', () => {
   test('1. P1: Suggestion card stays open (autoHideMs: 0), guards double-tap, and gives dismiss feedback', () => {
     const t0 = Date.now();
     console.log(`\n[TEST START]: P1 Suggestion Card Behavior & Feedback | ${new Date().toISOString()}`);
@@ -278,22 +278,22 @@ describe('v2.4.2 (Build 62) QA Stabilization Suite (P1-P5)', () => {
     console.log(`[TEST END]: P5 PASSED (${Date.now() - t0}ms)`);
   });
 
-  test('6. Version v2.4.2 (Build 62) across web surfaces and app.json', () => {
+  test('6. Version v2.4.2 (Build 63) across web surfaces and app.json', () => {
     const t0 = Date.now();
-    console.log(`\n[TEST START]: Version v2.4.2 (Build 62) Verification | ${new Date().toISOString()}`);
+    console.log(`\n[TEST START]: Version v2.4.2 (Build 63) Verification | ${new Date().toISOString()}`);
 
     const appHtml = fs.readFileSync(APP_HTML_PATH, 'utf8');
     const swJs = fs.readFileSync(SW_JS_PATH, 'utf8');
     const adminHtml = fs.readFileSync(ADMIN_HTML_PATH, 'utf8');
     const appJson = JSON.parse(fs.readFileSync(APP_JSON_PATH, 'utf8'));
 
-    assert.ok(appHtml.includes('v2.4.2 (Build 62)'), 'public/app.html must show v2.4.2 (Build 62)');
-    assert.ok(swJs.includes('v2.4.2 (Build 62)'), 'public/sw.js must use v2.4.2 (Build 62)');
-    assert.ok(adminHtml.includes('v2.4.2 (Build 62)'), 'public/admin.html must show v2.4.2 (Build 62)');
+    assert.ok(appHtml.includes('v2.4.2 (Build 63)'), 'public/app.html must show v2.4.2 (Build 63)');
+    assert.ok(swJs.includes('v2.4.2 (Build 63)'), 'public/sw.js must use v2.4.2 (Build 63)');
+    assert.ok(adminHtml.includes('v2.4.2 (Build 63)'), 'public/admin.html must show v2.4.2 (Build 63)');
     assert.equal(appJson.expo.version, '2.4.2', 'apps/mobile/app.json expo.version must be 2.4.2');
-    assert.equal(appJson.expo.android.versionCode, 62, 'apps/mobile/app.json android.versionCode must be 62');
+    assert.equal(appJson.expo.android.versionCode, 63, 'apps/mobile/app.json android.versionCode must be 63');
 
-    console.log('[ASSERT]: v2.4.2 (Build 62) verified across app.html, sw.js, admin.html, and app.json');
+    console.log('[ASSERT]: v2.4.2 (Build 63) verified across app.html, sw.js, admin.html, and app.json');
     console.log(`[TEST END]: Version Check PASSED (${Date.now() - t0}ms)`);
   });
 });

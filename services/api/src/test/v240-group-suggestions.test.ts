@@ -1001,9 +1001,9 @@ describe('v2.4.0 (Build 59) Smart Group Suggestions Engine, Organize My Book, AP
     console.log(`[TEST END]: Static JS Serving Check PASSED (${Date.now() - t0}ms)`);
   });
 
-  test('28. Integration & Version Guards: v2.4.2 (Build 62) across app.html, sw.js, and admin.html', () => {
+  test('28. Integration & Version Guards: v2.4.2 (Build 63) across app.html, sw.js, and admin.html', () => {
     const t0 = Date.now();
-    console.log(`\n[TEST START]: Integration & Version v2.4.2 (Build 62) Guards | ${new Date().toISOString()}`);
+    console.log(`\n[TEST START]: Integration & Version v2.4.2 (Build 63) Guards | ${new Date().toISOString()}`);
 
     const appHtml = fs.readFileSync(APP_HTML_PATH, 'utf8');
     const swJs = fs.readFileSync(SW_JS_PATH, 'utf8');
@@ -1016,16 +1016,16 @@ describe('v2.4.0 (Build 59) Smart Group Suggestions Engine, Organize My Book, AP
       'maybePromptGroupSuggestionAfterSave',
       'maybePromptCarouselSuggestionsSummary',
       'applyBulkGroupAssignments',
-      'v2.4.2 (Build 62)',
+      'v2.4.2 (Build 63)',
     ];
 
     for (const token of requiredAppTokens) {
       assert.ok(appHtml.includes(token), `public/app.html must include "${token}"`);
     }
-    assert.ok(swJs.includes('v2.4.2 (Build 62)'), 'public/sw.js must contain v2.4.2 (Build 62)');
-    assert.ok(adminHtml.includes('v2.4.2 (Build 62)'), 'public/admin.html must contain v2.4.2 (Build 62)');
-    console.log('[ASSERT]: All v2.4.2 (Build 62) UI hooks and version markers verified across app.html, sw.js, and admin.html');
+    assert.ok(swJs.includes('v2.4.2 (Build 63)'), 'public/sw.js must contain v2.4.2 (Build 63)');
+    assert.ok(adminHtml.includes('v2.4.2 (Build 63)'), 'public/admin.html must contain v2.4.2 (Build 63)');
+    console.log('[ASSERT]: All v2.4.2 (Build 63) UI hooks and version markers verified across app.html, sw.js, and admin.html');
 
-    console.log(`[TEST END]: Integration & Version v2.4.2 (Build 62) Guards PASSED (${Date.now() - t0}ms)`);
+    console.log(`[TEST END]: Integration & Version v2.4.2 (Build 63) Guards PASSED (${Date.now() - t0}ms)`);
   });
 });

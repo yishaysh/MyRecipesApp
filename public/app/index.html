@@ -2966,7 +2966,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.4.2 (Build 62)</span>
+        <span class="top-nav-badge">v2.4.2 (Build 63)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3554,7 +3554,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.4.2 (Build 62)</div>
+          <div>ספר המתכונים שלי • v2.4.2 (Build 63)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -10139,7 +10139,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.4.2 (Build 62)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.4.2 (Build 63)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -12752,10 +12752,12 @@
       try {
         const uid = (window.currentUserProfile && window.currentUserProfile.userId) ? String(window.currentUserProfile.userId) : 'guest';
         const seededFlagKey = STARTER_GROUPS_SEEDED_KEY + '_' + uid;
-        if (localStorage.getItem(seededFlagKey) === '1' || localStorage.getItem(STARTER_GROUPS_SEEDED_KEY) === '1') {
+        const tombstones = getStarterTombstones();
+        const hasAnyCollections = Array.isArray(userCollections) && userCollections.length > 0;
+        const allStartersTombstoned = DEFAULT_STARTER_GROUPS.every((sg) => tombstones.has(sg.id) || tombstones.has(sg.name.trim().toLowerCase()));
+        if ((localStorage.getItem(seededFlagKey) === '1' || localStorage.getItem(STARTER_GROUPS_SEEDED_KEY) === '1') && (hasAnyCollections || allStartersTombstoned)) {
           return [];
         }
-        const tombstones = getStarterTombstones();
         const existingNames = new Set((userCollections || []).map((c) => String(c && c.name ? c.name : '').trim().toLowerCase()));
         const existingIds = new Set((userCollections || []).map((c) => String(c && c.id ? c.id : '')));
         const newlyAdded = [];
@@ -12784,11 +12786,9 @@
         localStorage.setItem(STARTER_GROUPS_SEEDED_KEY, '1');
         if (syncToCloud && currentAuthToken && newlyAdded.length > 0) {
           newlyAdded.forEach((entry) => {
-            fetch('/api/v1/user/collections', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-              body: JSON.stringify({ name: entry.name, subtitle: entry.subtitle, icon: entry.icon, colorGradient: entry.colorGradient, recipeIds: [] })
-            }).catch(() => { });
+            if (typeof persistUserCollectionToCloud === 'function') {
+              void persistUserCollectionToCloud(entry);
+            }
           });
         }
         return newlyAdded;
