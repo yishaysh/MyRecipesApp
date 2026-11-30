@@ -4616,7 +4616,7 @@
                 <div class="recipe-card-actions">
                   ${r.sourceUrl && !r.sourceUrl.includes('/manual/') ? `<a href="${isSafeHttpUrl(r.sourceUrl) ? escapeHtml(r.sourceUrl) : '#'}" target="_blank" rel="noopener noreferrer" class="card-action-btn" title="צפייה בסרטון המקור" onclick="event.stopPropagation()">🎥</a>` : ''}
                   <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
-                  <button type="button" class="card-action-btn delete" title="מחיקת מתכון" onclick="event.stopPropagation(); deleteSavedRecipe(${originalIdx})">🗑️</button>
+                  <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${originalIdx})">🗑️</button>
                 </div>
               </div>
             </div>
@@ -5083,6 +5083,10 @@
           updateLibraryUI();
         }
 
+        if (currentAuthToken && typeof syncUserCollectionsWithCloud === 'function') {
+          await syncUserCollectionsWithCloud();
+        }
+
         if (!options.silent) {
           showToast('הסנכרון הצליח! כל המתכונים והמועדפים עודכנו ☁️', 'success', '☁️');
         }
@@ -5425,8 +5429,11 @@
       }
 
       if (topActionsEl) {
+        const isDeletableSavedRecipe = !currentRecipe.__isCuratedReadOnly &&
+          savedRecipes.some(r => r && (r.id === currentRecipe.id || areRecipesDuplicateWeb(r, currentRecipe)));
         topActionsEl.innerHTML = `
           <button type="button" class="back-btn" onclick="openRecipeEditModal()" title="עריכת מתכון">✏️ ערוך</button>
+          ${isDeletableSavedRecipe ? `<button type="button" class="back-btn" id="recipe-delete-btn" onclick="confirmDeleteCurrentRecipe()" title="מחיקת מתכון" aria-label="מחיקת מתכון" style="color: #dc2626; border-color: rgba(220, 38, 38, 0.28);">🗑️ מחק</button>` : ''}
           ${!currentRecipe.__isCuratedReadOnly ? `<button type="button" class="back-btn" onclick="showPostExtractCollectionBar(currentRecipe, [])" title="שיוך לקבוצות">🗂️</button>` : ''}
           <button type="button" class="back-btn" onclick="openShareRecipeModal()" title="שיתוף קישור ציבורי">🔗 שתף</button>
           <button type="button" class="back-btn" onclick="shareCurrentRecipeWhatsApp()" title="שתף מתכון בוואטסאפ">💬</button>
@@ -8803,6 +8810,40 @@
       }
     }
 
+    function confirmAndDeleteSavedRecipe(idx, opts = {}) {
+      const r = savedRecipes[idx];
+      if (!r) return;
+      const titleLabel = r.title || 'המתכון';
+      showAppConfirm({
+        icon: '🗑️',
+        title: 'מחיקת מתכון',
+        text: 'למחוק את "' + titleLabel + '" מספר המתכונים שלך? ניתן יהיה לבטל מיד לאחר המחיקה.',
+        confirmLabel: 'מחק מתכון',
+        cancelLabel: 'ביטול',
+        onConfirm: function () {
+          // Resolve index again at confirmation time in case list shifted
+          const liveIdx = r.id
+            ? savedRecipes.findIndex((sr) => sr && sr.id === r.id)
+            : idx;
+          if (liveIdx < 0) return;
+          deleteSavedRecipe(liveIdx);
+          if (opts && opts.returnToLibrary) {
+            switchTab('library');
+          }
+        }
+      });
+    }
+
+    function confirmDeleteCurrentRecipe() {
+      if (!currentRecipe || currentRecipe.__isCuratedReadOnly) return;
+      const idx = savedRecipes.findIndex((r) => r && (
+        (currentRecipe.id && r.id === currentRecipe.id) ||
+        areRecipesDuplicateWeb(r, currentRecipe)
+      ));
+      if (idx < 0) return;
+      confirmAndDeleteSavedRecipe(idx, { returnToLibrary: true });
+    }
+
     function deleteSavedRecipe(idx) {
       const r = savedRecipes[idx];
       if (!r) return;
@@ -8828,11 +8869,7 @@
             prevCollectionMemberships.forEach(({ colId }) => {
               const col = (userCollections || []).find((c) => c && c.id === colId);
               if (!col) return;
-              fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-                body: JSON.stringify({ recipeIds: col.recipeIds })
-              }).catch(() => { });
+              void persistUserCollectionToCloud(col);
             });
           }
         }
@@ -8896,11 +8933,7 @@
               if (!col) return;
               col.recipeIds = [...prevIds];
               if (currentAuthToken) {
-                fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-                  method: 'PUT',
-                  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-                  body: JSON.stringify({ recipeIds: col.recipeIds })
-                }).catch(() => { });
+                void persistUserCollectionToCloud(col);
               }
             });
             saveUserCollectionsLocal();
@@ -12638,11 +12671,7 @@
         saveUserCollectionsLocal();
         if (currentAuthToken) {
           touchedCollections.forEach((col) => {
-            fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-              body: JSON.stringify({ recipeIds: col.recipeIds })
-            }).catch(() => { });
+            void persistUserCollectionToCloud(col);
           });
         }
       }
@@ -12803,6 +12832,109 @@
       return [...personal, ...curatedPublished];
     }
 
+    async function persistUserCollectionToCloud(col) {
+      if (!currentAuthToken || !col) return col;
+      const colId = String(col.id || '');
+      const isLocalOnly = !colId || colId.startsWith('local_') || colId.startsWith('starter_');
+      const payload = {
+        name: col.name,
+        subtitle: col.subtitle || '',
+        icon: col.icon || col.emoji || '🍽️',
+        colorGradient: col.colorGradient || '',
+        recipeIds: Array.isArray(col.recipeIds) ? col.recipeIds : []
+      };
+      try {
+        if (!isLocalOnly) {
+          const putRes = await fetch('/api/v1/user/collections/' + encodeURIComponent(colId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
+            body: JSON.stringify({ recipeIds: payload.recipeIds })
+          });
+          if (putRes.ok) {
+            const putData = await putRes.json().catch(() => null);
+            return (putData && putData.collection) ? putData.collection : col;
+          }
+          if (putRes.status !== 404) return col;
+        }
+        // Create on server if local-only or missing from cloud (404)
+        const postRes = await fetch('/api/v1/user/collections', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
+          body: JSON.stringify(payload)
+        });
+        if (postRes.ok) {
+          const postData = await postRes.json().catch(() => null);
+          const created = postData && postData.collection;
+          if (created && created.id) {
+            const idx = (userCollections || []).findIndex((c) => c && c.id === col.id);
+            if (idx >= 0) {
+              userCollections[idx] = { ...userCollections[idx], ...created, recipeIds: payload.recipeIds };
+            }
+            col.id = created.id;
+            saveUserCollectionsLocal();
+            return created;
+          }
+        }
+      } catch (_e) { }
+      return col;
+    }
+
+    async function syncUserCollectionsWithCloud() {
+      if (!currentAuthToken) return;
+      try {
+        // 1. Fetch authoritative cloud collections & preferences
+        const uRes = await fetch('/api/v1/user/collections', {
+          headers: { Authorization: 'Bearer ' + currentAuthToken }
+        });
+        if (!uRes.ok) return;
+        const uData = await uRes.json();
+        const cloudCols = Array.isArray(uData.collections) ? uData.collections : [];
+        const cloudById = new Map();
+        const cloudByName = new Map();
+        cloudCols.forEach((c) => {
+          if (!c || !c.id) return;
+          cloudById.set(c.id, c);
+          const normName = String(c.name || '').trim().toLowerCase();
+          if (normName && !cloudByName.has(normName)) cloudByName.set(normName, c);
+        });
+
+        // 2. Push any unsynced local-only collections (or merge local recipeIds into matching cloud group by name)
+        const localCols = Array.isArray(userCollections) ? [...userCollections] : [];
+        const finalById = new Map(cloudById);
+        for (const localCol of localCols) {
+          if (!localCol || !localCol.id) continue;
+          if (cloudById.has(localCol.id)) continue;
+          const isLocalOnly = String(localCol.id).startsWith('local_') || String(localCol.id).startsWith('starter_');
+          if (!isLocalOnly) continue;
+          const normName = String(localCol.name || '').trim().toLowerCase();
+          const matchingCloud = normName ? cloudByName.get(normName) : null;
+          if (matchingCloud) {
+            const mergedIds = Array.from(new Set([...(matchingCloud.recipeIds || []), ...(localCol.recipeIds || [])]));
+            if (mergedIds.length !== (matchingCloud.recipeIds || []).length) {
+              matchingCloud.recipeIds = mergedIds;
+              await persistUserCollectionToCloud(matchingCloud);
+            }
+            finalById.set(matchingCloud.id, matchingCloud);
+          } else if (Array.isArray(localCol.recipeIds) && localCol.recipeIds.length > 0) {
+            const created = await persistUserCollectionToCloud(localCol);
+            if (created && created.id) finalById.set(created.id, { ...localCol, ...created });
+          }
+        }
+
+        userCollections = Array.from(finalById.values());
+        saveUserCollectionsLocal();
+        if (typeof mergeCloudGroupSuggestionsPrefs === 'function' && uData.preferences) {
+          mergeCloudGroupSuggestionsPrefs(uData.preferences);
+        }
+        if (typeof lastCollectionsGridSignature !== 'undefined') lastCollectionsGridSignature = '';
+        if (typeof syncAllLibraryViews === 'function') {
+          syncAllLibraryViews();
+        } else {
+          if (typeof renderCollectionsView === 'function') renderCollectionsView();
+        }
+      } catch (_e) { }
+    }
+
     async function loadShowcaseAndUserCollections() {
       userCollections = loadUserCollectionsLocal();
       seedDefaultStarterGroupsIfNeeded(true);
@@ -12828,9 +12960,34 @@
           if (uRes.ok) {
             const uData = await uRes.json();
             if (Array.isArray(uData.collections)) {
-              const byId = new Map();
-              [...userCollections, ...uData.collections].forEach((c) => { if (c && c.id) byId.set(c.id, c); });
-              userCollections = Array.from(byId.values());
+              const cloudById = new Map();
+              const cloudByName = new Map();
+              uData.collections.forEach((c) => {
+                if (!c || !c.id) return;
+                cloudById.set(c.id, c);
+                const normName = String(c.name || '').trim().toLowerCase();
+                if (normName && !cloudByName.has(normName)) cloudByName.set(normName, c);
+              });
+              const merged = new Map(cloudById);
+              for (const localCol of (userCollections || [])) {
+                if (!localCol || !localCol.id || cloudById.has(localCol.id)) continue;
+                const isLocalOnly = String(localCol.id).startsWith('local_') || String(localCol.id).startsWith('starter_');
+                if (!isLocalOnly) continue;
+                const normName = String(localCol.name || '').trim().toLowerCase();
+                const matchingCloud = normName ? cloudByName.get(normName) : null;
+                if (matchingCloud) {
+                  const combinedIds = Array.from(new Set([...(matchingCloud.recipeIds || []), ...(localCol.recipeIds || [])]));
+                  if (combinedIds.length !== (matchingCloud.recipeIds || []).length) {
+                    matchingCloud.recipeIds = combinedIds;
+                    void persistUserCollectionToCloud(matchingCloud);
+                  }
+                  merged.set(matchingCloud.id, matchingCloud);
+                } else if (Array.isArray(localCol.recipeIds) && localCol.recipeIds.length > 0) {
+                  merged.set(localCol.id, localCol);
+                  void persistUserCollectionToCloud(localCol);
+                }
+              }
+              userCollections = Array.from(merged.values());
               saveUserCollectionsLocal();
             }
             cloudPrefs = uData.preferences || null;
@@ -13321,6 +13478,7 @@
               ? `<div class="recipe-card-actions">
                       <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="מועדפים" onclick="event.stopPropagation(); toggleWebBookmark(${item.savedIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                       <button type="button" class="card-action-btn" title="העבר לקבוצה" aria-label="העבר לקבוצה" onclick="event.stopPropagation(); openAssignCollectionsModal('${escapeHtml(r.id)}')">🗂️</button>
+                      <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${item.savedIdx})">🗑️</button>
                     </div>`
               : '';
             return `
@@ -13481,6 +13639,7 @@
             ? `<div class="recipe-card-actions">
                 <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="מועדפים" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                 <button type="button" class="card-action-btn" title="העבר לקבוצה" aria-label="העבר לקבוצה" onclick="event.stopPropagation(); openAssignCollectionsModal('${escapeHtml(r.id)}')">🗂️</button>
+                <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${originalIdx})">🗑️</button>
               </div>`
             : '';
           return `
@@ -13766,11 +13925,7 @@
           }
           col.recipeIds = Array.from(currentIds);
           if (currentAuthToken) {
-            fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-              body: JSON.stringify({ recipeIds: col.recipeIds })
-            }).catch(() => { });
+            void persistUserCollectionToCloud(col);
           }
         }
       }
@@ -14306,11 +14461,7 @@
       col.recipeIds = [...prevIds, recipe.id];
       saveUserCollectionsLocal();
       if (currentAuthToken) {
-        fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-          body: JSON.stringify({ recipeIds: col.recipeIds })
-        }).catch(() => { });
+        void persistUserCollectionToCloud(col);
       }
       syncAllLibraryViews({ recipeId: recipe.id });
 
@@ -14321,11 +14472,7 @@
           col.recipeIds = prevIds;
           saveUserCollectionsLocal();
           if (currentAuthToken) {
-            fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-              body: JSON.stringify({ recipeIds: col.recipeIds })
-            }).catch(() => { });
+            void persistUserCollectionToCloud(col);
           }
           syncAllLibraryViews({ recipeId: recipe.id });
           showToast('השיוך ל-"' + col.name + '" בוטל ↩️', 'info', '↩️');
@@ -14494,11 +14641,7 @@
         for (const colId of touchedSnapshots.keys()) {
           const col = (userCollections || []).find((c) => c.id === colId);
           if (!col) continue;
-          fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-            body: JSON.stringify({ recipeIds: col.recipeIds })
-          }).catch(() => { });
+          void persistUserCollectionToCloud(col);
         }
       }
       trackGrowthEvent('group_suggestion_bulk_applied', { count: appliedCount, groupsTouched: touchedSnapshots.size });
@@ -14514,11 +14657,7 @@
             if (!col) continue;
             col.recipeIds = [...prevIds];
             if (currentAuthToken) {
-              fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
-                body: JSON.stringify({ recipeIds: col.recipeIds })
-              }).catch(() => { });
+              void persistUserCollectionToCloud(col);
             }
           }
           saveUserCollectionsLocal();
