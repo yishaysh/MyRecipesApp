@@ -2966,7 +2966,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.4.2 (Build 61)</span>
+        <span class="top-nav-badge">v2.4.2 (Build 62)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3554,7 +3554,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.4.2 (Build 61)</div>
+          <div>ספר המתכונים שלי • v2.4.2 (Build 62)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -10139,7 +10139,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.4.2 (Build 61)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.4.2 (Build 62)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -12900,8 +12900,6 @@
         for (const localCol of localCols) {
           if (!localCol || !localCol.id) continue;
           if (cloudById.has(localCol.id)) continue;
-          const isLocalOnly = String(localCol.id).startsWith('local_') || String(localCol.id).startsWith('starter_');
-          if (!isLocalOnly) continue;
           const normName = String(localCol.name || '').trim().toLowerCase();
           const matchingCloud = normName ? cloudByName.get(normName) : null;
           if (matchingCloud) {
@@ -12911,9 +12909,10 @@
               await persistUserCollectionToCloud(matchingCloud);
             }
             finalById.set(matchingCloud.id, matchingCloud);
-          } else if (Array.isArray(localCol.recipeIds) && localCol.recipeIds.length > 0) {
+          } else {
             const created = await persistUserCollectionToCloud(localCol);
-            if (created && created.id) finalById.set(created.id, { ...localCol, ...created });
+            const target = (created && created.id) ? { ...localCol, ...created } : localCol;
+            finalById.set(target.id, target);
           }
         }
 
@@ -12967,8 +12966,6 @@
               const merged = new Map(cloudById);
               for (const localCol of (userCollections || [])) {
                 if (!localCol || !localCol.id || cloudById.has(localCol.id)) continue;
-                const isLocalOnly = String(localCol.id).startsWith('local_') || String(localCol.id).startsWith('starter_');
-                if (!isLocalOnly) continue;
                 const normName = String(localCol.name || '').trim().toLowerCase();
                 const matchingCloud = normName ? cloudByName.get(normName) : null;
                 if (matchingCloud) {
@@ -12978,7 +12975,7 @@
                     void persistUserCollectionToCloud(matchingCloud);
                   }
                   merged.set(matchingCloud.id, matchingCloud);
-                } else if (Array.isArray(localCol.recipeIds) && localCol.recipeIds.length > 0) {
+                } else {
                   merged.set(localCol.id, localCol);
                   void persistUserCollectionToCloud(localCol);
                 }
