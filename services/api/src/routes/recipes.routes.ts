@@ -663,6 +663,20 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         status: 'failed',
         error: errMsg,
       });
+      const isTimeout = err?.name === 'AbortError' || /abort|timeout|timed out|ETIMEDOUT/i.test(errMsg);
+      if (isTimeout) {
+        request.log.error(
+          { err, message: errMsg, errName: err?.name, mode: imageBase64 ? 'image' : 'text', jobId: trackedJob.jobId },
+          '[EXTRACT_CONTENT_TIMEOUT] Recipe extraction timed out or was aborted'
+        );
+        return reply.status(504).send({
+          error: 'EXTRACTION_TIMEOUT',
+          retryable: true,
+          message: 'חילוץ המתכון לקח יותר מדי זמן. הטקסט נשמר — נסו שוב בלחיצה על נסה שוב.',
+          detail: errMsg,
+          jobId: trackedJob.jobId,
+        });
+      }
       request.log.error({ err, message: errMsg, stack: err?.stack }, '[EXTRACT_CONTENT] Failed to extract recipe from text/image');
       const isMissingKey = /GEMINI_API_KEY|מפתח ה-AI/i.test(errMsg);
       return reply.status(500).send({

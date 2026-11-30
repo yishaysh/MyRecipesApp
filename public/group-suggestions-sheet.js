@@ -5,8 +5,13 @@
 
 const SHEET_ELEMENT_ID = 'group-suggestion-sheet';
 const STYLE_ELEMENT_ID = 'group-suggestions-sheet-styles';
+const ACTIVE_BODY_CLASS = 'has-group-suggestion-sheet';
+const BLOCKING_MODAL_SELECTOR =
+  '.app-dialog-backdrop[style*="flex"], [role="dialog"]:not(#group-suggestion-sheet)';
 const DEFAULT_SINGLE_AUTOHIDE_MS = 8000;
 const DEFAULT_CAROUSEL_AUTOHIDE_MS = 10000;
+const MIN_RESUME_GRACE_MS = 2000;
+const MODAL_CHECK_POLL_MS = 400;
 const EXIT_ANIMATION_MS = 170;
 
 let activeSheetState = null;
@@ -51,13 +56,15 @@ function ensureStylesInjected() {
   styleEl.textContent = `
     #${SHEET_ELEMENT_ID} {
       position: fixed;
-      inset-block-end: calc(74px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       right: auto;
       transform: translate3d(-50%, 10px, 0);
       width: min(calc(100vw - 24px), 460px);
       max-width: calc(100vw - 24px);
-      z-index: 9500;
+      max-height: calc(100vh - 100px - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      z-index: 9850;
       pointer-events: auto;
       direction: rtl;
       text-align: start;
@@ -162,6 +169,8 @@ function ensureStylesInjected() {
       align-items: center;
       justify-content: center;
       min-height: 44px;
+      max-width: 100%;
+      box-sizing: border-box;
       padding-block: 8px;
       padding-inline: 16px;
       border-radius: 999px;
@@ -335,6 +344,51 @@ function safeInvoke(fn, ...args) {
 }
 
 /**
+ * Checks whether any blocking modal or dialog (other than this sheet) is currently visible.
+ * @returns {boolean}
+ */
+function isBlockingModalOpen() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') {
+    return false;
+  }
+
+  try {
+    const candidates = document.querySelectorAll(BLOCKING_MODAL_SELECTOR);
+    for (let i = 0; i < candidates.length; i += 1) {
+      const el = candidates[i];
+      if (!el || el.hidden || el.getAttribute('aria-hidden') === 'true') {
+        continue;
+      }
+      if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+        const style = window.getComputedStyle(el);
+        if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+          continue;
+        }
+      }
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Syncs the active body class reflecting whether the suggestion sheet is mounted.
+ * @param {boolean} isActive
+ */
+function setBodyActiveClass(isActive) {
+  if (typeof document === 'undefined' || !document.body || !document.body.classList) {
+    return;
+  }
+  if (isActive) {
+    document.body.classList.add(ACTIVE_BODY_CLASS);
+  } else {
+    document.body.classList.remove(ACTIVE_BODY_CLASS);
+  }
+}
+
+/**
  * Tears down a specific sheet state instance and removes its DOM node.
  * @param {object | null} state
  * @param {boolean} immediate
@@ -347,13 +401,26 @@ function teardownSheetState(state, immediate) {
     state.autoHideTimer = null;
   }
 
+  if (state.modalCheckTimer !== null) {
+    clearInterval(state.modalCheckTimer);
+    state.modalCheckTimer = null;
+  }
+
   if (state.exitTimer !== null) {
     clearTimeout(state.exitTimer);
     state.exitTimer = null;
   }
 
+  state.timerStartedAt = null;
+
+  if (typeof state.cleanupListeners === 'function') {
+    state.cleanupListeners();
+    state.cleanupListeners = null;
+  }
+
   if (activeSheetState === state) {
     activeSheetState = null;
+    setBodyActiveClass(false);
   }
 
   const el = state.element;
@@ -377,29 +444,65 @@ function teardownSheetState(state, immediate) {
 }
 
 /**
+ * Closes any currently active sheet immediately with the given lifecycle reason.
+ * @param {'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace'} reason
+ */
+function closeActiveSheet(reason) {
+  if (activeSheetState) {
+    if (typeof activeSheetState.close === 'function') {
+      activeSheetState.close(true, reason);
+    } else {
+      const prev = activeSheetState;
+      prev.settled = true;
+      teardownSheetState(prev, true);
+      safeInvoke(prev.onClose, reason);
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    const stray = document.getElementById(SHEET_ELEMENT_ID);
+    if (stray && stray.parentNode) {
+      stray.parentNode.removeChild(stray);
+    }
+  }
+
+  setBodyActiveClass(false);
+}
+
+/**
  * Mounts a sheet element into document.body, replacing any existing sheet.
+ * Supports pause/resume auto-dismiss on pointer, touch, focus, and blocking modals.
+ *
  * @param {HTMLElement} element
  * @param {number} autoHideMs
- * @returns {{ state: object, close: (immediate?: boolean) => void }}
+ * @param {(reason: 'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace') => void} [onClose]
+ * @returns {{ state: object, close: (immediate?: boolean, reason?: 'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace') => void }}
  */
-function mountSheetElement(element, autoHideMs) {
-  hideSaveSuggestionSheet();
+function mountSheetElement(element, autoHideMs, onClose) {
+  closeActiveSheet('replace');
 
-  // Remove any stray node with the same ID if one exists outside active state.
-  const existingNode = document.getElementById(SHEET_ELEMENT_ID);
-  if (existingNode && existingNode.parentNode) {
-    existingNode.parentNode.removeChild(existingNode);
-  }
+  const hasAutoHide =
+    typeof autoHideMs === 'number' && Number.isFinite(autoHideMs) && autoHideMs > 0;
 
   const state = {
     element,
     autoHideTimer: null,
+    modalCheckTimer: null,
     exitTimer: null,
-    settled: false
+    settled: false,
+    onClose,
+    remainingMs: hasAutoHide ? autoHideMs : 0,
+    timerStartedAt: null,
+    pointerInside: false,
+    focusInside: false,
+    pausedForModal: false,
+    cleanupListeners: null,
+    close: null
   };
 
   activeSheetState = state;
   document.body.appendChild(element);
+  setBodyActiveClass(true);
 
   if (prefersReducedMotion()) {
     element.classList.add('gs-sheet--visible');
@@ -413,37 +516,157 @@ function mountSheetElement(element, autoHideMs) {
     element.classList.add('gs-sheet--visible');
   }
 
-  const close = (immediate = false) => {
+  const close = (immediate = false, reason = 'close') => {
     if (state.settled) return;
     state.settled = true;
     teardownSheetState(state, immediate);
+    safeInvoke(state.onClose, reason);
+  };
+  state.close = close;
+
+  const pauseTimer = () => {
+    if (state.settled || !hasAutoHide) return;
+    if (state.autoHideTimer !== null) {
+      clearTimeout(state.autoHideTimer);
+      state.autoHideTimer = null;
+      if (state.timerStartedAt !== null) {
+        const elapsed = Math.max(0, Date.now() - state.timerStartedAt);
+        state.remainingMs = Math.max(0, state.remainingMs - elapsed);
+        state.timerStartedAt = null;
+      }
+    }
   };
 
-  if (typeof autoHideMs === 'number' && Number.isFinite(autoHideMs) && autoHideMs > 0) {
+  const resumeTimer = (afterInteraction = false) => {
+    if (state.settled || !hasAutoHide) return;
+    if (state.pointerInside || state.focusInside || isBlockingModalOpen()) {
+      return;
+    }
+    if (state.autoHideTimer !== null) {
+      return;
+    }
+
+    if (afterInteraction) {
+      state.remainingMs = Math.max(state.remainingMs, MIN_RESUME_GRACE_MS);
+    }
+
+    if (state.remainingMs <= 0) {
+      close(false, 'timeout');
+      return;
+    }
+
+    state.timerStartedAt = Date.now();
     state.autoHideTimer = setTimeout(() => {
       state.autoHideTimer = null;
-      close(false);
-    }, autoHideMs);
+      state.timerStartedAt = null;
+      if (state.settled) return;
+
+      if (state.pointerInside || state.focusInside || isBlockingModalOpen()) {
+        state.remainingMs = MIN_RESUME_GRACE_MS;
+        state.pausedForModal = isBlockingModalOpen();
+        return;
+      }
+
+      state.remainingMs = 0;
+      close(false, 'timeout');
+    }, state.remainingMs);
+  };
+
+  const handlePointerEnter = () => {
+    state.pointerInside = true;
+    pauseTimer();
+  };
+
+  const handlePointerLeave = () => {
+    state.pointerInside = false;
+    resumeTimer(true);
+  };
+
+  const handleTouchStart = () => {
+    state.pointerInside = true;
+    pauseTimer();
+  };
+
+  const handleTouchEnd = () => {
+    state.pointerInside = false;
+    resumeTimer(true);
+  };
+
+  const handleFocusIn = () => {
+    state.focusInside = true;
+    pauseTimer();
+  };
+
+  const handleFocusOut = (event) => {
+    const nextFocused = event && event.relatedTarget;
+    if (nextFocused && element.contains(nextFocused)) {
+      return;
+    }
+    state.focusInside = false;
+    resumeTimer(true);
+  };
+
+  element.addEventListener('pointerenter', handlePointerEnter);
+  element.addEventListener('pointerleave', handlePointerLeave);
+  element.addEventListener('touchstart', handleTouchStart, { passive: true });
+  element.addEventListener('touchend', handleTouchEnd, { passive: true });
+  element.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+  element.addEventListener('focusin', handleFocusIn);
+  element.addEventListener('focusout', handleFocusOut);
+
+  state.cleanupListeners = () => {
+    element.removeEventListener('pointerenter', handlePointerEnter);
+    element.removeEventListener('pointerleave', handlePointerLeave);
+    element.removeEventListener('touchstart', handleTouchStart);
+    element.removeEventListener('touchend', handleTouchEnd);
+    element.removeEventListener('touchcancel', handleTouchEnd);
+    element.removeEventListener('focusin', handleFocusIn);
+    element.removeEventListener('focusout', handleFocusOut);
+  };
+
+  if (hasAutoHide) {
+    if (isBlockingModalOpen()) {
+      state.pausedForModal = true;
+    } else {
+      resumeTimer(false);
+    }
+
+    state.modalCheckTimer = setInterval(() => {
+      if (state.settled) {
+        clearInterval(state.modalCheckTimer);
+        state.modalCheckTimer = null;
+        return;
+      }
+
+      const modalOpen = isBlockingModalOpen();
+      if (modalOpen) {
+        if (!state.pausedForModal) {
+          state.pausedForModal = true;
+          pauseTimer();
+        }
+      } else if (state.pausedForModal) {
+        state.pausedForModal = false;
+        resumeTimer(true);
+      }
+    }, MODAL_CHECK_POLL_MS);
   }
 
   return { state, close };
 }
 
 /**
+ * Returns whether the post-save suggestion sheet is currently mounted in the DOM.
+ * @returns {boolean}
+ */
+export function isSaveSuggestionSheetOpen() {
+  return typeof document !== 'undefined' && Boolean(document.getElementById(SHEET_ELEMENT_ID));
+}
+
+/**
  * Immediately closes any active suggestion sheet and cancels its auto-hide timer.
  */
 export function hideSaveSuggestionSheet() {
-  if (activeSheetState) {
-    activeSheetState.settled = true;
-    teardownSheetState(activeSheetState, true);
-  }
-
-  if (typeof document !== 'undefined') {
-    const stray = document.getElementById(SHEET_ELEMENT_ID);
-    if (stray && stray.parentNode) {
-      stray.parentNode.removeChild(stray);
-    }
-  }
+  closeActiveSheet('close');
 }
 
 /**
@@ -458,6 +681,7 @@ export function hideSaveSuggestionSheet() {
  * @param {(recipe: object, suggestion: object) => void} [options.onDismiss]
  * @param {(recipe: object) => void} [options.onPickOther]
  * @param {(recipe: object, suggestion: object) => void} [options.onShown]
+ * @param {(reason: 'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace') => void} [options.onClose]
  * @returns {{ close: () => void }}
  */
 export function showSaveSuggestionSheet(options = {}) {
@@ -468,7 +692,8 @@ export function showSaveSuggestionSheet(options = {}) {
     onAccept,
     onDismiss,
     onPickOther,
-    onShown
+    onShown,
+    onClose
   } = options || {};
 
   if (
@@ -515,7 +740,7 @@ export function showSaveSuggestionSheet(options = {}) {
     </div>
   `;
 
-  const { state, close } = mountSheetElement(sheet, autoHideMs);
+  const { state, close } = mountSheetElement(sheet, autoHideMs, onClose);
 
   const acceptBtn = sheet.querySelector('#gs-sheet-accept-btn');
   const dismissBtn = sheet.querySelector('#gs-sheet-dismiss-btn');
@@ -524,7 +749,7 @@ export function showSaveSuggestionSheet(options = {}) {
   if (acceptBtn) {
     acceptBtn.addEventListener('click', () => {
       if (state.settled) return;
-      close(false);
+      close(false, 'accept');
       safeInvoke(onAccept, recipe, suggestion);
     });
   }
@@ -532,7 +757,7 @@ export function showSaveSuggestionSheet(options = {}) {
   if (dismissBtn) {
     dismissBtn.addEventListener('click', () => {
       if (state.settled) return;
-      close(false);
+      close(false, 'dismiss');
       safeInvoke(onDismiss, recipe, suggestion);
     });
   }
@@ -540,7 +765,7 @@ export function showSaveSuggestionSheet(options = {}) {
   if (otherBtn) {
     otherBtn.addEventListener('click', () => {
       if (state.settled) return;
-      close(false);
+      close(false, 'other');
       safeInvoke(onPickOther, recipe);
     });
   }
@@ -548,7 +773,7 @@ export function showSaveSuggestionSheet(options = {}) {
   safeInvoke(onShown, recipe, suggestion);
 
   return {
-    close: () => close(true)
+    close: () => close(true, 'close')
   };
 }
 
@@ -561,6 +786,7 @@ export function showSaveSuggestionSheet(options = {}) {
  * @param {string[]} [options.recipeIds]
  * @param {(recipeIds: string[]) => void} [options.onOpenBulk]
  * @param {number} [options.autoHideMs=10000]
+ * @param {(reason: 'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace') => void} [options.onClose]
  * @returns {{ close: () => void }}
  */
 export function showCarouselSuggestionsSummary(options = {}) {
@@ -568,7 +794,8 @@ export function showCarouselSuggestionsSummary(options = {}) {
     count,
     recipeIds = [],
     onOpenBulk,
-    autoHideMs = DEFAULT_CAROUSEL_AUTOHIDE_MS
+    autoHideMs = DEFAULT_CAROUSEL_AUTOHIDE_MS,
+    onClose
   } = options || {};
 
   const numericCount = Number(count);
@@ -604,7 +831,7 @@ export function showCarouselSuggestionsSummary(options = {}) {
     </div>
   `;
 
-  const { state, close } = mountSheetElement(bar, autoHideMs);
+  const { state, close } = mountSheetElement(bar, autoHideMs, onClose);
 
   const openBulkBtn = bar.querySelector('#gs-carousel-open-bulk-btn');
   const closeBtn = bar.querySelector('.gs-btn--close');
@@ -612,7 +839,7 @@ export function showCarouselSuggestionsSummary(options = {}) {
   if (openBulkBtn) {
     openBulkBtn.addEventListener('click', () => {
       if (state.settled) return;
-      close(false);
+      close(false, 'accept');
       safeInvoke(onOpenBulk, safeIds);
     });
   }
@@ -620,11 +847,11 @@ export function showCarouselSuggestionsSummary(options = {}) {
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       if (state.settled) return;
-      close(false);
+      close(false, 'close');
     });
   }
 
   return {
-    close: () => close(true)
+    close: () => close(true, 'close')
   };
 }

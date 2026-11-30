@@ -2812,6 +2812,13 @@
       pointer-events: none;
       width: 90%;
       max-width: 420px;
+      transition: top 160ms ease, bottom 160ms ease;
+    }
+
+    body.has-group-suggestion-sheet #toast-container,
+    body.has-cloud-nudge-sheet #toast-container {
+      bottom: auto;
+      top: calc(64px + env(safe-area-inset-top, 0px));
     }
 
     .toast-msg {
@@ -2867,7 +2874,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.4.0 (Build 59)</span>
+        <span class="top-nav-badge">v2.4.1 (Build 60)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3437,7 +3444,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.4.0 (Build 59)</div>
+          <div>ספר המתכונים שלי • v2.4.1 (Build 60)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -4184,6 +4191,9 @@
       currentActiveTabId = tabId;
       if (tabId !== 'recipe' && tabId !== 'pantry-search') {
         recipeReturnContext = null;
+      }
+      if (tabId !== 'recipe' && typeof retirePostSaveGroupingUI === 'function') {
+        retirePostSaveGroupingUI();
       }
       // Hide all panels
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -7137,6 +7147,23 @@
     }
 
     const CLOUD_NUDGE_KEY = 'my_recipes_cloud_nudge_state';
+    let pendingCloudNudgeUsedCount = null;
+    let postSaveGroupingInFlight = false;
+
+    function isGroupSuggestionSheetActive() {
+      if (document.body.classList.contains('has-group-suggestion-sheet')) return true;
+      const el = document.getElementById('group-suggestion-sheet');
+      return Boolean(el && !el.classList.contains('gs-sheet--leaving'));
+    }
+
+    function flushPendingCloudNudge() {
+      if (pendingCloudNudgeUsedCount === null) return;
+      if (postSaveGroupingInFlight || isGroupSuggestionSheetActive()) return;
+      const queuedCount = pendingCloudNudgeUsedCount;
+      pendingCloudNudgeUsedCount = null;
+      maybeShowCloudNudge(queuedCount);
+    }
+
     function maybeShowCloudNudge(usedCount) {
       try {
         const state = JSON.parse(localStorage.getItem(CLOUD_NUDGE_KEY) || '{}');
@@ -7144,11 +7171,19 @@
         const shouldShowFirst = count === 1 && !state.dismissed1 && !state.shown1;
         const shouldShowThird = count >= 3 && !state.dismissed3 && !state.shown3;
         if (!shouldShowFirst && !shouldShowThird) return;
+        // Never obscure or consume the group suggestion sheet's interaction time: queue until it closes
+        if (postSaveGroupingInFlight || isGroupSuggestionSheetActive()) {
+          pendingCloudNudgeUsedCount = count;
+          return;
+        }
         if (shouldShowFirst) state.shown1 = true;
         if (shouldShowThird) state.shown3 = true;
         localStorage.setItem(CLOUD_NUDGE_KEY, JSON.stringify(state));
         const sheet = document.getElementById('cloud-nudge-sheet');
-        if (sheet) sheet.style.display = 'flex';
+        if (sheet) {
+          sheet.style.display = 'flex';
+          document.body.classList.add('has-cloud-nudge-sheet');
+        }
       } catch (_e) { }
     }
 
@@ -7161,11 +7196,13 @@
       } catch (_e) { }
       const sheet = document.getElementById('cloud-nudge-sheet');
       if (sheet) sheet.style.display = 'none';
+      document.body.classList.remove('has-cloud-nudge-sheet');
     }
 
     function openProfileForGoogleSignIn() {
       const sheet = document.getElementById('cloud-nudge-sheet');
       if (sheet) sheet.style.display = 'none';
+      document.body.classList.remove('has-cloud-nudge-sheet');
       switchTab('profile');
       const card = document.getElementById('google-auth-card');
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -7288,6 +7325,8 @@
         payload.mimeType = pendingScreenshotMimeType;
       }
 
+      if (typeof clearBackgroundExtractReadyBanner === 'function') clearBackgroundExtractReadyBanner();
+      if (typeof retirePostSaveGroupingUI === 'function') retirePostSaveGroupingUI();
       isExtractInFlight = true;
       const clientJobId = typeof createClientJobId === 'function' ? createClientJobId('xjob') : ('xjob_' + Date.now());
       payload.jobId = clientJobId;
@@ -7363,24 +7402,36 @@
             if (merged) savedList.unshift(merged);
             if (i === 0) primaryMerged = merged;
           }
+          if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = true;
           applySuccessfulExtractionQuota(data.usage);
           const readyRecipe = primaryMerged || allExtracted[0];
-          if (savedList.length > 1 && typeof maybePromptCarouselSuggestionsSummary === 'function') {
-            void maybePromptCarouselSuggestionsSummary(savedList);
-          } else if (readyRecipe && typeof maybePromptGroupSuggestionAfterSave === 'function') {
-            void maybePromptGroupSuggestionAfterSave(readyRecipe);
-          }
+          const isForegroundExtract = typeof currentActiveTabId !== 'undefined' ? currentActiveTabId === 'extract' : true;
           if (typeof handleCompletedExtractionNavigation === 'function') {
-            handleCompletedExtractionNavigation(readyRecipe, allExtracted.length, 'המתכון חולץ בהצלחה! 🍲');
-            if (typeof showPostExtractCollectionBar === 'function') {
-              showPostExtractCollectionBar(readyRecipe, data.suggestedCollections || []);
-            }
+            handleCompletedExtractionNavigation(readyRecipe, allExtracted.length, 'המתכון חולץ בהצלחה! 🍲', data.jobId || null);
           } else {
             currentRecipe = readyRecipe;
             servingMultiplier = 1;
             renderRecipe();
             switchTab('recipe');
             showToast('המתכון חולץ בהצלחה! 🍲', 'success', '🎉');
+          }
+          if (savedList.length > 1 && typeof maybePromptCarouselSuggestionsSummary === 'function') {
+            void maybePromptCarouselSuggestionsSummary(savedList).finally(() => {
+              if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = false;
+              if (typeof flushPendingCloudNudge === 'function') flushPendingCloudNudge();
+            });
+          } else if (readyRecipe && typeof maybePromptGroupSuggestionAfterSave === 'function') {
+            void maybePromptGroupSuggestionAfterSave(readyRecipe, {
+              isBackgroundSave: !isForegroundExtract,
+              allowManualFallback: isForegroundExtract,
+              fallbackSuggestedNames: data.suggestedCollections || []
+            }).finally(() => {
+              if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = false;
+              if (typeof flushPendingCloudNudge === 'function') flushPendingCloudNudge();
+            });
+          } else {
+            if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = false;
+            if (typeof flushPendingCloudNudge === 'function') flushPendingCloudNudge();
           }
         } else {
           throw new Error('לא התקבל מתכון תקין מהשרת');
@@ -7506,6 +7557,8 @@
         }
       }
 
+      if (typeof clearBackgroundExtractReadyBanner === 'function') clearBackgroundExtractReadyBanner();
+      if (typeof retirePostSaveGroupingUI === 'function') retirePostSaveGroupingUI();
       isExtractInFlight = true;
       const clientJobId = typeof createClientJobId === 'function' ? createClientJobId('xjob') : ('xjob_' + Date.now());
       if (typeof savePendingExtractJob === 'function') {
@@ -7612,13 +7665,10 @@
             if (i === 0) primaryMerged = merged;
           }
 
+          if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = true;
           applySuccessfulExtractionQuota(data.usage);
           const readyRecipe = primaryMerged || clean;
-          if (savedList.length > 1 && typeof maybePromptCarouselSuggestionsSummary === 'function') {
-            void maybePromptCarouselSuggestionsSummary(savedList);
-          } else if (readyRecipe && typeof maybePromptGroupSuggestionAfterSave === 'function') {
-            void maybePromptGroupSuggestionAfterSave(readyRecipe);
-          }
+          const isForegroundExtract = typeof currentActiveTabId !== 'undefined' ? currentActiveTabId === 'extract' : true;
 
           const doneToast = allExtracted.length > 1
             ? 'חולצו בהצלחה ' + allExtracted.length + ' מתכונים מהקרוסלה ונשמרו בספר שלך! 🎉'
@@ -7629,16 +7679,31 @@
                 : 'המתכון חולץ בהצלחה! 🍲';
 
           if (typeof handleCompletedExtractionNavigation === 'function') {
-            handleCompletedExtractionNavigation(readyRecipe, allExtracted.length, doneToast);
-            if (typeof showPostExtractCollectionBar === 'function') {
-              showPostExtractCollectionBar(readyRecipe, data.suggestedCollections || []);
-            }
+            handleCompletedExtractionNavigation(readyRecipe, allExtracted.length, doneToast, data.jobId || null);
           } else {
             currentRecipe = readyRecipe;
             servingMultiplier = 1;
             renderRecipe();
             switchTab('recipe');
             showToast(doneToast, (wasAlreadyInLibrary && !forceReExtract) ? 'info' : 'success', '🎉');
+          }
+          if (savedList.length > 1 && typeof maybePromptCarouselSuggestionsSummary === 'function') {
+            void maybePromptCarouselSuggestionsSummary(savedList).finally(() => {
+              if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = false;
+              if (typeof flushPendingCloudNudge === 'function') flushPendingCloudNudge();
+            });
+          } else if (readyRecipe && typeof maybePromptGroupSuggestionAfterSave === 'function') {
+            void maybePromptGroupSuggestionAfterSave(readyRecipe, {
+              isBackgroundSave: !isForegroundExtract,
+              allowManualFallback: isForegroundExtract,
+              fallbackSuggestedNames: data.suggestedCollections || []
+            }).finally(() => {
+              if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = false;
+              if (typeof flushPendingCloudNudge === 'function') flushPendingCloudNudge();
+            });
+          } else {
+            if (typeof postSaveGroupingInFlight !== 'undefined') postSaveGroupingInFlight = false;
+            if (typeof flushPendingCloudNudge === 'function') flushPendingCloudNudge();
           }
         } else {
           throw new Error('לא התקבל מתכון תקין מהשרת');
@@ -7729,23 +7794,56 @@
       } catch (_e) {}
     }
 
-    function showBackgroundExtractReadyBanner(primaryRecipe, totalCount = 1) {
+    let bgExtractReadyState = null;
+
+    function clearBackgroundExtractReadyBanner() {
+      bgExtractReadyState = null;
+      backgroundReadyRecipe = null;
+      const banner = document.getElementById('bg-extract-ready-banner');
+      if (banner) {
+        banner.style.display = 'none';
+        banner.removeAttribute('data-job-id');
+        banner.removeAttribute('data-recipe-id');
+      }
+    }
+
+    function showBackgroundExtractReadyBanner(primaryRecipe, totalCount = 1, jobId = null) {
+      const recipeId = primaryRecipe && primaryRecipe.id ? String(primaryRecipe.id) : '';
+      const resolvedJobId = jobId ? String(jobId) : ('job_' + Date.now());
+      bgExtractReadyState = {
+        jobId: resolvedJobId,
+        recipeId,
+        title: (primaryRecipe && primaryRecipe.title) ? primaryRecipe.title : 'מתכון חדש',
+        totalCount
+      };
       backgroundReadyRecipe = primaryRecipe;
       const banner = document.getElementById('bg-extract-ready-banner');
       const txt = document.getElementById('bg-extract-ready-text');
       const msg = totalCount > 1
-        ? ('✨ ' + totalCount + ' מתכונים מוכנים! (' + (primaryRecipe?.title || '') + ')')
-        : ('✨ המתכון מוכן: ' + (primaryRecipe?.title || 'מתכון חדש') + '!');
+        ? ('✨ ' + totalCount + ' מתכונים מוכנים! (' + bgExtractReadyState.title + ')')
+        : ('✨ המתכון מוכן: ' + bgExtractReadyState.title + '!');
       if (txt) txt.textContent = msg;
-      if (banner) banner.style.display = 'flex';
+      if (banner) {
+        banner.setAttribute('data-job-id', resolvedJobId);
+        if (recipeId) banner.setAttribute('data-recipe-id', recipeId);
+        banner.style.display = 'flex';
+      }
       maybeSendOptionalBrowserNotification('ספר המתכונים שלי', msg);
     }
 
     function openBackgroundReadyRecipe() {
-      const recipe = backgroundReadyRecipe;
-      dismissBackgroundReadyBanner();
-      if (recipe) {
-        currentRecipe = recipe;
+      const state = bgExtractReadyState;
+      const fallbackRecipe = backgroundReadyRecipe;
+      clearBackgroundExtractReadyBanner();
+      if (state && state.recipeId && Array.isArray(savedRecipes)) {
+        const idx = savedRecipes.findIndex((r) => r && r.id === state.recipeId);
+        if (idx >= 0) {
+          openSavedRecipe(idx);
+          return;
+        }
+      }
+      if (fallbackRecipe) {
+        currentRecipe = fallbackRecipe;
         servingMultiplier = 1;
         renderRecipe();
         switchTab('recipe');
@@ -7753,21 +7851,26 @@
     }
 
     function dismissBackgroundReadyBanner() {
-      backgroundReadyRecipe = null;
-      const banner = document.getElementById('bg-extract-ready-banner');
-      if (banner) banner.style.display = 'none';
+      clearBackgroundExtractReadyBanner();
     }
 
-    function handleCompletedExtractionNavigation(readyRecipe, totalCount, toastMsg) {
-      currentRecipe = readyRecipe;
-      servingMultiplier = 1;
-      renderRecipe();
-      updateLibraryUI();
+    function handleCompletedExtractionNavigation(readyRecipe, totalCount, toastMsg, jobId = null) {
+      if (typeof retirePostSaveGroupingUI === 'function') retirePostSaveGroupingUI();
+      if (typeof clearBackgroundExtractReadyBanner === 'function') clearBackgroundExtractReadyBanner();
+      if (typeof syncAllLibraryViews === 'function') {
+        syncAllLibraryViews({ recipeId: readyRecipe && readyRecipe.id ? readyRecipe.id : null });
+      } else {
+        updateLibraryUI();
+      }
       if (currentActiveTabId === 'extract') {
+        currentRecipe = readyRecipe;
+        servingMultiplier = 1;
+        renderRecipe();
         switchTab('recipe');
         showToast(toastMsg, 'success', '🎉');
       } else {
-        showBackgroundExtractReadyBanner(readyRecipe, totalCount);
+        // Background save: do NOT steal the user's current view or overwrite currentRecipe unexpectedly
+        showBackgroundExtractReadyBanner(readyRecipe, totalCount, jobId);
         showToast(toastMsg, 'success', '🎉');
       }
     }
@@ -8053,6 +8156,8 @@
         return;
       }
 
+      if (typeof clearBackgroundExtractReadyBanner === 'function') clearBackgroundExtractReadyBanner();
+      if (typeof retirePostSaveGroupingUI === 'function') retirePostSaveGroupingUI();
       isExtractInFlight = true;
       const batchId = payload.batchId || createClientJobId('batch');
       const completedDishIds = Array.isArray(resumeOpts.resumedCompletedIds) ? [...resumeOpts.resumedCompletedIds] : [];
@@ -8319,7 +8424,11 @@
       }
       savedRecipes = deduplicateRecipesList(savedRecipes);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
-      updateLibraryUI();
+      if (typeof syncAllLibraryViews === 'function') {
+        syncAllLibraryViews({ recipeId: resultEntry.id });
+      } else {
+        updateLibraryUI();
+      }
       if (currentAuthToken && !isSyncingWebCloud && !options.skipCloudSync) {
         syncCloudRecipes({ silent: true });
       }
@@ -9797,7 +9906,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.4.0 (Build 59)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.4.1 (Build 60)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -13358,7 +13467,11 @@
         }
       }
       saveUserCollectionsLocal();
-      if (activeLibraryViewMode === 'collections') renderCollectionsView();
+      if (typeof syncAllLibraryViews === 'function') {
+        syncAllLibraryViews({ recipeId });
+      } else if (activeLibraryViewMode === 'collections') {
+        renderCollectionsView();
+      }
     }
 
     function openAssignCollectionsModal(recipeId) {
@@ -13840,12 +13953,43 @@
       void refreshOrganizeBookEntryButton();
     }
 
+    function retirePostSaveGroupingUI() {
+      const inlineBar = document.getElementById('post-extract-collection-bar');
+      if (inlineBar) inlineBar.remove();
+      if (groupSuggestionsSheetPromise) {
+        groupSuggestionsSheetPromise.then((m) => {
+          if (m && typeof m.hideSaveSuggestionSheet === 'function') m.hideSaveSuggestionSheet();
+        }).catch(() => {});
+      } else {
+        const sheetEl = document.getElementById('group-suggestion-sheet');
+        if (sheetEl) sheetEl.remove();
+        document.body.classList.remove('has-group-suggestion-sheet');
+      }
+    }
+
+    function syncAllLibraryViews(options = {}) {
+      lastCollectionsGridSignature = '';
+      if (groupSuggestionsMemoizer) {
+        if (options.recipeId) groupSuggestionsMemoizer.invalidateRecipe(options.recipeId);
+        else groupSuggestionsMemoizer.clear();
+      }
+      if (typeof updateLibraryUI === 'function') updateLibraryUI();
+      if (activeLibraryViewMode === 'collections' && typeof renderCollectionsView === 'function') {
+        renderCollectionsView();
+      }
+      if (typeof refreshOrganizeBookEntryButton === 'function') {
+        void refreshOrganizeBookEntryButton();
+      }
+    }
+
     function assignRecipeToSingleGroupWithUndo(recipe, suggestion) {
       if (!recipe || !recipe.id || !suggestion || !suggestion.groupId) return;
       const col = (userCollections || []).find((c) => c.id === suggestion.groupId);
       if (!col) return;
       const prevIds = Array.isArray(col.recipeIds) ? [...col.recipeIds] : [];
       if (prevIds.includes(recipe.id)) return;
+      const inlineBar = document.getElementById('post-extract-collection-bar');
+      if (inlineBar) inlineBar.remove();
 
       col.recipeIds = [...prevIds, recipe.id];
       saveUserCollectionsLocal();
@@ -13856,9 +14000,7 @@
           body: JSON.stringify({ recipeIds: col.recipeIds })
         }).catch(() => {});
       }
-      if (groupSuggestionsMemoizer) groupSuggestionsMemoizer.invalidateRecipe(recipe.id);
-      if (activeLibraryViewMode === 'collections') renderCollectionsView();
-      void refreshOrganizeBookEntryButton();
+      syncAllLibraryViews({ recipeId: recipe.id });
 
       showToast('נוסף ל-"' + col.name + '" 🗂️', 'success', '✅', {
         actionLabel: '↩️ בטל',
@@ -13873,9 +14015,7 @@
               body: JSON.stringify({ recipeIds: col.recipeIds })
             }).catch(() => {});
           }
-          if (groupSuggestionsMemoizer) groupSuggestionsMemoizer.invalidateRecipe(recipe.id);
-          if (activeLibraryViewMode === 'collections') renderCollectionsView();
-          void refreshOrganizeBookEntryButton();
+          syncAllLibraryViews({ recipeId: recipe.id });
           showToast('השיוך ל-"' + col.name + '" בוטל ↩️', 'info', '↩️');
         }
       });
@@ -13883,29 +14023,42 @@
 
     async function maybePromptGroupSuggestionAfterSave(recipe, options = {}) {
       try {
-        if (!groupSuggestionsPrefs.enabled) return;
-        if (!recipe || !recipe.id) return;
-        if (!Array.isArray(userCollections) || userCollections.length === 0) return;
-        if (isRecipeInAnyUserGroup(recipe.id)) return;
+        if (!recipe || !recipe.id) return false;
         if (options.isBackgroundSave) {
-          void refreshOrganizeBookEntryButton();
-          return;
+          syncAllLibraryViews({ recipeId: recipe.id });
+          return false;
+        }
+        retirePostSaveGroupingUI();
+        if (!Array.isArray(userCollections) || userCollections.length === 0) return false;
+        if (isRecipeInAnyUserGroup(recipe.id)) return false;
+
+        if (!groupSuggestionsPrefs.enabled) {
+          if (options.allowManualFallback && typeof showPostExtractCollectionBar === 'function') {
+            showPostExtractCollectionBar(recipe, options.fallbackSuggestedNames || []);
+          }
+          return false;
         }
         const { memoizer } = await ensureGroupSuggestionsEngine();
-        if (!memoizer) return;
+        if (!memoizer) return false;
         memoizer.invalidateRecipe(recipe.id);
         const suggestions = memoizer.getSuggestions(recipe, userCollections, savedRecipes || [], {
           dismissedPairs: groupSuggestionsPrefs.dismissedPairs,
           movedOutSignals: groupSuggestionsPrefs.movedOutSignals
         });
         void refreshOrganizeBookEntryButton();
-        if (!suggestions || suggestions.length === 0) return;
+        if (!suggestions || suggestions.length === 0) {
+          // Manual fallback ONLY when no automatic suggestion exists (never two surfaces at once!)
+          if (options.allowManualFallback && typeof showPostExtractCollectionBar === 'function') {
+            showPostExtractCollectionBar(recipe, options.fallbackSuggestedNames || []);
+          }
+          return false;
+        }
 
         if (!groupSuggestionsSheetPromise) {
           groupSuggestionsSheetPromise = import('/group-suggestions-sheet.js');
         }
         const sheetMod = await groupSuggestionsSheetPromise;
-        if (!sheetMod || typeof sheetMod.showSaveSuggestionSheet !== 'function') return;
+        if (!sheetMod || typeof sheetMod.showSaveSuggestionSheet !== 'function') return false;
         const top = suggestions[0];
         sheetMod.showSaveSuggestionSheet({
           recipe,
@@ -13924,10 +14077,15 @@
           },
           onPickOther: (rec) => {
             openAssignCollectionsModal(rec.id);
+          },
+          onClose: () => {
+            setTimeout(() => flushPendingCloudNudge(), 220);
           }
         });
+        return true;
       } catch (err) {
         console.warn('[GroupSuggestions] Save prompt skipped safely:', err);
+        return false;
       }
     }
 
@@ -13959,7 +14117,8 @@
           count: candidateIds.length,
           recipeIds: candidateIds,
           autoHideMs: 10000,
-          onOpenBulk: (ids) => openOrganizeBook({ filterRecipeIds: ids })
+          onOpenBulk: (ids) => openOrganizeBook({ filterRecipeIds: ids }),
+          onClose: () => { setTimeout(() => flushPendingCloudNudge(), 220); }
         });
       } catch (err) {
         console.warn('[GroupSuggestions] Carousel summary skipped safely:', err);
@@ -14030,8 +14189,7 @@
         }
       }
       trackGrowthEvent('group_suggestion_bulk_applied', { count: appliedCount, groupsTouched: touchedSnapshots.size });
-      if (activeLibraryViewMode === 'collections') renderCollectionsView();
-      void refreshOrganizeBookEntryButton();
+      syncAllLibraryViews();
 
       const msg = appliedCount === 1 ? 'שויך מתכון אחד לקבוצה 🗂️' : ('שויכו ' + appliedCount + ' מתכונים לקבוצות 🗂️');
       showToast(msg, 'success', '✅', {
@@ -14050,11 +14208,9 @@
               }).catch(() => {});
             }
           }
-          if (groupSuggestionsMemoizer) groupSuggestionsMemoizer.clear();
           saveUserCollectionsLocal();
-          if (activeLibraryViewMode === 'collections') renderCollectionsView();
+          syncAllLibraryViews();
           if (organizeBookController && currentActiveTabId === 'organize-book') organizeBookController.refresh();
-          void refreshOrganizeBookEntryButton();
           showToast('כל השינויים בוטלו ↩️', 'info', '↩️');
         }
       });
