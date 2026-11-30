@@ -2966,7 +2966,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.4.1 (Build 60)</span>
+        <span class="top-nav-badge">v2.4.2 (Build 61)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3554,7 +3554,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.4.1 (Build 60)</div>
+          <div>ספר המתכונים שלי • v2.4.2 (Build 61)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -7360,7 +7360,7 @@
       reader.readAsDataURL(file);
     }
 
-    const CLIENT_EXTRACT_TIMEOUT_MS = 85000;
+    const CLIENT_EXTRACT_TIMEOUT_MS = 100000;
     let lastExtractRetryFn = null;
 
     function friendlyExtractError(err, statusCode) {
@@ -7404,7 +7404,7 @@
       }
     }
 
-    async function triggerExtractFromContent(mode) {
+    async function triggerExtractFromContent(mode, retrySnapshot = null) {
       if (isExtractInFlight) {
         showToast('חילוץ כבר מתבצע ברקע — יש להמתין לסיומו לפני התחלת חילוץ חדש', 'warning', '⏳');
         return;
@@ -7416,7 +7416,8 @@
 
       const payload = {};
       if (mode === 'text') {
-        const text = (document.getElementById('raw-recipe-text-input')?.value || '').trim();
+        const textEl = document.getElementById('raw-recipe-text-input');
+        const text = ((retrySnapshot && typeof retrySnapshot.text === 'string' ? retrySnapshot.text : (textEl?.value || ''))).trim();
         if (!text) {
           showToast('נא להדביק טקסט של מתכון', 'warning', '⚠️');
           return;
@@ -7425,14 +7426,17 @@
           showToast('נא להדביק טקסט מתכון מלא יותר (לפחות 10 תווים)', 'warning', '⚠️');
           return;
         }
+        if (textEl && !textEl.value.trim()) textEl.value = text;
         payload.text = text;
       } else if (mode === 'image') {
-        if (!pendingScreenshotBase64) {
+        const imgB64 = (retrySnapshot && retrySnapshot.imageBase64) || pendingScreenshotBase64;
+        const imgMime = (retrySnapshot && retrySnapshot.mimeType) || pendingScreenshotMimeType;
+        if (!imgB64) {
           showToast('נא לבחור תמונה או צילום מסך של מתכון', 'warning', '📸');
           return;
         }
-        payload.imageBase64 = pendingScreenshotBase64;
-        payload.mimeType = pendingScreenshotMimeType;
+        payload.imageBase64 = imgB64;
+        payload.mimeType = imgMime;
       }
 
       if (typeof clearBackgroundExtractReadyBanner === 'function') clearBackgroundExtractReadyBanner();
@@ -7450,7 +7454,10 @@
         });
       }
 
-      lastExtractRetryFn = () => triggerExtractFromContent(mode);
+      const savedRetrySnapshot = mode === 'image'
+        ? { imageBase64: payload.imageBase64, mimeType: payload.mimeType }
+        : { text: payload.text };
+      lastExtractRetryFn = () => triggerExtractFromContent(mode, savedRetrySnapshot);
       if (errorBox) errorBox.style.display = 'none';
       if (typeof closeMultiDishPicker === 'function') closeMultiDishPicker();
       if (progressBox) progressBox.style.display = 'block';
@@ -8800,16 +8807,75 @@
       const r = savedRecipes[idx];
       if (!r) return;
       const deletedCopy = JSON.parse(JSON.stringify(r));
+      const deletedId = deletedCopy && deletedCopy.id ? String(deletedCopy.id) : '';
       const deletedIdx = idx;
       const undoId = pushWebUndo('recipe', deletedCopy, deletedIdx);
       let cancelledByUndo = false;
       savedRecipes.splice(idx, 1);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
+
+      // Remove deleted recipe ID from all local user collections and snapshot exact previous memberships for undo
+      const prevCollectionMemberships = [];
+      if (deletedId && Array.isArray(userCollections)) {
+        userCollections.forEach((col) => {
+          if (!col || !Array.isArray(col.recipeIds) || !col.recipeIds.includes(deletedId)) return;
+          prevCollectionMemberships.push({ colId: col.id, prevIds: [...col.recipeIds] });
+          col.recipeIds = col.recipeIds.filter((id) => id !== deletedId);
+        });
+        if (prevCollectionMemberships.length > 0) {
+          saveUserCollectionsLocal();
+          if (currentAuthToken) {
+            prevCollectionMemberships.forEach(({ colId }) => {
+              const col = (userCollections || []).find((c) => c && c.id === colId);
+              if (!col) return;
+              fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
+                body: JSON.stringify({ recipeIds: col.recipeIds })
+              }).catch(() => { });
+            });
+          }
+        }
+      }
+
+      // Remove stale dismissedPairs / movedOutSignals references for deletedId and snapshot for undo
+      let prevGroupPrefsSnapshot = null;
+      if (deletedId && typeof groupSuggestionsPrefs === 'object' && groupSuggestionsPrefs) {
+        const pairPrefix = deletedId + '::';
+        const prevDismissed = Array.isArray(groupSuggestionsPrefs.dismissedPairs) ? [...groupSuggestionsPrefs.dismissedPairs] : [];
+        const prevMovedOut = JSON.parse(JSON.stringify(groupSuggestionsPrefs.movedOutSignals || {}));
+        const nextDismissed = prevDismissed.filter((pair) => pair !== deletedId && !String(pair).startsWith(pairPrefix));
+        let movedOutChanged = false;
+        const nextMovedOut = {};
+        for (const [key, list] of Object.entries(prevMovedOut)) {
+          if (key === deletedId) {
+            movedOutChanged = true;
+            continue;
+          }
+          const arr = Array.isArray(list) ? list : [];
+          const filtered = arr.filter((val) => val !== deletedId && !String(val).startsWith(pairPrefix));
+          if (filtered.length !== arr.length) movedOutChanged = true;
+          if (filtered.length > 0) nextMovedOut[key] = filtered;
+          else if (arr.length > 0) movedOutChanged = true;
+        }
+        if (nextDismissed.length !== prevDismissed.length || movedOutChanged) {
+          prevGroupPrefsSnapshot = { dismissedPairs: prevDismissed, movedOutSignals: prevMovedOut };
+          groupSuggestionsPrefs.dismissedPairs = nextDismissed;
+          groupSuggestionsPrefs.movedOutSignals = nextMovedOut;
+          if (typeof saveGroupSuggestionsPrefsLocal === 'function') saveGroupSuggestionsPrefsLocal();
+          if (typeof syncGroupSuggestionsPrefsToCloud === 'function') syncGroupSuggestionsPrefsToCloud();
+        }
+      }
+
       if (currentRecipe && areRecipesDuplicateWeb(currentRecipe, deletedCopy)) {
         currentRecipe = savedRecipes[0] || null;
         renderRecipe();
       }
-      updateLibraryUI();
+      if (typeof syncAllLibraryViews === 'function') {
+        syncAllLibraryViews({ recipeId: deletedId || undefined });
+      } else {
+        updateLibraryUI();
+      }
       renderProfileTab();
       scheduleServerRecipeDelete(deletedCopy, () => cancelledByUndo);
       showToast('נמחק "' + (deletedCopy.title || 'המתכון') + '"', 'info', '🗑️', {
@@ -8822,7 +8888,37 @@
           const insertAt = Math.max(0, Math.min(entry.index, savedRecipes.length));
           savedRecipes.splice(insertAt, 0, entry.payload);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
-          updateLibraryUI();
+
+          // Restore exact previous collection memberships and sync to cloud
+          if (prevCollectionMemberships.length > 0 && Array.isArray(userCollections)) {
+            prevCollectionMemberships.forEach(({ colId, prevIds }) => {
+              const col = userCollections.find((c) => c && c.id === colId);
+              if (!col) return;
+              col.recipeIds = [...prevIds];
+              if (currentAuthToken) {
+                fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
+                  body: JSON.stringify({ recipeIds: col.recipeIds })
+                }).catch(() => { });
+              }
+            });
+            saveUserCollectionsLocal();
+          }
+
+          // Restore previous groupSuggestionsPrefs entries if any were cleaned on delete
+          if (prevGroupPrefsSnapshot && typeof groupSuggestionsPrefs === 'object' && groupSuggestionsPrefs) {
+            groupSuggestionsPrefs.dismissedPairs = [...prevGroupPrefsSnapshot.dismissedPairs];
+            groupSuggestionsPrefs.movedOutSignals = JSON.parse(JSON.stringify(prevGroupPrefsSnapshot.movedOutSignals));
+            if (typeof saveGroupSuggestionsPrefsLocal === 'function') saveGroupSuggestionsPrefsLocal();
+            if (typeof syncGroupSuggestionsPrefsToCloud === 'function') syncGroupSuggestionsPrefsToCloud();
+          }
+
+          if (typeof syncAllLibraryViews === 'function') {
+            syncAllLibraryViews({ recipeId: deletedId || undefined });
+          } else {
+            updateLibraryUI();
+          }
           renderProfileTab();
           if (currentAuthToken && !isSyncingWebCloud) {
             syncCloudRecipes({ silent: true });
@@ -9691,44 +9787,39 @@
 
     const NEUTRAL_RECIPE_PLACEHOLDER_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%'><rect width='400' height='300' fill='%23f8fafc'/><circle cx='200' cy='130' r='52' fill='%23e2e8f0'/><text x='200' y='146' font-size='46' text-anchor='middle'>🍲</text><text x='200' y='216' font-family='sans-serif' font-size='14' font-weight='700' fill='%2364748b' text-anchor='middle'>מתכון SousChef AI</text></svg>";
 
-    function getCategoryFallbackImage(category, title) {
+    function buildNeutralRecipePlaceholderSvg(category, title) {
       const combined = (String(category || '') + ' ' + String(title || '')).toLowerCase();
-      // Specific dishes (require explicit dish terms, never match generic sauce/cream terms)
-      if (/עוג[הת]|עוגיות|שוקולד|בראוני|פאי|טארט|קאפקייק|דונאט|cake|dessert|cookie|brownie|pie|tart/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&auto=format&fit=crop';
+      let emoji = '🍽️';
+      let bg1 = '%23ecfdf5';
+      let bg2 = '%23d1fae5';
+      let ring = '%23a7f3d0';
+      if (/עוג[הת]|עוגיות|שוקולד|קינוח|בראוני|פאי|טארט|פנקייק|קרפ|מוס|cake|dessert|cookie|brownie|pie|tart/i.test(combined)) {
+        emoji = '🍰'; bg1 = '%23fdf2f8'; bg2 = '%23fce7f3'; ring = '%23fbcfe8';
+      } else if (/פסטה|ספגטי|לזניה|רביולי|ניוקי|איטלקי|pasta|spaghetti|lasagna/i.test(combined)) {
+        emoji = '🍝'; bg1 = '%23fffbeb'; bg2 = '%23fef3c7'; ring = '%23fde68a';
+      } else if (/פיצה|pizza/i.test(combined)) {
+        emoji = '🍕'; bg1 = '%23fff7ed'; bg2 = '%23ffedd5'; ring = '%23fed7aa';
+      } else if (/המבורגר|בורגר|סמאש|burger/i.test(combined)) {
+        emoji = '🍔'; bg1 = '%23fff7ed'; bg2 = '%23ffedd5'; ring = '%23fed7aa';
+      } else if (/בשר|סטייק|אסאדו|קבב|אנטריקוט|עוף|פרגית|שניצל|meat|steak|chicken|kebab/i.test(combined)) {
+        emoji = '🍖'; bg1 = '%23fef2f2'; bg2 = '%23fee2e2'; ring = '%23fecaca';
+      } else if (/דג|דגים|סלמון|טונה|חריימה|fish|salmon|tuna/i.test(combined)) {
+        emoji = '🐟'; bg1 = '%23f0f9ff'; bg2 = '%23e0f2fe'; ring = '%23bae6fd';
+      } else if (/סלט|ירקות|כרוב|כרובית|ירוק|salad|cabbage|cauliflower|veg/i.test(combined)) {
+        emoji = '🥗'; bg1 = '%23f0fdf4'; bg2 = '%23dcfce7'; ring = '%23bbf7d0';
+      } else if (/מרק|קדירה|נזיד|ראמן|תבשיל|soup|stew|ramen/i.test(combined)) {
+        emoji = '🍲'; bg1 = '%23fff7ed'; bg2 = '%23ffedd5'; ring = '%23fed7aa';
+      } else if (/לחם|חלה|פוקאצ|מאפה|כריך|בייגל|בצק|bread|bakery|focaccia|sandwich/i.test(combined)) {
+        emoji = '🥖'; bg1 = '%23fefce8'; bg2 = '%23fef9c3'; ring = '%23fef08a';
+      } else if (/שקשוקה|ביצים|בוקר|חביתה|אומלט|breakfast|egg|shakshuka/i.test(combined)) {
+        emoji = '🍳'; bg1 = '%23fffbeb'; bg2 = '%23fef3c7'; ring = '%23fde68a';
       }
-      if (/כרוב|צלוי|ירקות בתנור|ירקות צלוי|roasted veg|cabbage|cauliflower|כרובית/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&auto=format&fit=crop';
-      }
-      if (/המבורגר|סמאש|בורגר|burger/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&auto=format&fit=crop';
-      }
-      if (/סטייק|אנטריקוט|בשר|צלעות|קבב|steak|meat|kebab/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop';
-      }
-      if (/עוף|פרגית|שניצל|כנפיים|chicken/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=600&auto=format&fit=crop';
-      }
-      if (/פסטה|איטלקי|ספגטי|לזניה|רביולי|pasta|spaghetti|lasagna/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=600&auto=format&fit=crop';
-      }
-      if (/פיצה|pizza/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop';
-      }
-      if (/דג|סלמון|טונה|חריימה|fish|salmon/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=600&auto=format&fit=crop';
-      }
-      if (/סלט|salad/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&auto=format&fit=crop';
-      }
-      if (/מרק|קדירה|ראמן|soup|stew|ramen/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&auto=format&fit=crop';
-      }
-      if (/מאפ|לחם|כריך|חלה|פוקאצ|בייגל|bread|bakery|focaccia/i.test(combined)) {
-        return 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop';
-      }
-      // If no confident culinary match, return neutral placeholder (no random unrelated image!)
-      return NEUTRAL_RECIPE_PLACEHOLDER_SVG;
+      return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='" + bg1 + "'/><stop offset='100%25' stop-color='" + bg2 + "'/></linearGradient></defs><rect width='400' height='300' fill='url(%23g)'/><circle cx='200' cy='140' r='54' fill='white' fill-opacity='0.88' stroke='" + ring + "' stroke-width='3'/><text x='200' y='158' font-size='48' text-anchor='middle'>" + emoji + "</text><text x='200' y='226' font-family='sans-serif' font-size='13' font-weight='700' fill='%2364748b' text-anchor='middle'>מתכון ללא תמונה</text></svg>";
+    }
+
+    function getCategoryFallbackImage(category, title) {
+      // Never substitute unrelated stock food photos; render a clean gradient + category emoji placeholder
+      return buildNeutralRecipePlaceholderSvg(category, title);
     }
 
     function isSocialCdnHost(hostname) {
@@ -10016,7 +10107,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.4.1 (Build 60)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.4.2 (Build 61)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -11412,132 +11503,6 @@
           shoppingName: effectiveShoppingName,
           displayName: effectiveShoppingName,
           normalizedQuery: effectiveShoppingName,
-          originalRecipeRequirement: entry.originalLines.join(', '),
-          originalLines: entry.originalLines,
-          sourceNames: entry.sourceNames,
-          displayQuantity: effectiveDisplayQuantity,
-          amount: effectiveAmount,
-          unit: effectiveUnit,
-          toTaste: entry.toTaste && effectiveAmount === null,
-          hasMissingQuantity: entry.hasMissingQuantity,
-          requiresUserReview: entry.requiresUserReview,
-          conversionNote: entry.conversionNotes.length > 0 ? entry.conversionNotes.join(' | ') : null,
-          alternatives: entry.alternatives,
-          selectedAlternative: altChoice || (entry.alternatives.length > 0 ? entry.shoppingName : null),
-          dietaryConstraints: mergedConstraints
-        };
-      });
-    }
-
-    function buildCleanStorePasteListJs(items) {
-      const seen = new Set();
-      const lines = [];
-      (items || []).forEach(function (item) {
-        if (!item || item.excluded || item.haveAtHome) return;
-        const raw = String(item.shoppingName || item.displayName || item.normalizedQuery || '').trim();
-        if (!raw || isNonPurchasableHouseholdItemJs(raw)) return;
-        const dietary = extractDietaryConstraintsJs(raw);
-        const stripped = raw
-          .replace(/^[\s•\-*✓✔☑☐\[\]xX\d.)(]+/g, ' ')
-          .replace(/\([^)]*\)/g, ' ')
-          .replace(/\[[^\]]*\]/g, ' ')
-          .replace(/\s+[—–-]\s+.*$/, ' ')
-          .trim();
-        const cleanName = normalizePurchasableTokenStringJs(stripped, dietary);
-        if (!cleanName) return;
-        const dedupeKey = cleanName.toLowerCase();
-        if (!seen.has(dedupeKey)) {
-          seen.add(dedupeKey);
-          lines.push(cleanName);
-        }
-      });
-      return lines.join('\n');
-    }
-
-    function buildPersonalReferenceListJs(items) {
-      const lines = [];
-      (items || []).forEach(function (item) {
-        if (!item || item.excluded || item.haveAtHome) return;
-        const name = String(item.shoppingName || item.displayName || '').trim();
-        if (!name) return;
-        const qty = String(item.displayQuantity || '').trim();
-        const orig = String(item.originalRecipeRequirement || '').trim();
-        const note = String(item.conversionNote || '').trim();
-        let line = '• ' + name;
-        if (qty) line += ' — ' + qty;
-        if (orig && orig !== name && orig !== (qty + ' ' + name).trim()) line += ' (מתכון: ' + orig + ')';
-        if (note) line += ' [' + note + ']';
-        lines.push(line);
-      });
-      return lines.join('\n');
-    }
-
-    function findCatalogMatchForItem(state, merchantId, itemOrQuery) {
-      if (!state || !merchantId || !itemOrQuery) return null;
-      const itemId = typeof itemOrQuery === 'object' && itemOrQuery !== null
-        ? canonicalIngredientKeyJs(itemOrQuery.key || itemOrQuery.shoppingName || '')
-        : canonicalIngredientKeyJs(itemOrQuery);
-      const qLower = typeof itemOrQuery === 'object' && itemOrQuery !== null
-        ? canonicalIngredientKeyJs(itemOrQuery.shoppingName || itemOrQuery.key || '')
-        : itemId;
-      const minConf = typeof state.minMatchConfidence === 'number' ? state.minMatchConfidence : BASKET_MIN_MATCH_CONFIDENCE;
-      const basketItems = state.basketItems || [];
-      const foundRow = basketItems.find(function (b) {
-        if (b.itemId && canonicalIngredientKeyJs(b.itemId) === itemId) return true;
-        return canonicalIngredientKeyJs(b.query || '') === qLower || canonicalIngredientKeyJs(b.normalizedQuery || '') === qLower;
-      });
-      if (foundRow && foundRow.matches && foundRow.matches[merchantId]) {
-        const match = foundRow.matches[merchantId];
-        if (typeof match.confidence === 'number' && match.confidence < minConf) return null;
-        return match;
-      }
-      return null;
-    }
-
-    function getActiveWebBasketItems(state) {
-      if (!state) return { all: [], active: [] };
-      const all = buildBasketItemsJs(state.ingredients, state.multiplier, state);
-      const active = all.filter(function (it) {
-        return !state.haveAtHomeKeys.has(it.key) && !state.skippedKeys.has(it.key);
-      });
-      return { all: all, active: active };
-    }
-
-    async function triggerWebBasketCompare(bodyEl) {
-      const state = window.__basketState;
-      if (!state) return;
-      const computed = getActiveWebBasketItems(state);
-      const active = computed.active;
-      const seq = ++state.compareSeq;
-      state.merchantsError = null;
-      if (state.merchants && state.merchants.length > 0) {
-        state.recalculating = true;
-      } else {
-        state.merchantsLoading = true;
-      }
-      if (bodyEl) renderIngredientBasketBody(bodyEl);
-
-      if (active.length === 0) {
-        state.basketItems = [];
-        state.merchantsLoading = false;
-        state.recalculating = false;
-        if (bodyEl) renderIngredientBasketBody(bodyEl);
-        return;
-      }
-      try {
-        const structuredItems = active.map(function (it) {
-          return {
-            id: it.key,
-            query: it.shoppingName,
-            amount: it.amount,
-            unit: it.unit || null,
-            dietaryConstraints: it.dietaryConstraints || []
-          };
-        });
-        const res = await fetch('/api/public/basket-compare', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
             items: structuredItems,
             queries: structuredItems.map(function (s) { return s.query; })
           })
@@ -12459,6 +12424,111 @@
     let showcaseAndCollectionsHydrated = false;
     let cloudRecipesHydrated = false;
     let collectionsHydrationTimeoutId = null;
+    let danglingCollectionIdsCleanedOnce = false;
+
+    function cleanupDanglingGroupSuggestionPrefs(validRecipeIds) {
+      if (!validRecipeIds || typeof groupSuggestionsPrefs !== 'object' || !groupSuggestionsPrefs) return false;
+      let changed = false;
+
+      // Drop dismissedPairs referencing recipe IDs that no longer exist in savedRecipes
+      if (Array.isArray(groupSuggestionsPrefs.dismissedPairs)) {
+        const nextDismissed = groupSuggestionsPrefs.dismissedPairs.filter((pair) => {
+          const str = String(pair || '');
+          if (!str) return false;
+          const sepIdx = str.indexOf('::');
+          const rid = sepIdx >= 0 ? str.slice(0, sepIdx) : str;
+          return validRecipeIds.has(rid);
+        });
+        if (nextDismissed.length !== groupSuggestionsPrefs.dismissedPairs.length) {
+          groupSuggestionsPrefs.dismissedPairs = nextDismissed;
+          changed = true;
+        }
+      }
+
+      // Drop any recipe-ID references inside movedOutSignals while preserving valid group token signals
+      if (groupSuggestionsPrefs.movedOutSignals && typeof groupSuggestionsPrefs.movedOutSignals === 'object') {
+        const nextMovedOut = {};
+        let movedOutChanged = false;
+        for (const [key, list] of Object.entries(groupSuggestionsPrefs.movedOutSignals)) {
+          if ((key.startsWith('rec_') || key.startsWith('rcp_')) && !validRecipeIds.has(key)) {
+            movedOutChanged = true;
+            continue;
+          }
+          if (!Array.isArray(list)) {
+            movedOutChanged = true;
+            continue;
+          }
+          const filtered = list.filter((val) => {
+            const str = String(val || '');
+            if (!str) return false;
+            const sepIdx = str.indexOf('::');
+            if (sepIdx >= 0) {
+              const rid = str.slice(0, sepIdx);
+              return validRecipeIds.has(rid);
+            }
+            if (str.startsWith('rec_') || str.startsWith('rcp_')) {
+              return validRecipeIds.has(str);
+            }
+            return true;
+          });
+          if (filtered.length !== list.length) movedOutChanged = true;
+          if (filtered.length > 0) nextMovedOut[key] = filtered;
+          else if (list.length > 0) movedOutChanged = true;
+        }
+        if (movedOutChanged) {
+          groupSuggestionsPrefs.movedOutSignals = nextMovedOut;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        if (typeof saveGroupSuggestionsPrefsLocal === 'function') saveGroupSuggestionsPrefsLocal();
+        if (typeof syncGroupSuggestionsPrefsToCloud === 'function') syncGroupSuggestionsPrefsToCloud();
+      }
+      return changed;
+    }
+
+    function cleanupDanglingCollectionRecipeIdsOnce() {
+      if (danglingCollectionIdsCleanedOnce) return;
+      if (!localRecipesHydrated || !showcaseAndCollectionsHydrated || !cloudRecipesHydrated) return;
+      if (!Array.isArray(savedRecipes) || !Array.isArray(userCollections)) return;
+      danglingCollectionIdsCleanedOnce = true;
+
+      const validRecipeIds = new Set(
+        savedRecipes.filter((r) => r && r.id).map((r) => String(r.id))
+      );
+
+      const touchedCollections = [];
+      for (const col of userCollections) {
+        if (!col || !Array.isArray(col.recipeIds) || col.recipeIds.length === 0) continue;
+        const filtered = col.recipeIds.filter((id) => validRecipeIds.has(String(id)));
+        if (filtered.length !== col.recipeIds.length) {
+          col.recipeIds = filtered;
+          touchedCollections.push(col);
+        }
+      }
+
+      if (touchedCollections.length > 0) {
+        saveUserCollectionsLocal();
+        if (currentAuthToken) {
+          touchedCollections.forEach((col) => {
+            fetch('/api/v1/user/collections/' + encodeURIComponent(col.id), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
+              body: JSON.stringify({ recipeIds: col.recipeIds })
+            }).catch(() => { });
+          });
+        }
+      }
+
+      const prefsChanged = cleanupDanglingGroupSuggestionPrefs(validRecipeIds);
+      if (touchedCollections.length > 0 || prefsChanged) {
+        if (typeof lastCollectionsGridSignature !== 'undefined') lastCollectionsGridSignature = '';
+        if (typeof groupSuggestionsMemoizer !== 'undefined' && groupSuggestionsMemoizer) {
+          groupSuggestionsMemoizer.clear();
+        }
+      }
+    }
 
     function markCollectionsDataHydrated() {
       if (collectionsDataHydrated) return;
@@ -12473,9 +12543,11 @@
     }
 
     function checkCollectionsHydrationComplete() {
-      if (collectionsDataHydrated) return;
       if (localRecipesHydrated && showcaseAndCollectionsHydrated && cloudRecipesHydrated) {
-        markCollectionsDataHydrated();
+        cleanupDanglingCollectionRecipeIdsOnce();
+        if (!collectionsDataHydrated) {
+          markCollectionsDataHydrated();
+        }
       }
     }
 
@@ -13994,6 +14066,10 @@
         groupSuggestionsPrefs.movedOutSignals = nextSignals;
       }
       saveGroupSuggestionsPrefsLocal();
+      if (localRecipesHydrated && cloudRecipesHydrated && Array.isArray(savedRecipes) && typeof cleanupDanglingGroupSuggestionPrefs === 'function') {
+        const validRecipeIds = new Set(savedRecipes.filter((r) => r && r.id).map((r) => String(r.id)));
+        cleanupDanglingGroupSuggestionPrefs(validRecipeIds);
+      }
       syncAutoGroupSuggestionsToggleUI();
     }
 
@@ -14173,7 +14249,7 @@
         sheetMod.showSaveSuggestionSheet({
           recipe,
           suggestion: top,
-          autoHideMs: 8000,
+          autoHideMs: 0,
           onShown: (rec, sug) => {
             trackGrowthEvent('group_suggestion_shown', { recipeId: rec.id, groupId: sug.groupId, confidence: sug.confidence });
           },
@@ -14184,6 +14260,7 @@
           onDismiss: (rec, sug) => {
             trackGrowthEvent('group_suggestion_dismissed', { recipeId: rec.id, groupId: sug.groupId });
             recordDismissedGroupSuggestion(rec.id, sug.groupId);
+            showToast('הבנתי, לא נציע שוב את הקבוצה הזו למתכון הזה', 'info', '👍');
           },
           onPickOther: (rec) => {
             openAssignCollectionsModal(rec.id);
@@ -14226,7 +14303,7 @@
         sheetMod.showCarouselSuggestionsSummary({
           count: candidateIds.length,
           recipeIds: candidateIds,
-          autoHideMs: 10000,
+          autoHideMs: 0,
           onOpenBulk: (ids) => openOrganizeBook({ filterRecipeIds: ids }),
           onClose: () => { setTimeout(() => flushPendingCloudNudge(), 220); }
         });

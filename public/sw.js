@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.4.1 (Build 60)';
+const CACHE_VERSION = 'v2.4.2 (Build 61)';
 const CACHE_NAME = 'my-recipes-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
 const APP_SHELL_URLS = [
   '/app',
