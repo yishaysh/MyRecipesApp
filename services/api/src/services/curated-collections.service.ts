@@ -920,6 +920,84 @@ export class CuratedCollectionsService {
     return rows.map((r) => this.mapCollectionRow(r));
   }
 
+  /**
+   * Removes a deleted recipe's ID from every personal collection owned by the user
+   * and strips any stale group-suggestion preferences referencing that recipe ID.
+   * Returns the number of collections modified.
+   */
+  public static async removeRecipeFromUserCollections(userId: string, recipeId: string): Promise<number> {
+    if (!userId || !recipeId) return 0;
+    await this.ensureTables();
+    const db = getDb();
+    let cleanedCollections = 0;
+
+    try {
+      if (!db) {
+        const nowIso = new Date().toISOString();
+        for (const [id, col] of this.memCollections.entries()) {
+          if (col.scope !== 'user' || col.ownerUserId !== userId) continue;
+          if (!Array.isArray(col.recipeIds) || !col.recipeIds.includes(recipeId)) continue;
+          this.memCollections.set(id, {
+            ...col,
+            recipeIds: col.recipeIds.filter((rid) => rid !== recipeId),
+            updatedAt: nowIso,
+          });
+          cleanedCollections++;
+        }
+      } else {
+        const rows = await db.select().from(schema.collections)
+          .where(and(eq(schema.collections.scope, 'user'), eq(schema.collections.ownerUserId, userId)));
+        for (const row of rows) {
+          const currentIds = Array.isArray(row.recipeIds) ? (row.recipeIds as string[]) : [];
+          if (!currentIds.includes(recipeId)) continue;
+          const nextIds = currentIds.filter((rid) => rid !== recipeId);
+          await db.update(schema.collections).set({
+            recipeIds: nextIds,
+            updatedAt: new Date(),
+          }).where(and(eq(schema.collections.id, row.id), eq(schema.collections.ownerUserId, userId)));
+          cleanedCollections++;
+        }
+      }
+
+      // Also strip stale dismissedGroupSuggestions / movedOutGroupSignals referencing the deleted recipeId
+      const prefs = await this.getUserPreferences(userId);
+      const pairPrefix = `${recipeId}::`;
+      const nextDismissed = prefs.dismissedGroupSuggestions.filter(
+        (pair) => pair !== recipeId && !pair.startsWith(pairPrefix)
+      );
+      let movedOutChanged = false;
+      const nextMovedOut: Record<string, string[]> = {};
+      for (const [key, list] of Object.entries(prefs.movedOutGroupSignals || {})) {
+        if (key === recipeId) {
+          movedOutChanged = true;
+          continue;
+        }
+        const filtered = (Array.isArray(list) ? list : []).filter(
+          (val) => val !== recipeId && !val.startsWith(pairPrefix)
+        );
+        if (filtered.length !== (Array.isArray(list) ? list.length : 0)) {
+          movedOutChanged = true;
+        }
+        if (filtered.length > 0) {
+          nextMovedOut[key] = filtered;
+        } else if (Array.isArray(list) && list.length > 0) {
+          movedOutChanged = true;
+        }
+      }
+
+      if (nextDismissed.length !== prefs.dismissedGroupSuggestions.length || movedOutChanged) {
+        await this.updateUserPreferences(userId, {
+          dismissedGroupSuggestions: nextDismissed,
+          movedOutGroupSignals: nextMovedOut,
+        });
+      }
+    } catch (err) {
+      console.warn('[CURATED] Failed to clean deleted recipe references from user collections:', err);
+    }
+
+    return cleanedCollections;
+  }
+
   // =========================================================================
   // USER PREFERENCES (VIEW MODE + CLOUD ONBOARDING + AUTO-GROUP SUGGESTIONS)
   // =========================================================================

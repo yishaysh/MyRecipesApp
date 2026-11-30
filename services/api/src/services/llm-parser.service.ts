@@ -87,28 +87,69 @@ export class LlmParserService {
     }
 
     // 2. Fallback / Standard single text (or uploaded screenshot) parsing
-    let recipe: StructuredRecipe;
-    if (geminiKey) {
-      console.log(`[LLM_PARSER] Using Google Gemini API for real social media recipe extraction.`);
-      recipe = await this.callGeminiApi(geminiKey, raw, combinedText);
-      // P1 Validation Pass: check Hebrew word order, ingredient quantity completeness, difficulty/time sanity.
-      // If any validation issues are found, perform one automatic retry with the errors fed back to Gemini.
-      const validationErrors = this.validateRecipeQuality(recipe, raw);
-      if (validationErrors.length > 0) {
-        console.warn(`[LLM_PARSER] P1 Validation caught ${validationErrors.length} issue(s); running 1 automatic retry:`, validationErrors);
+    // P3: Stage 2 runs with 1 automatic retry on transient timeout/abort/5xx errors before failing.
+    let recipe!: StructuredRecipe;
+    if (geminiKey || openaiKey) {
+      const stage2StartedAt = Date.now();
+      const maxStage2Attempts = 2;
+      const modeLabel = raw.sourceType || (raw.sourceUrl ? 'url' : (raw.inlineImageBase64 ? 'image' : 'text'));
+
+      for (let attempt = 1; attempt <= maxStage2Attempts; attempt++) {
+        const attemptStartedAt = Date.now();
         try {
-          const retried = await this.callGeminiApi(geminiKey, raw, combinedText, validationErrors);
-          const retryErrors = this.validateRecipeQuality(retried, raw);
-          if (retryErrors.length < validationErrors.length) {
-            recipe = retried;
+          console.log(
+            `[LLM_PARSER] Stage 2 parse attempt ${attempt}/${maxStage2Attempts} | provider=${geminiKey ? 'gemini' : 'openai'} mode=${modeLabel} platform=${raw.platform}`
+          );
+          if (geminiKey) {
+            recipe = await this.callGeminiApi(geminiKey, raw, combinedText, undefined, {
+              attempt,
+              perModelTimeoutMs: 24000,
+              attemptBudgetMs: 38000,
+            });
+          } else {
+            recipe = await this.callOpenAiApi(openaiKey!, raw, combinedText);
           }
-        } catch (retryErr: any) {
-          console.warn(`[LLM_PARSER] Validation retry skipped due to error: ${retryErr.message}`);
+          break;
+        } catch (err: any) {
+          const elapsedMs = Date.now() - attemptStartedAt;
+          const totalElapsedMs = Date.now() - stage2StartedAt;
+          const timeoutCause = this.classifyLlmFailureCause(err);
+          const canRetry = attempt < maxStage2Attempts && this.isTransientLlmError(err);
+          console.error(
+            `[LLM_PARSER] Stage 2 parse failed | attempt=${attempt}/${maxStage2Attempts} elapsedMs=${elapsedMs} totalElapsedMs=${totalElapsedMs} errName=${err?.name || 'Error'} cause=${timeoutCause} retryable=${canRetry} message=${err?.message || String(err)}`
+          );
+          if (!canRetry) {
+            throw err;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 600));
         }
       }
-    } else if (openaiKey) {
-      console.log(`[LLM_PARSER] Using OpenAI API for real social media recipe extraction.`);
-      recipe = await this.callOpenAiApi(openaiKey, raw, combinedText);
+
+      // P1 Validation Pass: check Hebrew word order, ingredient quantity completeness, difficulty/time sanity.
+      // Only run optional polish retry if we still have comfortable serverless time budget (< 45s elapsed).
+      if (geminiKey) {
+        const validationErrors = this.validateRecipeQuality(recipe, raw);
+        const stage2ElapsedMs = Date.now() - stage2StartedAt;
+        if (validationErrors.length > 0 && stage2ElapsedMs < 45000) {
+          console.warn(
+            `[LLM_PARSER] P1 Validation caught ${validationErrors.length} issue(s) at ${stage2ElapsedMs}ms; running 1 bounded polish retry:`,
+            validationErrors
+          );
+          try {
+            const retried = await this.callGeminiApi(geminiKey, raw, combinedText, validationErrors, {
+              attempt: 2,
+              perModelTimeoutMs: 16000,
+              attemptBudgetMs: 18000,
+            });
+            const retryErrors = this.validateRecipeQuality(retried, raw);
+            if (retryErrors.length < validationErrors.length) {
+              recipe = retried;
+            }
+          } catch (retryErr: any) {
+            console.warn(`[LLM_PARSER] Validation retry skipped due to error: ${retryErr.message}`);
+          }
+        }
+      }
     } else {
       throw new Error(
         'מפתח ה-AI אינו מוגדר בסביבת השרת (Vercel).\n' +
@@ -795,7 +836,42 @@ Return a JSON array of recipes in the following format:
     return matched;
   }
 
-  private async callGeminiApi(apiKey: string, raw: RawMediaContent, text: string, validationFeedback?: string[]): Promise<StructuredRecipe> {
+  private isTransientLlmError(err: any): boolean {
+    if (!err) return false;
+    const name = String(err.name || '');
+    const code = String(err.code || '');
+    const msg = String(err.message || '');
+    if (name === 'TimeoutError' || name === 'AbortError') return true;
+    if (code === 'ETIMEDOUT' || code === 'ECONNRESET' || code === 'UND_ERR_CONNECT_TIMEOUT') return true;
+    if (err instanceof SyntaxError) return true;
+    return /timeout|timed out|aborted|HTTP 5\d\d|500|502|503|504|429|high demand|overloaded|fetch failed|network|socket|ECONNRESET|ETIMEDOUT|returned empty response|Unexpected end of JSON/i.test(msg);
+  }
+
+  private classifyLlmFailureCause(err: any): string {
+    if (!err) return 'unknown';
+    const name = String(err.name || '');
+    const msg = String(err.message || '');
+    if (name === 'TimeoutError' || /timed out|timeout|ETIMEDOUT/i.test(msg)) return 'model_request_timeout';
+    if (name === 'AbortError' || /abort/i.test(msg)) return 'signal_aborted';
+    if (/HTTP 5\d\d|\b50[0234]\b/i.test(msg)) return 'upstream_5xx';
+    if (/\b429\b|high demand|overloaded/i.test(msg)) return 'rate_limit_or_overload';
+    if (/\b404\b/i.test(msg)) return 'model_not_found_404';
+    if (/fetch failed|ECONNRESET|network|socket/i.test(msg)) return 'network_error';
+    if (err instanceof SyntaxError || /returned empty response|JSON/i.test(msg)) return 'empty_or_invalid_json';
+    return 'non_retryable_error';
+  }
+
+  private async callGeminiApi(
+    apiKey: string,
+    raw: RawMediaContent,
+    text: string,
+    validationFeedback?: string[],
+    options?: { attempt?: number; perModelTimeoutMs?: number; attemptBudgetMs?: number }
+  ): Promise<StructuredRecipe> {
+    const attemptNum = options?.attempt ?? 1;
+    const perModelTimeoutMs = options?.perModelTimeoutMs ?? 24000;
+    const attemptBudgetMs = options?.attemptBudgetMs ?? 38000;
+    const attemptStartedAt = Date.now();
     const feedbackSection = (validationFeedback && validationFeedback.length > 0)
       ? `\n\nIMPORTANT VALIDATION FIXES REQUIRED FROM PREVIOUS ATTEMPT:\n- ${validationFeedback.join('\n- ')}\nPlease fix ALL of the issues listed above in your output.`
       : '';
@@ -890,17 +966,32 @@ ${text}`;
       'gemini-2.5-flash',
       'gemini-flash-latest',
       'gemini-2.0-flash',
-      'gemini-3.5-flash',
-      'gemini-3.1-flash-lite'
+      'gemini-2.5-flash-lite'
     ];
     let lastError: Error | null = null;
 
-    for (const model of modelsToTry) {
+    for (let modelIdx = 0; modelIdx < modelsToTry.length; modelIdx++) {
+      const model = modelsToTry[modelIdx];
+      const elapsedBeforeModelMs = Date.now() - attemptStartedAt;
+      const remainingBudgetMs = attemptBudgetMs - elapsedBeforeModelMs;
+      if (modelIdx > 0 && remainingBudgetMs < 5000) {
+        console.warn(
+          `[LLM_PARSER] Stopping model failover to preserve attempt budget | attempt=${attemptNum} elapsedMs=${elapsedBeforeModelMs} budgetMs=${attemptBudgetMs}`
+        );
+        break;
+      }
+
+      const modelTimeoutMs = Math.max(
+        5000,
+        Math.min(modelIdx === 0 ? perModelTimeoutMs : Math.min(16000, perModelTimeoutMs), remainingBudgetMs)
+      );
+      const modelStartedAt = Date.now();
+
       try {
-        console.log(`[LLM_PARSER] Calling Gemini model: ${model}...`);
+        console.log(`[LLM_PARSER] Calling Gemini model: ${model} (attempt=${attemptNum}, timeoutMs=${modelTimeoutMs})...`);
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
         // Disable hidden thinking tokens on Gemini 2.5 Flash for fast structured JSON extraction
-        if (model === 'gemini-2.5-flash') {
+        if (model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite') {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -910,7 +1001,7 @@ ${text}`;
             contents: [{ parts }],
             generationConfig
           }),
-          signal: AbortSignal.timeout(22000)
+          signal: AbortSignal.timeout(modelTimeoutMs)
         });
 
         if (!res.ok) {
@@ -933,20 +1024,14 @@ ${text}`;
 
         return this.buildCanonicalRecipe(parsed, raw);
       } catch (err: any) {
-        console.warn(`[LLM_PARSER] Model ${model} attempt failed: ${err.message}`);
+        const modelElapsedMs = Date.now() - modelStartedAt;
+        const cause = this.classifyLlmFailureCause(err);
+        console.warn(
+          `[LLM_PARSER] Model ${model} attempt failed | attempt=${attemptNum} elapsedMs=${modelElapsedMs} totalAttemptMs=${Date.now() - attemptStartedAt} errName=${err?.name || 'Error'} cause=${cause} message=${err?.message || String(err)}`
+        );
         lastError = err;
-        // Gracefully failover on timeouts, 503, 404, 429, or temporary overload
-        if (
-          err.name === 'TimeoutError' ||
-          err.name === 'AbortError' ||
-          (err.message && (
-            err.message.includes('timeout') ||
-            err.message.includes('503') ||
-            err.message.includes('404') ||
-            err.message.includes('429') ||
-            err.message.includes('high demand')
-          ))
-        ) {
+        // Gracefully failover on timeouts, 5xx, 404, 429, network errors, or empty/truncated JSON
+        if (this.isTransientLlmError(err) || (err?.message && err.message.includes('404'))) {
           continue;
         }
         throw err;
@@ -1466,16 +1551,13 @@ ${text}`;
     const timeEstimated = typeof parsed.timeEstimated === 'boolean' ? parsed.timeEstimated : (prep === null && cook === null);
     const difficulty = this.calibrateDifficulty(instructions, total, parsed.difficulty);
 
-    // 1. Priority 1: Video thumbnail extracted directly from the social media video
-    let imageUrl: string | undefined = raw.thumbnailUrl;
-
-    // 2. Priority 2: Fallback to thematic culinary image matching dish keywords
-    if (!imageUrl || !imageUrl.startsWith('http')) {
-      imageUrl = this.resolveThematicFoodImage(
-        parsed.title || '',
-        Array.isArray(parsed.tags) ? parsed.tags : [],
-        `${raw.captionText} ${parsed.description || ''}`
-      );
+    // 1. Priority 1: Real cover image extracted from link/video or uploaded screenshot.
+    // P4: Never assign stock Unsplash food photos for text-extracted or no-image recipes.
+    let imageUrl = '';
+    if (raw.thumbnailUrl && raw.thumbnailUrl.startsWith('http')) {
+      imageUrl = raw.thumbnailUrl;
+    } else if (raw.inlineImageBase64 && raw.inlineImageBase64.length <= 2 * 1024 * 1024) {
+      imageUrl = `data:${raw.inlineImageMimeType || 'image/jpeg'};base64,${raw.inlineImageBase64}`;
     }
 
     return {
@@ -1620,11 +1702,12 @@ ${text}`;
       ([category, items]) => ({ category, items })
     );
 
-    let imageUrl = raw.thumbnailUrl;
-    if (raw.inlineImageBase64) {
+    // P4: Keep real link thumbnails and uploaded screenshots; never assign stock food photos for text/no-image extractions.
+    let imageUrl = '';
+    if (raw.thumbnailUrl && raw.thumbnailUrl.startsWith('http')) {
+      imageUrl = raw.thumbnailUrl;
+    } else if (raw.inlineImageBase64) {
       imageUrl = `data:${raw.inlineImageMimeType || 'image/jpeg'};base64,${raw.inlineImageBase64}`;
-    } else if (!imageUrl || !imageUrl.startsWith('http')) {
-      imageUrl = this.resolveThematicFoodImage(title, tags, description);
     }
 
     return {

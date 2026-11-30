@@ -2,6 +2,7 @@ import { eq, and, sql, desc } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 import { EntitlementService, isEntitlementProActive } from './entitlement.service.js';
 import { GrowthStoreService } from './growth-store.service.js';
+import { CuratedCollectionsService } from './curated-collections.service.js';
 
 export const FREE_MONTHLY_EXTRACTIONS = 5;
 
@@ -1040,11 +1041,15 @@ export class SyncService {
   }
 
   /**
-   * Deletes a synced recipe from a user's book and immediately revokes any active
+   * Deletes a synced recipe from a user's book, immediately revokes any active
    * single-recipe share link referencing that recipe (leaving book snapshots and
-   * recipient saved copies intact per deletion policy).
+   * recipient saved copies intact per deletion policy), and removes the recipe ID
+   * from every personal cloud collection owned by the user.
    */
-  public static async deleteUserRecipe(userId: string, recipeId: string): Promise<{ deleted: boolean; revokedShares: number }> {
+  public static async deleteUserRecipe(
+    userId: string,
+    recipeId: string
+  ): Promise<{ deleted: boolean; revokedShares: number; cleanedCollections: number }> {
     const db = getDb();
     let deleted = false;
     if (!db) {
@@ -1057,7 +1062,8 @@ export class SyncService {
       deleted = true;
     }
     const revokedShares = await GrowthStoreService.revokeSharesForDeletedRecipe(userId, recipeId);
-    return { deleted, revokedShares };
+    const cleanedCollections = await CuratedCollectionsService.removeRecipeFromUserCollections(userId, recipeId);
+    return { deleted, revokedShares, cleanedCollections };
   }
 }
 

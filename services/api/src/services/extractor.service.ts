@@ -10,6 +10,7 @@ export interface CarouselSlide {
 
 export interface RawMediaContent {
   sourceUrl: string;
+  sourceType?: 'url' | 'text' | 'image';
   platform: RecipePlatform;
   titleHint: string;
   captionText: string;

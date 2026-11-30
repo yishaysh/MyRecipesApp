@@ -11,6 +11,7 @@ import { SyncService } from '../services/sync.service.js';
 import { EntitlementService } from '../services/entitlement.service.js';
 import { extractVerifiedGuestIdFromRequest } from '../services/guest-cookie.util.js';
 import { GrowthStoreService } from '../services/growth-store.service.js';
+import { CuratedCollectionsService } from '../services/curated-collections.service.js';
 import { ExtractionJobService } from '../services/extraction-job.service.js';
 import { cropImageBuffer, parseCropParam, validateNormalizedCropBox } from '../services/image-crop.util.js';
 
@@ -645,6 +646,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
 
     const raw = {
       sourceUrl: '', // No external social link for manually pasted text or screenshots
+      sourceType: (imageBase64 ? 'image' : 'text') as 'image' | 'text',
       platform: 'web' as const,
       titleHint: 'מתכון מיובא',
       captionText: text || 'מתכון מתמונה / צילום מסך שהועלה על ידי המשתמש',
@@ -653,21 +655,23 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
       inlineImageMimeType: imageBase64 ? mimeType : undefined,
     };
 
+    const extractStartedAt = Date.now();
     let recipes;
     try {
       recipes = await parser.parseToRecipes(raw);
     } catch (err: any) {
+      const elapsedMs = Date.now() - extractStartedAt;
       const errMsg = err?.message ? String(err.message) : 'Extraction failed';
       await ExtractionJobService.saveJob({
         ...trackedJob,
         status: 'failed',
         error: errMsg,
       });
-      const isTimeout = err?.name === 'AbortError' || /abort|timeout|timed out|ETIMEDOUT/i.test(errMsg);
+      const isTimeout = err?.name === 'AbortError' || err?.name === 'TimeoutError' || /abort|timeout|timed out|ETIMEDOUT/i.test(errMsg);
       if (isTimeout) {
         request.log.error(
-          { err, message: errMsg, errName: err?.name, mode: imageBase64 ? 'image' : 'text', jobId: trackedJob.jobId },
-          '[EXTRACT_CONTENT_TIMEOUT] Recipe extraction timed out or was aborted'
+          { err, message: errMsg, errName: err?.name, elapsedMs, mode: imageBase64 ? 'image' : 'text', jobId: trackedJob.jobId },
+          '[EXTRACT_CONTENT_TIMEOUT] Recipe extraction timed out or was aborted after automatic retry'
         );
         return reply.status(504).send({
           error: 'EXTRACTION_TIMEOUT',
@@ -677,7 +681,10 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           jobId: trackedJob.jobId,
         });
       }
-      request.log.error({ err, message: errMsg, stack: err?.stack }, '[EXTRACT_CONTENT] Failed to extract recipe from text/image');
+      request.log.error(
+        { err, message: errMsg, errName: err?.name, elapsedMs, mode: imageBase64 ? 'image' : 'text', jobId: trackedJob.jobId, stack: err?.stack },
+        '[EXTRACT_CONTENT] Failed to extract recipe from text/image'
+      );
       const isMissingKey = /GEMINI_API_KEY|מפתח ה-AI/i.test(errMsg);
       return reply.status(500).send({
         error: isMissingKey ? 'MISSING_AI_API_KEY' : 'Extraction failed',
@@ -763,13 +770,14 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     return reply.send(recipe);
   });
 
-  // DELETE /api/v1/recipes/:id (Delete recipe & auto-revoke single-recipe share if authenticated)
+  // DELETE /api/v1/recipes/:id (Delete recipe, auto-revoke single-recipe share & clean user collections if authenticated)
   fastify.delete('/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
     const success = storage.delete(id);
     const effectiveUserId = resolveUserId(request);
     if (effectiveUserId && !effectiveUserId.startsWith('anon_')) {
       await GrowthStoreService.revokeSharesForDeletedRecipe(effectiveUserId, id);
+      await CuratedCollectionsService.removeRecipeFromUserCollections(effectiveUserId, id);
     }
 
     if (!success) {

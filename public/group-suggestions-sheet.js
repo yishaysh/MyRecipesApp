@@ -8,8 +8,8 @@ const STYLE_ELEMENT_ID = 'group-suggestions-sheet-styles';
 const ACTIVE_BODY_CLASS = 'has-group-suggestion-sheet';
 const BLOCKING_MODAL_SELECTOR =
   '.app-dialog-backdrop[style*="flex"], [role="dialog"]:not(#group-suggestion-sheet)';
-const DEFAULT_SINGLE_AUTOHIDE_MS = 8000;
-const DEFAULT_CAROUSEL_AUTOHIDE_MS = 10000;
+const DEFAULT_SINGLE_AUTOHIDE_MS = 0;
+const DEFAULT_CAROUSEL_AUTOHIDE_MS = 0;
 const MIN_RESUME_GRACE_MS = 2000;
 const MODAL_CHECK_POLL_MS = 400;
 const EXIT_ANIMATION_MS = 170;
@@ -189,6 +189,12 @@ function ensureStylesInjected() {
 
     #${SHEET_ELEMENT_ID} .gs-btn:active {
       transform: scale(0.98);
+    }
+
+    #${SHEET_ELEMENT_ID} .gs-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+      pointer-events: none;
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn:focus-visible {
@@ -444,6 +450,21 @@ function teardownSheetState(state, immediate) {
 }
 
 /**
+ * Immediately disables all action buttons inside the sheet to prevent double-taps
+ * and close-race interactions.
+ * @param {HTMLElement | null} container
+ */
+function disableAllActionButtons(container) {
+  if (!container || typeof container.querySelectorAll !== 'function') return;
+  const buttons = container.querySelectorAll('button');
+  for (let i = 0; i < buttons.length; i += 1) {
+    const btn = buttons[i];
+    btn.disabled = true;
+    btn.setAttribute('aria-disabled', 'true');
+  }
+}
+
+/**
  * Closes any currently active sheet immediately with the given lifecycle reason.
  * @param {'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace'} reason
  */
@@ -454,6 +475,7 @@ function closeActiveSheet(reason) {
     } else {
       const prev = activeSheetState;
       prev.settled = true;
+      disableAllActionButtons(prev.element);
       teardownSheetState(prev, true);
       safeInvoke(prev.onClose, reason);
     }
@@ -519,112 +541,120 @@ function mountSheetElement(element, autoHideMs, onClose) {
   const close = (immediate = false, reason = 'close') => {
     if (state.settled) return;
     state.settled = true;
+    disableAllActionButtons(state.element);
     teardownSheetState(state, immediate);
     safeInvoke(state.onClose, reason);
   };
   state.close = close;
 
-  const pauseTimer = () => {
-    if (state.settled || !hasAutoHide) return;
-    if (state.autoHideTimer !== null) {
-      clearTimeout(state.autoHideTimer);
-      state.autoHideTimer = null;
-      if (state.timerStartedAt !== null) {
-        const elapsed = Math.max(0, Date.now() - state.timerStartedAt);
-        state.remainingMs = Math.max(0, state.remainingMs - elapsed);
-        state.timerStartedAt = null;
+  if (hasAutoHide) {
+    const pauseTimer = () => {
+      if (state.settled || !hasAutoHide) return;
+      if (state.autoHideTimer !== null) {
+        clearTimeout(state.autoHideTimer);
+        state.autoHideTimer = null;
+        if (state.timerStartedAt !== null) {
+          const elapsed = Math.max(0, Date.now() - state.timerStartedAt);
+          state.remainingMs = Math.max(0, state.remainingMs - elapsed);
+          state.timerStartedAt = null;
+        }
       }
-    }
-  };
+    };
 
-  const resumeTimer = (afterInteraction = false) => {
-    if (state.settled || !hasAutoHide) return;
-    if (state.pointerInside || state.focusInside || isBlockingModalOpen()) {
-      return;
-    }
-    if (state.autoHideTimer !== null) {
-      return;
-    }
-
-    if (afterInteraction) {
-      state.remainingMs = Math.max(state.remainingMs, MIN_RESUME_GRACE_MS);
-    }
-
-    if (state.remainingMs <= 0) {
-      close(false, 'timeout');
-      return;
-    }
-
-    state.timerStartedAt = Date.now();
-    state.autoHideTimer = setTimeout(() => {
-      state.autoHideTimer = null;
-      state.timerStartedAt = null;
-      if (state.settled) return;
-
+    const resumeTimer = (afterInteraction = false) => {
+      if (state.settled || !hasAutoHide) return;
       if (state.pointerInside || state.focusInside || isBlockingModalOpen()) {
-        state.remainingMs = MIN_RESUME_GRACE_MS;
-        state.pausedForModal = isBlockingModalOpen();
+        return;
+      }
+      if (state.autoHideTimer !== null) {
         return;
       }
 
-      state.remainingMs = 0;
-      close(false, 'timeout');
-    }, state.remainingMs);
-  };
+      if (afterInteraction) {
+        state.remainingMs = Math.max(state.remainingMs, MIN_RESUME_GRACE_MS);
+      }
 
-  const handlePointerEnter = () => {
-    state.pointerInside = true;
-    pauseTimer();
-  };
+      if (state.remainingMs <= 0) {
+        close(false, 'timeout');
+        return;
+      }
 
-  const handlePointerLeave = () => {
-    state.pointerInside = false;
-    resumeTimer(true);
-  };
+      state.timerStartedAt = Date.now();
+      state.autoHideTimer = setTimeout(() => {
+        state.autoHideTimer = null;
+        state.timerStartedAt = null;
+        if (state.settled) return;
 
-  const handleTouchStart = () => {
-    state.pointerInside = true;
-    pauseTimer();
-  };
+        if (state.pointerInside || state.focusInside || isBlockingModalOpen()) {
+          state.remainingMs = MIN_RESUME_GRACE_MS;
+          state.pausedForModal = isBlockingModalOpen();
+          return;
+        }
 
-  const handleTouchEnd = () => {
-    state.pointerInside = false;
-    resumeTimer(true);
-  };
+        state.remainingMs = 0;
+        close(false, 'timeout');
+      }, state.remainingMs);
+    };
 
-  const handleFocusIn = () => {
-    state.focusInside = true;
-    pauseTimer();
-  };
+    const handlePointerEnter = () => {
+      state.pointerInside = true;
+      pauseTimer();
+    };
 
-  const handleFocusOut = (event) => {
-    const nextFocused = event && event.relatedTarget;
-    if (nextFocused && element.contains(nextFocused)) {
-      return;
-    }
-    state.focusInside = false;
-    resumeTimer(true);
-  };
+    const handlePointerDown = () => {
+      state.pointerInside = true;
+      pauseTimer();
+    };
 
-  element.addEventListener('pointerenter', handlePointerEnter);
-  element.addEventListener('pointerleave', handlePointerLeave);
-  element.addEventListener('touchstart', handleTouchStart, { passive: true });
-  element.addEventListener('touchend', handleTouchEnd, { passive: true });
-  element.addEventListener('touchcancel', handleTouchEnd, { passive: true });
-  element.addEventListener('focusin', handleFocusIn);
-  element.addEventListener('focusout', handleFocusOut);
+    const handlePointerLeave = () => {
+      state.pointerInside = false;
+      resumeTimer(true);
+    };
 
-  state.cleanupListeners = () => {
-    element.removeEventListener('pointerenter', handlePointerEnter);
-    element.removeEventListener('pointerleave', handlePointerLeave);
-    element.removeEventListener('touchstart', handleTouchStart);
-    element.removeEventListener('touchend', handleTouchEnd);
-    element.removeEventListener('touchcancel', handleTouchEnd);
-    element.removeEventListener('focusin', handleFocusIn);
-    element.removeEventListener('focusout', handleFocusOut);
-  };
+    const handleTouchStart = () => {
+      state.pointerInside = true;
+      pauseTimer();
+    };
 
-  if (hasAutoHide) {
+    const handleTouchEnd = () => {
+      state.pointerInside = false;
+      resumeTimer(true);
+    };
+
+    const handleFocusIn = () => {
+      state.focusInside = true;
+      pauseTimer();
+    };
+
+    const handleFocusOut = (event) => {
+      const nextFocused = event && event.relatedTarget;
+      if (nextFocused && element.contains(nextFocused)) {
+        return;
+      }
+      state.focusInside = false;
+      resumeTimer(true);
+    };
+
+    element.addEventListener('pointerenter', handlePointerEnter);
+    element.addEventListener('pointerdown', handlePointerDown);
+    element.addEventListener('pointerleave', handlePointerLeave);
+    element.addEventListener('touchstart', handleTouchStart, { passive: true });
+    element.addEventListener('touchend', handleTouchEnd, { passive: true });
+    element.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    element.addEventListener('focusin', handleFocusIn);
+    element.addEventListener('focusout', handleFocusOut);
+
+    state.cleanupListeners = () => {
+      element.removeEventListener('pointerenter', handlePointerEnter);
+      element.removeEventListener('pointerdown', handlePointerDown);
+      element.removeEventListener('pointerleave', handlePointerLeave);
+      element.removeEventListener('touchstart', handleTouchStart);
+      element.removeEventListener('touchend', handleTouchEnd);
+      element.removeEventListener('touchcancel', handleTouchEnd);
+      element.removeEventListener('focusin', handleFocusIn);
+      element.removeEventListener('focusout', handleFocusOut);
+    };
+
     if (isBlockingModalOpen()) {
       state.pausedForModal = true;
     } else {
@@ -671,12 +701,13 @@ export function hideSaveSuggestionSheet() {
 
 /**
  * Displays a non-blocking floating suggestion sheet after saving a single recipe.
- * Auto-hides after `autoHideMs` without invoking `onDismiss`.
+ * Stays visible until the user acts, navigates away, or starts a new extraction
+ * unless a positive `autoHideMs` is explicitly provided. Auto-hide never invokes `onDismiss`.
  *
  * @param {object} options
  * @param {{ id: string, title?: string }} options.recipe
  * @param {{ groupId: string, groupName: string, groupIcon?: string, confidence?: number, reason?: string }} options.suggestion
- * @param {number} [options.autoHideMs=8000]
+ * @param {number} [options.autoHideMs=0]
  * @param {(recipe: object, suggestion: object) => void} [options.onAccept]
  * @param {(recipe: object, suggestion: object) => void} [options.onDismiss]
  * @param {(recipe: object) => void} [options.onPickOther]
@@ -749,6 +780,7 @@ export function showSaveSuggestionSheet(options = {}) {
   if (acceptBtn) {
     acceptBtn.addEventListener('click', () => {
       if (state.settled) return;
+      disableAllActionButtons(sheet);
       close(false, 'accept');
       safeInvoke(onAccept, recipe, suggestion);
     });
@@ -757,6 +789,7 @@ export function showSaveSuggestionSheet(options = {}) {
   if (dismissBtn) {
     dismissBtn.addEventListener('click', () => {
       if (state.settled) return;
+      disableAllActionButtons(sheet);
       close(false, 'dismiss');
       safeInvoke(onDismiss, recipe, suggestion);
     });
@@ -765,6 +798,7 @@ export function showSaveSuggestionSheet(options = {}) {
   if (otherBtn) {
     otherBtn.addEventListener('click', () => {
       if (state.settled) return;
+      disableAllActionButtons(sheet);
       close(false, 'other');
       safeInvoke(onPickOther, recipe);
     });
@@ -779,13 +813,15 @@ export function showSaveSuggestionSheet(options = {}) {
 
 /**
  * Displays a single non-blocking floating summary bar for carousel multi-recipe saves.
- * Auto-hides after `autoHideMs` without modifying any recipe or recording dismissals.
+ * Stays visible until the user acts, navigates away, or starts a new extraction
+ * unless a positive `autoHideMs` is explicitly provided. Auto-hide never modifies
+ * any recipe or records dismissals.
  *
  * @param {object} options
  * @param {number} options.count
  * @param {string[]} [options.recipeIds]
  * @param {(recipeIds: string[]) => void} [options.onOpenBulk]
- * @param {number} [options.autoHideMs=10000]
+ * @param {number} [options.autoHideMs=0]
  * @param {(reason: 'accept' | 'dismiss' | 'other' | 'timeout' | 'close' | 'replace') => void} [options.onClose]
  * @returns {{ close: () => void }}
  */
@@ -839,6 +875,7 @@ export function showCarouselSuggestionsSummary(options = {}) {
   if (openBulkBtn) {
     openBulkBtn.addEventListener('click', () => {
       if (state.settled) return;
+      disableAllActionButtons(bar);
       close(false, 'accept');
       safeInvoke(onOpenBulk, safeIds);
     });
@@ -847,6 +884,7 @@ export function showCarouselSuggestionsSummary(options = {}) {
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       if (state.settled) return;
+      disableAllActionButtons(bar);
       close(false, 'close');
     });
   }

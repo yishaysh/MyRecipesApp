@@ -83,7 +83,7 @@ export const syncRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
     });
   });
 
-  // DELETE /api/v1/sync/recipes/:id (Delete recipe & auto-revoke single-recipe share links)
+  // DELETE /api/v1/sync/recipes/:id (Delete recipe, revoke single-recipe shares & clean user collections)
   fastify.delete('/recipes/:id', async (request, reply) => {
     const session = getSession(request, reply);
     if (!session) return;
@@ -93,6 +93,7 @@ export const syncRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
       success: true,
       deleted: result.deleted,
       revokedShares: result.revokedShares,
+      cleanedCollections: result.cleanedCollections,
     });
   });
 
