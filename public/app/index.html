@@ -5088,7 +5088,7 @@
         }
 
         if (!options.silent) {
-          showToast('הסנכרון הצליח! כל המתכונים והמועדפים עודכנו ☁️', 'success', '☁️');
+          showToast('הסנכרון הצליח! כל המתכונים, הקבוצות והמועדפים עודכנו ☁️', 'success', '☁️');
         }
         const statusEl = document.getElementById('profile-sync-status');
         if (statusEl) statusEl.textContent = 'מסונכרן כעת (' + new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ')';
@@ -8821,7 +8821,6 @@
         confirmLabel: 'מחק מתכון',
         cancelLabel: 'ביטול',
         onConfirm: function () {
-          // Resolve index again at confirmation time in case list shifted
           const liveIdx = r.id
             ? savedRecipes.findIndex((sr) => sr && sr.id === r.id)
             : idx;
@@ -12856,7 +12855,6 @@
           }
           if (putRes.status !== 404) return col;
         }
-        // Create on server if local-only or missing from cloud (404)
         const postRes = await fetch('/api/v1/user/collections', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + currentAuthToken },
@@ -12882,7 +12880,6 @@
     async function syncUserCollectionsWithCloud() {
       if (!currentAuthToken) return;
       try {
-        // 1. Fetch authoritative cloud collections & preferences
         const uRes = await fetch('/api/v1/user/collections', {
           headers: { Authorization: 'Bearer ' + currentAuthToken }
         });
@@ -12898,7 +12895,6 @@
           if (normName && !cloudByName.has(normName)) cloudByName.set(normName, c);
         });
 
-        // 2. Push any unsynced local-only collections (or merge local recipeIds into matching cloud group by name)
         const localCols = Array.isArray(userCollections) ? [...userCollections] : [];
         const finalById = new Map(cloudById);
         for (const localCol of localCols) {
@@ -12929,8 +12925,8 @@
         if (typeof lastCollectionsGridSignature !== 'undefined') lastCollectionsGridSignature = '';
         if (typeof syncAllLibraryViews === 'function') {
           syncAllLibraryViews();
-        } else {
-          if (typeof renderCollectionsView === 'function') renderCollectionsView();
+        } else if (typeof renderCollectionsView === 'function') {
+          renderCollectionsView();
         }
       } catch (_e) { }
     }
