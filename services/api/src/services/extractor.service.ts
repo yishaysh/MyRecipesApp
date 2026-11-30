@@ -66,7 +66,7 @@ export class ExtractorService {
         }
       });
       cleanUrl = u.toString();
-    } catch {}
+    } catch { }
 
     if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
       throw new Error(`כתובת ה-URL אינה תקינה: "${rawUrl}". אנא הדבק קישור תקין המתחיל ב-http או https.`);
@@ -564,7 +564,7 @@ export class ExtractorService {
           if (jsonMatch) {
             try {
               parsedJsons.push(JSON.parse(jsonMatch[1]));
-            } catch {}
+            } catch { }
           }
         }
       }
