@@ -200,17 +200,16 @@ export class LlmParserService {
 
   private async callGeminiJson(apiKey: string, parts: any[], timeoutMs = 24000): Promise<any> {
     const modelsToTry = [
-      'gemini-2.5-flash',
-      'gemini-flash-latest',
-      'gemini-2.0-flash',
       'gemini-3.5-flash',
-      'gemini-3.1-flash-lite'
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-flash-latest'
     ];
     let lastError: Error | null = null;
     for (const model of modelsToTry) {
       try {
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
-        if (model === 'gemini-2.5-flash') {
+        if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -703,23 +702,26 @@ Return a JSON array of recipes in the following format:
     }
 
     const modelsToTry = [
-      'gemini-flash-latest',
-      'gemini-2.5-flash',
-      'gemini-2.0-flash',
       'gemini-3.5-flash',
-      'gemini-3.1-flash-lite'
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-flash-latest'
     ];
 
     let lastError: Error | null = null;
     for (const model of modelsToTry) {
       try {
         console.log(`[LLM_PARSER] Calling Gemini Vision model: ${model}...`);
+        const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
+        if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json' }
+            generationConfig
           }),
           signal: AbortSignal.timeout(28000)
         });
@@ -963,10 +965,10 @@ ${text}`;
     }
 
     const modelsToTry = [
-      'gemini-2.5-flash',
-      'gemini-flash-latest',
-      'gemini-2.0-flash',
-      'gemini-2.5-flash-lite'
+      'gemini-3.5-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-flash-latest'
     ];
     let lastError: Error | null = null;
 
@@ -990,8 +992,8 @@ ${text}`;
       try {
         console.log(`[LLM_PARSER] Calling Gemini model: ${model} (attempt=${attemptNum}, timeoutMs=${modelTimeoutMs})...`);
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
-        // Disable hidden thinking tokens on Gemini 2.5 Flash for fast structured JSON extraction
-        if (model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite') {
+        // Disable hidden thinking tokens on thinking-capable Flash models for fast structured JSON extraction
+        if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -1524,7 +1526,9 @@ ${text}`;
     const instructions: InstructionStep[] = (parsed.instructions || []).map((st: any, i: number) => ({
       stepNumber: st.stepNumber || i + 1,
       instruction: st.instruction || '',
-      durationMinutes: typeof st.durationMinutes === 'number' ? st.durationMinutes : undefined,
+      durationMinutes: typeof st.durationMinutes === 'number' && Number.isFinite(st.durationMinutes) && st.durationMinutes > 0
+        ? st.durationMinutes
+        : undefined,
       tip: (st.tip && typeof st.tip === 'string') ? st.tip : undefined
     }));
 
