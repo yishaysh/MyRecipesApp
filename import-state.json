@@ -1,0 +1,883 @@
+{
+  "version": 1,
+  "apiBase": "https://my-recipes-app-mu.vercel.app",
+  "createdAt": "2026-11-30T11:02:43.565Z",
+  "updatedAt": "2026-11-30T12:30:37.510Z",
+  "account": {
+    "userId": "usr_115452666397026635545",
+    "maskedEmail": "va***@gmail.com",
+    "isPro": true,
+    "proTier": "family_vip"
+  },
+  "quotaBefore": {
+    "used": 0,
+    "remaining": 9999,
+    "totalLimit": 9999,
+    "isPro": true,
+    "period": "2026-11"
+  },
+  "quotaAfter": {
+    "used": 0,
+    "remaining": 9999,
+    "totalLimit": 9999,
+    "isPro": true,
+    "period": "2026-11"
+  },
+  "recipeCountBefore": 35,
+  "baselineRecipeIds": [
+    "rec_1795987732347_s5_1hlf",
+    "rec_1795987696714_s2_hmxf",
+    "rec_1795987567189_s4_kh87",
+    "rec_1795987513727_s3_4i90",
+    "rec_1795615452732_snewh",
+    "rec_1795477547364_tce7u",
+    "rec_1795432026755_gmqaa",
+    "rec_1795331498756_fcwue",
+    "rec_1795280943986_ebglg",
+    "rec_1795026853482_rwk8c",
+    "rec_1794992822632_muisn",
+    "rec_1794942635914_hb6md",
+    "rec_1794861749648_fuhjx",
+    "rec_1794854837500_a3j28",
+    "rec_1794744341830_kvk7z",
+    "rec_1794685199916_um8x7",
+    "rec_1794558371873_xuqgn",
+    "rec_1794555445303_bmzon",
+    "rec_1794553475878_louax",
+    "rec_1794513183040_92d8p",
+    "rec_1794483847686_hrgri",
+    "rec_1794437219309_mztc6",
+    "rec_1793729044729_4dqix",
+    "rec_1793980018493_r95x4",
+    "rec_1794199454250_rpdrv",
+    "rec_1794226164789_1_mpcl",
+    "rec_1794244029909_04ith",
+    "rec_1794292568025_4dh2y",
+    "rec_1794306995182_yjx37",
+    "rec_1794318185476_7_tcm7",
+    "rec_1794318493827_qxc9p",
+    "rec_1794323394569_ykgwa",
+    "rec_1794323627422_ctfbu",
+    "rec_1794071851283_375nv",
+    "rec_1794309638832_moiro"
+  ],
+  "recipeCountAfter": 60,
+  "stoppedDueToQuota": false,
+  "items": [
+    {
+      "index": 1,
+      "rawUrl": "https://www.instagram.com/reel/Da7gBW4RWRs/",
+      "normalizedUrl": "https://www.instagram.com/reel/Da7gBW4RWRs",
+      "canonicalKey": "instagram:post:Da7gBW4RWRs",
+      "jobId": "bulk_v242_1_Da7gBW4RWRs",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:21:58.524Z"
+    },
+    {
+      "index": 2,
+      "rawUrl": "https://www.instagram.com/reel/DbDKgIox7aL/",
+      "normalizedUrl": "https://www.instagram.com/reel/DbDKgIox7aL",
+      "canonicalKey": "instagram:post:DbDKgIox7aL",
+      "jobId": "bulk_v242_2_DbDKgIox7aL",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:22:40.540Z"
+    },
+    {
+      "index": 3,
+      "rawUrl": "https://www.tiktok.com/@avivaink/video/7479793663615241493?lang=he-IL",
+      "normalizedUrl": "https://www.tiktok.com/@avivaink/video/7479793663615241493",
+      "canonicalKey": "tiktok:video:7479793663615241493",
+      "jobId": "bulk_v242_3_9793663615241493",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:23:32.901Z"
+    },
+    {
+      "index": 4,
+      "rawUrl": "https://www.facebook.com/share/r/1CCCuV5RfG/?mibextid=wwXIfr",
+      "normalizedUrl": "https://www.facebook.com/share/r/1CCCuV5RfG",
+      "canonicalKey": "facebook.com/share/r/1cccuv5rfg",
+      "jobId": "bulk_v242_4_sharer1cccuv5rfg",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:23:54.458Z"
+    },
+    {
+      "index": 5,
+      "rawUrl": "https://www.instagram.com/reel/DdOH685o1j6/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+      "canonicalKey": "instagram:post:DdOH685o1j6",
+      "jobId": "bulk_v242_5_DdOH685o1j6",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 6,
+      "multiDish": true,
+      "recipes": [
+        {
+          "id": "rec_1796036793807_s1_tekv",
+          "title": "סיבובי צוואר עדינים",
+          "sourceUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796036793807_s1_tekv",
+          "ingredientCount": 1,
+          "instructionCount": 3
+        },
+        {
+          "id": "rec_1796036876879_s3_7tva",
+          "title": "סיבובי אגן",
+          "sourceUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796036876879_s3_7tva",
+          "ingredientCount": 1,
+          "instructionCount": 3
+        },
+        {
+          "id": "rec_1796036905758_s4_t0jc",
+          "title": "הרמות ברכיים לסירוגין",
+          "sourceUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796036905758_s4_t0jc",
+          "ingredientCount": 1,
+          "instructionCount": 3
+        },
+        {
+          "id": "rec_1796036935377_s5_11vw",
+          "title": "נשימות עמוקות עם ידיים",
+          "sourceUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796036935377_s5_11vw",
+          "ingredientCount": 2,
+          "instructionCount": 3
+        },
+        {
+          "id": "rec_1796037020106_s7_2nyz",
+          "title": "צעדים במקום",
+          "sourceUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796037020106_s7_2nyz",
+          "ingredientCount": 2,
+          "instructionCount": 3
+        },
+        {
+          "id": "rec_1796037050911_s8_k6c1",
+          "title": "סיבובי פרקי כף יד",
+          "sourceUrl": "https://www.instagram.com/reel/DdOH685o1j6",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796037050911_s8_k6c1",
+          "ingredientCount": 1,
+          "instructionCount": 2
+        }
+      ],
+      "notes": [
+        "dish 2 (מתיחות מתיחה צדית): LLM output did not match canonical recipe schema: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"type\": \"number\",\n    \"inclusive\": false,\n    \"exact\": false,\n    \"message\": \"Number must be greater than 0\",\n    \"path\": [\n      \"instructions\",\n      0,\n      \"durationMinutes\"\n    ]\n  }\n]",
+        "dish 6 (מתיחת זרועות מעלה): LLM output did not match canonical recipe schema: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"type\": \"number\",\n    \"inclusive\": false,\n    \"exact\": false,\n    \"message\": \"Number must be greater than 0\",\n    \"path\": [\n      \"instructions\",\n      0,\n      \"durationMinutes\"\n    ]\n  }\n]",
+        "dish 9 (עמידת עץ יציבה): The operation was aborted due to timeout",
+        "minimal/empty ingredients (1)"
+      ],
+      "qualityFlags": [
+        "minimal_ingredients"
+      ],
+      "error": null,
+      "updatedAt": "2026-11-30T11:11:41.322Z"
+    },
+    {
+      "index": 6,
+      "rawUrl": "https://www.instagram.com/reel/Ddg2bWGNDKY/",
+      "normalizedUrl": "https://www.instagram.com/reel/Ddg2bWGNDKY",
+      "canonicalKey": "instagram:post:Ddg2bWGNDKY",
+      "jobId": "bulk_v242_6_Ddg2bWGNDKY",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:24:38.340Z"
+    },
+    {
+      "index": 7,
+      "rawUrl": "https://www.instagram.com/reel/DdmrJ9USIOj/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdmrJ9USIOj",
+      "canonicalKey": "instagram:post:DdmrJ9USIOj",
+      "jobId": "bulk_v242_7_DdmrJ9USIOj",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:24:51.411Z"
+    },
+    {
+      "index": 8,
+      "rawUrl": "https://www.instagram.com/reel/DeZjlX2t7Mf/",
+      "normalizedUrl": "https://www.instagram.com/reel/DeZjlX2t7Mf",
+      "canonicalKey": "instagram:post:DeZjlX2t7Mf",
+      "jobId": "bulk_v242_8_DeZjlX2t7Mf",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041520442_hlyek",
+          "title": "עוגיות עוגת שקדים",
+          "sourceUrl": "https://www.instagram.com/reel/DeZjlX2t7Mf",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041520442_hlyek",
+          "ingredientCount": 8,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:25:21.842Z"
+    },
+    {
+      "index": 9,
+      "rawUrl": "https://www.instagram.com/reel/DdhRQOTN4d4/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdhRQOTN4d4",
+      "canonicalKey": "instagram:post:DdhRQOTN4d4",
+      "jobId": "bulk_v242_9_DdhRQOTN4d4",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:25:36.911Z"
+    },
+    {
+      "index": 10,
+      "rawUrl": "https://www.instagram.com/reel/DdyBiyRhsCA/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdyBiyRhsCA",
+      "canonicalKey": "instagram:post:DdyBiyRhsCA",
+      "jobId": "bulk_v242_10_DdyBiyRhsCA",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:25:51.377Z"
+    },
+    {
+      "index": 11,
+      "rawUrl": "https://www.instagram.com/reel/DdqMcUwOvTt/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdqMcUwOvTt",
+      "canonicalKey": "instagram:post:DdqMcUwOvTt",
+      "jobId": "bulk_v242_11_DdqMcUwOvTt",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:26:05.911Z"
+    },
+    {
+      "index": 12,
+      "rawUrl": "https://www.instagram.com/p/DdeOsRsEQZC/",
+      "normalizedUrl": "https://www.instagram.com/p/DdeOsRsEQZC",
+      "canonicalKey": "instagram:post:DdeOsRsEQZC",
+      "jobId": "bulk_v242_12_DdeOsRsEQZC",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:26:55.716Z"
+    },
+    {
+      "index": 13,
+      "rawUrl": "https://www.instagram.com/reel/DeBhCsyxdaG/",
+      "normalizedUrl": "https://www.instagram.com/reel/DeBhCsyxdaG",
+      "canonicalKey": "instagram:post:DeBhCsyxdaG",
+      "jobId": "bulk_v242_13_DeBhCsyxdaG",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:27:24.036Z"
+    },
+    {
+      "index": 14,
+      "rawUrl": "https://www.instagram.com/reel/DeEcM7rA3Ov/",
+      "normalizedUrl": "https://www.instagram.com/reel/DeEcM7rA3Ov",
+      "canonicalKey": "instagram:post:DeEcM7rA3Ov",
+      "jobId": "bulk_v242_14_DeEcM7rA3Ov",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041647972_id8hn",
+          "title": "תמר ממולא בגרעיני דלעת",
+          "sourceUrl": "https://www.instagram.com/reel/DeEcM7rA3Ov",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041647972_id8hn",
+          "ingredientCount": 2,
+          "instructionCount": 2
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:27:28.957Z"
+    },
+    {
+      "index": 15,
+      "rawUrl": "https://peterthomasroth.co.il/product/firmx_eye_easy/?ref=4923",
+      "normalizedUrl": "https://peterthomasroth.co.il/product/firmx_eye_easy?ref=4923",
+      "canonicalKey": "peterthomasroth.co.il/product/firmx_eye_easy",
+      "jobId": "bulk_v242_15_ductfirmxeyeeasy",
+      "status": "done",
+      "result": "needs review",
+      "attempts": 0,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [
+        "not a recipe/video (shop product page)"
+      ],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T11:14:24.072Z"
+    },
+    {
+      "index": 16,
+      "rawUrl": "https://www.instagram.com/reel/DcWb1WLq-7y/",
+      "normalizedUrl": "https://www.instagram.com/reel/DcWb1WLq-7y",
+      "canonicalKey": "instagram:post:DcWb1WLq-7y",
+      "jobId": "bulk_v242_16_DcWb1WLq7y",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:27:43.635Z"
+    },
+    {
+      "index": 17,
+      "rawUrl": "https://www.instagram.com/reel/DdUMnixoD61/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdUMnixoD61",
+      "canonicalKey": "instagram:post:DdUMnixoD61",
+      "jobId": "bulk_v242_17_DdUMnixoD61",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041668088_m41ho",
+          "title": "מיץ אגסים ותימין למשתעלים",
+          "sourceUrl": "https://www.instagram.com/reel/DdUMnixoD61",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041668088_m41ho",
+          "ingredientCount": 4,
+          "instructionCount": 4
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:27:49.238Z"
+    },
+    {
+      "index": 18,
+      "rawUrl": "https://www.instagram.com/p/DfQBLeygewi/",
+      "normalizedUrl": "https://www.instagram.com/p/DfQBLeygewi",
+      "canonicalKey": "instagram:post:DfQBLeygewi",
+      "jobId": "bulk_v242_18_DfQBLeygewi",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:28:18.109Z"
+    },
+    {
+      "index": 19,
+      "rawUrl": "https://www.instagram.com/reel/Dfc4H01NK0T/",
+      "normalizedUrl": "https://www.instagram.com/reel/Dfc4H01NK0T",
+      "canonicalKey": "instagram:post:Dfc4H01NK0T",
+      "jobId": "bulk_v242_19_Dfc4H01NK0T",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041703677_wkavj",
+          "title": "סירופ חורפי טבעי לשיעול",
+          "sourceUrl": "https://www.instagram.com/reel/Dfc4H01NK0T",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041703677_wkavj",
+          "ingredientCount": 7,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:28:25.060Z"
+    },
+    {
+      "index": 20,
+      "rawUrl": "https://www.instagram.com/reel/DfpxliCuH9D/",
+      "normalizedUrl": "https://www.instagram.com/reel/DfpxliCuH9D",
+      "canonicalKey": "instagram:post:DfpxliCuH9D",
+      "jobId": "bulk_v242_20_DfpxliCuH9D",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041711272_bsy9u",
+          "title": "רוטב וממרח חריף מותסס עם אננס",
+          "sourceUrl": "https://www.instagram.com/reel/DfpxliCuH9D",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041711272_bsy9u",
+          "ingredientCount": 7,
+          "instructionCount": 4
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:28:32.696Z"
+    },
+    {
+      "index": 21,
+      "rawUrl": "https://www.instagram.com/reel/Df4uWVHhZYg/",
+      "normalizedUrl": "https://www.instagram.com/reel/Df4uWVHhZYg",
+      "canonicalKey": "instagram:post:Df4uWVHhZYg",
+      "jobId": "bulk_v242_21_Df4uWVHhZYg",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041716656_py5xn",
+          "title": "שמן טיפוח לקרקפת מגלעין אבוקדו",
+          "sourceUrl": "https://www.instagram.com/reel/Df4uWVHhZYg",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041716656_py5xn",
+          "ingredientCount": 2,
+          "instructionCount": 4
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:28:37.796Z"
+    },
+    {
+      "index": 22,
+      "rawUrl": "https://www.instagram.com/reel/DgNtc-Iodcu/",
+      "normalizedUrl": "https://www.instagram.com/reel/DgNtc-Iodcu",
+      "canonicalKey": "instagram:post:DgNtc-Iodcu",
+      "jobId": "bulk_v242_22_DgNtcIodcu",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041724296_9qb5i",
+          "title": "אבקת מרק טבעית מירקות טריים",
+          "sourceUrl": "https://www.instagram.com/reel/DgNtc-Iodcu",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041724296_9qb5i",
+          "ingredientCount": 13,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:28:45.748Z"
+    },
+    {
+      "index": 23,
+      "rawUrl": "https://www.instagram.com/reel/Dd9S5lwIzIZ/",
+      "normalizedUrl": "https://www.instagram.com/reel/Dd9S5lwIzIZ",
+      "canonicalKey": "instagram:post:Dd9S5lwIzIZ",
+      "jobId": "bulk_v242_23_Dd9S5lwIzIZ",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041733926_1oy4e",
+          "title": "קרקר בריא באמת",
+          "sourceUrl": "https://www.instagram.com/reel/Dd9S5lwIzIZ",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041733926_1oy4e",
+          "ingredientCount": 9,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:28:55.396Z"
+    },
+    {
+      "index": 24,
+      "rawUrl": "https://www.instagram.com/reel/DdzCNq_owbj/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdzCNq_owbj",
+      "canonicalKey": "instagram:post:DdzCNq_owbj",
+      "jobId": "bulk_v242_24_DdzCNqowbj",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041741252_wgrh6",
+          "title": "גרנולה בריאה ביתית",
+          "sourceUrl": "https://www.instagram.com/reel/DdzCNq_owbj",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041741252_wgrh6",
+          "ingredientCount": 12,
+          "instructionCount": 6
+        }
+      ],
+      "notes": [
+        "missing quantities on most ingredients"
+      ],
+      "qualityFlags": [
+        "missing_quantities"
+      ],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:02.692Z"
+    },
+    {
+      "index": 25,
+      "rawUrl": "https://www.instagram.com/reel/DebCf5II4KM/",
+      "normalizedUrl": "https://www.instagram.com/reel/DebCf5II4KM",
+      "canonicalKey": "instagram:post:DebCf5II4KM",
+      "jobId": "bulk_v242_25_DebCf5II4KM",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041747675_n9uqp",
+          "title": "דוריטוס ביתי מעדשים כתומות",
+          "sourceUrl": "https://www.instagram.com/reel/DebCf5II4KM",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041747675_n9uqp",
+          "ingredientCount": 8,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:09.119Z"
+    },
+    {
+      "index": 26,
+      "rawUrl": "https://www.instagram.com/reel/DfcxVsDOfX7/",
+      "normalizedUrl": "https://www.instagram.com/reel/DfcxVsDOfX7",
+      "canonicalKey": "instagram:post:DfcxVsDOfX7",
+      "jobId": "bulk_v242_26_DfcxVsDOfX7",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041754997_w1dwu",
+          "title": "מיונז ביתי על בסיס שמן זית",
+          "sourceUrl": "https://www.instagram.com/reel/DfcxVsDOfX7",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041754997_w1dwu",
+          "ingredientCount": 6,
+          "instructionCount": 3
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:16.421Z"
+    },
+    {
+      "index": 27,
+      "rawUrl": "https://www.instagram.com/reel/DgQD0W0RDsV/",
+      "normalizedUrl": "https://www.instagram.com/reel/DgQD0W0RDsV",
+      "canonicalKey": "instagram:post:DgQD0W0RDsV",
+      "jobId": "bulk_v242_27_DgQD0W0RDsV",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041761454_t8lyc",
+          "title": "חלב שיבולת שועל ביתי ללא פסולת",
+          "sourceUrl": "https://www.instagram.com/reel/DgQD0W0RDsV",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041761454_t8lyc",
+          "ingredientCount": 5,
+          "instructionCount": 4
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:22.896Z"
+    },
+    {
+      "index": 28,
+      "rawUrl": "https://www.instagram.com/reel/DdR2cZFthtx/",
+      "normalizedUrl": "https://www.instagram.com/reel/DdR2cZFthtx",
+      "canonicalKey": "instagram:post:DdR2cZFthtx",
+      "jobId": "bulk_v242_28_DdR2cZFthtx",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041767775_p1afo",
+          "title": "קרקרים ללא קמח וללא גלוטן",
+          "sourceUrl": "https://www.instagram.com/reel/DdR2cZFthtx",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041767775_p1afo",
+          "ingredientCount": 8,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:29.211Z"
+    },
+    {
+      "index": 29,
+      "rawUrl": "https://www.instagram.com/reel/Ddi6dbOhYPE/",
+      "normalizedUrl": "https://www.instagram.com/reel/Ddi6dbOhYPE",
+      "canonicalKey": "instagram:post:Ddi6dbOhYPE",
+      "jobId": "bulk_v242_29_Ddi6dbOhYPE",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041774680_6oq1r",
+          "title": "גריסיני סלק בריאים",
+          "sourceUrl": "https://www.instagram.com/reel/Ddi6dbOhYPE",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041774680_6oq1r",
+          "ingredientCount": 10,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:36.033Z"
+    },
+    {
+      "index": 30,
+      "rawUrl": "https://www.instagram.com/reel/DeJycVbjAf9/",
+      "normalizedUrl": "https://www.instagram.com/reel/DeJycVbjAf9",
+      "canonicalKey": "instagram:post:DeJycVbjAf9",
+      "jobId": "bulk_v242_30_DeJycVbjAf9",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041782465_vo66c",
+          "title": "לחמניות עדשים אדומות עם גרעיני דלעת",
+          "sourceUrl": "https://www.instagram.com/reel/DeJycVbjAf9",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041782465_vo66c",
+          "ingredientCount": 10,
+          "instructionCount": 7
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:43.906Z"
+    },
+    {
+      "index": 31,
+      "rawUrl": "https://www.instagram.com/p/DffPfG0ADAR/",
+      "normalizedUrl": "https://www.instagram.com/p/DffPfG0ADAR",
+      "canonicalKey": "instagram:post:DffPfG0ADAR",
+      "jobId": "bulk_v242_31_DffPfG0ADAR",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 2,
+      "multiDish": true,
+      "recipes": [
+        {
+          "id": "rec_1796037561623_s5_s65u",
+          "title": "מים עם נענע",
+          "sourceUrl": "https://www.instagram.com/p/DffPfG0ADAR",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796037561623_s5_s65u",
+          "ingredientCount": 2,
+          "instructionCount": 2
+        },
+        {
+          "id": "rec_1796037565713_s6_a34t",
+          "title": "מים עם קליפת לימון",
+          "sourceUrl": "https://www.instagram.com/p/DffPfG0ADAR",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796037565713_s6_a34t",
+          "ingredientCount": 2,
+          "instructionCount": 2
+        }
+      ],
+      "notes": [
+        "dish 1 (מים עם זרעי פשתן): LLM output did not match canonical recipe schema: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"type\": \"number\",\n    \"inclusive\": false,\n    \"exact\": false,\n    \"message\": \"Number must be greater than 0\",\n    \"path\": [\n      \"instructions\",\n      0,\n      \"durationMinutes\"\n    ]\n  },\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"type\": \"number\",\n    \"inclusive\": false,\n    \"exact\": false,\n    \"message\": \"Number must be greater than 0\",\n    \"path\": [\n      \"instructions\",\n      2,\n      \"durationMinutes\"\n    ]\n  }\n]",
+        "dish 2 (מים עם אניס כוכבי): Expected ',' or '}' after property value in JSON at position 130 (line 3 column 97)",
+        "dish 3 (מים עם היביסקוס): LLM output did not match canonical recipe schema: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"type\": \"number\",\n    \"inclusive\": false,\n    \"exact\": false,\n    \"message\": \"Number must be greater than 0\",\n    \"path\": [\n      \"instructions\",\n      3,\n      \"durationMinutes\"\n    ]\n  }\n]",
+        "dish 4 (מים עם רוזמרין): LLM output did not match canonical recipe schema: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"type\": \"number\",\n    \"inclusive\": false,\n    \"exact\": false,\n    \"message\": \"Number must be greater than 0\",\n    \"path\": [\n      \"instructions\",\n      2,\n      \"durationMinutes\"\n    ]\n  }\n]"
+      ],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T11:19:26.388Z"
+    },
+    {
+      "index": 32,
+      "rawUrl": "https://www.instagram.com/reel/DfxfGW7xroo/",
+      "normalizedUrl": "https://www.instagram.com/reel/DfxfGW7xroo",
+      "canonicalKey": "instagram:post:DfxfGW7xroo",
+      "jobId": "bulk_v242_32_DfxfGW7xroo",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041789165_x8ksf",
+          "title": "בראוניז בטטה ושוקולד בריאים",
+          "sourceUrl": "https://www.instagram.com/reel/DfxfGW7xroo",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041789165_x8ksf",
+          "ingredientCount": 5,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:29:50.612Z"
+    },
+    {
+      "index": 33,
+      "rawUrl": "https://www.instagram.com/reel/DgIHqAdt2b2/",
+      "normalizedUrl": "https://www.instagram.com/reel/DgIHqAdt2b2",
+      "canonicalKey": "instagram:post:DgIHqAdt2b2",
+      "jobId": "bulk_v242_33_DgIHqAdt2b2",
+      "status": "failed",
+      "result": "failed",
+      "attempts": 3,
+      "persistedCount": 0,
+      "multiDish": false,
+      "recipes": [],
+      "notes": [],
+      "qualityFlags": [],
+      "error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט",
+      "updatedAt": "2026-11-30T12:30:27.718Z"
+    },
+    {
+      "index": 34,
+      "rawUrl": "https://www.instagram.com/reel/DeNCUZhuddj/",
+      "normalizedUrl": "https://www.instagram.com/reel/DeNCUZhuddj",
+      "canonicalKey": "instagram:post:DeNCUZhuddj",
+      "jobId": "bulk_v242_34_DeNCUZhuddj",
+      "status": "done",
+      "result": "imported",
+      "attempts": 1,
+      "persistedCount": 1,
+      "multiDish": false,
+      "recipes": [
+        {
+          "id": "rec_1796041834403_didwc",
+          "title": "חלב שקדים ביתי ועוגיות שקדים ותותים",
+          "sourceUrl": "https://www.instagram.com/reel/DeNCUZhuddj",
+          "bookLink": "https://my-recipes-app-mu.vercel.app/?recipe=rec_1796041834403_didwc",
+          "ingredientCount": 9,
+          "instructionCount": 5
+        }
+      ],
+      "notes": [],
+      "qualityFlags": [],
+      "error": null,
+      "updatedAt": "2026-11-30T12:30:35.862Z"
+    }
+  ]
+}
