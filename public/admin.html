@@ -926,6 +926,18 @@
       flex-shrink: 0;
     }
 
+    .curated-row-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      display: block;
+      background: var(--adm-surface-2);
+      border: 1px solid var(--adm-border);
+      overflow: hidden;
+    }
+
     .curated-row-info {
       min-width: 0;
       flex: 1;
@@ -982,7 +994,7 @@
     /* Published Discover List */
     .discover-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
       gap: 12px;
     }
 
@@ -1002,8 +1014,10 @@
       border-radius: 10px;
       object-fit: cover;
       flex-shrink: 0;
-      background: var(--adm-surface);
+      display: block;
+      background: var(--adm-surface-2);
       border: 1px solid var(--adm-border);
+      overflow: hidden;
     }
 
     .discover-meta {
@@ -1151,12 +1165,23 @@
         padding: 8px 10px;
       }
 
-      /* Stack Discovery publish form on mobile */
+      /* Stack Discovery publish form & list on mobile */
       .trend-publish-grid {
         grid-template-columns: 1fr;
       }
       .trend-publish-grid .btn-action {
         width: 100%;
+      }
+      .discover-list {
+        grid-template-columns: 1fr;
+      }
+      .discover-item {
+        padding: 10px;
+        gap: 10px;
+      }
+      .discover-thumb {
+        width: 56px;
+        height: 56px;
       }
 
       /* Users: switch desktop table to compact mobile cards */
@@ -1465,7 +1490,7 @@
         </button>
       </nav>
       <div class="sidebar-footer">
-        גרסה v2.5.0 (Build 64)<br>
+        גרסה v2.5.1 (Build 65)<br>
         סביבת ייצור ענן
       </div>
     </aside>
@@ -2164,6 +2189,100 @@
       return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
 
+    // Canonical neutral cooking-icon placeholder SVG (matches public/neutral-placeholder.js)
+    const ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
+      "<defs>" +
+      "<linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'>" +
+      "<stop offset='0%' stop-color='#f4f7f5'/>" +
+      "<stop offset='100%' stop-color='#e6ede9'/>" +
+      "</linearGradient>" +
+      "</defs>" +
+      "<rect width='400' height='300' fill='url(#npBg)'/>" +
+      "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
+      "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+      "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
+      "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
+      "<line x1='174' y1='162' x2='226' y2='162'/>" +
+      "<line x1='190' y1='134' x2='190' y2='148'/>" +
+      "<line x1='200' y1='130' x2='200' y2='148'/>" +
+      "<line x1='210' y1='134' x2='210' y2='148'/>" +
+      "</g>" +
+      "</svg>";
+
+    const ADMIN_NEUTRAL_PLACEHOLDER_SVG =
+      'data:image/svg+xml;utf8,' + encodeURIComponent(ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG);
+    window.ADMIN_NEUTRAL_PLACEHOLDER_SVG = ADMIN_NEUTRAL_PLACEHOLDER_SVG;
+
+    const ADMIN_STOCK_IMAGE_HOST_PATTERNS = [
+      /(^|\.)images\.unsplash\.com$/i,
+      /(^|\.)unsplash\.com$/i,
+      /(^|\.)images\.pexels\.com$/i,
+      /(^|\.)pexels\.com$/i,
+      /(^|\.)cdn\.pixabay\.com$/i,
+      /(^|\.)pixabay\.com$/i,
+    ];
+
+    const ADMIN_LEGACY_FOOD_EMOJIS = [
+      '🍰', '🥗', '🍝', '🍕', '🍔', '🍖', '🐟', '🥖', '🍳', '🍲', '🍽️', '🍽',
+    ];
+
+    const ADMIN_LEGACY_PLACEHOLDER_LABELS = [
+      'מתכון ללא תמונה',
+      'מתכון SousChef AI',
+    ];
+
+    function isAdminStockOrLegacyPlaceholderUrl(url) {
+      if (typeof url !== 'string') return true;
+      const trimmed = url.trim();
+      if (!trimmed) return true;
+      if (trimmed === ADMIN_NEUTRAL_PLACEHOLDER_SVG) return false;
+      if (/^data:image\/(?:jpeg|jpg|png|webp|gif|avif);/i.test(trimmed)) return false;
+
+      if (/^data:image\/svg\+xml/i.test(trimmed)) {
+        let decoded = trimmed;
+        try { decoded = decodeURIComponent(trimmed); } catch (_e) {}
+        for (let i = 0; i < ADMIN_LEGACY_FOOD_EMOJIS.length; i++) {
+          const emoji = ADMIN_LEGACY_FOOD_EMOJIS[i];
+          if (trimmed.includes(emoji) || decoded.includes(emoji)) return true;
+        }
+        for (let i = 0; i < ADMIN_LEGACY_PLACEHOLDER_LABELS.length; i++) {
+          const label = ADMIN_LEGACY_PLACEHOLDER_LABELS[i];
+          if (trimmed.includes(label) || decoded.includes(label)) return true;
+        }
+        return false;
+      }
+
+      if (trimmed.startsWith('/api/v1/recipes/image-proxy')) return false;
+
+      if (/^https?:\/\//i.test(trimmed)) {
+        try {
+          const hostname = new URL(trimmed).hostname.toLowerCase();
+          return ADMIN_STOCK_IMAGE_HOST_PATTERNS.some(function (re) { return re.test(hostname); });
+        } catch (_e) {
+          return true;
+        }
+      }
+
+      if (/(?:images\.)?unsplash\.com|(?:images\.)?pexels\.com|(?:cdn\.)?pixabay\.com/i.test(trimmed)) {
+        return true;
+      }
+
+      return false;
+    }
+
+    function resolveAdminRecipeThumb(url) {
+      if (isAdminStockOrLegacyPlaceholderUrl(url)) {
+        return ADMIN_NEUTRAL_PLACEHOLDER_SVG;
+      }
+      return String(url).trim();
+    }
+
+    function renderAdminRecipeThumb(url, className, altText) {
+      const src = resolveAdminRecipeThumb(url);
+      return '<img class="' + esc(className || 'discover-thumb') + '" src="' + esc(src) + '" alt="' + esc(altText || '') + '" loading="lazy" onerror="this.onerror=null;this.src=ADMIN_NEUTRAL_PLACEHOLDER_SVG;" />';
+    }
+
     function renderTechValue(value, extraClass) {
       const text = String(value ?? '-');
       const cls = 'tech-truncate' + (extraClass ? ' ' + extraClass : '');
@@ -2477,10 +2596,13 @@
       const colMap = new Map(adminCuratedCollections.map(c => [c.id, c]));
       container.innerHTML = adminCuratedRecipes.map((r, idx) => {
         const title = r.recipePayload?.title || r.slug;
+        const thumbUrl = r.coverImage || r.recipePayload?.imageUrl || '';
+        const thumbHtml = renderAdminRecipeThumb(thumbUrl, 'curated-row-thumb', title);
         const colNames = (r.collectionIds || []).map(cid => colMap.get(cid)?.name).filter(Boolean);
         return `
           <div class="curated-row">
             <div class="curated-row-main">
+              ${thumbHtml}
               <div class="curated-row-info">
                 <div class="curated-row-title-line">
                   <span class="curated-row-title" title="${esc(title)}">${esc(title)}</span>
@@ -3038,9 +3160,7 @@
         }
 
         container.innerHTML = trends.map(t => {
-          const thumbHtml = t.imageUrl
-            ? '<img class="discover-thumb" src="' + esc(t.imageUrl) + '" alt="" loading="lazy" />'
-            : '<div class="discover-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.4rem;">🍽️</div>';
+          const thumbHtml = renderAdminRecipeThumb(t.imageUrl, 'discover-thumb', t.title || '');
           return `
             <div class="discover-item">
               ${thumbHtml}

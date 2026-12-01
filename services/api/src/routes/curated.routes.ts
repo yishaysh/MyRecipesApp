@@ -213,21 +213,27 @@ export const curatedRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
       icon?: string;
       colorGradient?: string;
       recipeIds?: string[];
+      starterKey?: string;
+      isStarterSeed?: boolean;
     };
     if (!body.name || !body.name.trim()) {
       return reply.status(400).send({ error: 'נא להזין שם לקבוצה' });
     }
-    const created = await CuratedCollectionsService.createCollection({
-      scope: 'user',
+    const { collection, created } = await CuratedCollectionsService.upsertUserCollection({
       ownerUserId: session.userId,
       name: body.name,
       subtitle: body.subtitle,
       icon: body.icon,
       colorGradient: body.colorGradient,
       recipeIds: body.recipeIds,
-      published: true,
+      starterKey: body.starterKey,
+      isStarterSeed: Boolean(body.isStarterSeed),
     });
-    return reply.status(201).send({ success: true, collection: created });
+    return reply.status(created ? 201 : 200).send({
+      success: true,
+      collection,
+      deduplicated: !created,
+    });
   });
 
   fastify.put('/api/v1/user/collections/:id', async (request, reply) => {

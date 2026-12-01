@@ -2966,7 +2966,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.5.0 (Build 64)</span>
+        <span class="top-nav-badge">v2.5.1 (Build 65)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3569,7 +3569,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.5.0 (Build 64)</div>
+          <div>ספר המתכונים שלי • v2.5.1 (Build 65)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -10280,7 +10280,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.5.0 (Build 64)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.5.1 (Build 65)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -12703,11 +12703,15 @@
     const STARTER_GROUPS_SEEDED_KEY = 'my_recipes_starter_groups_v1_seeded';
     const STARTER_GROUPS_TOMBSTONE_KEY = 'my_recipes_starter_groups_v1_deleted';
     const DEFAULT_STARTER_GROUPS = [
-      { id: 'col_starter_friday', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'השולחן שכולם מחכים לו', icon: '🍽️', colorGradient: 'linear-gradient(135deg, #065f46 0%, #10b981 100%)' },
-      { id: 'col_starter_desserts', slug: 'starter-desserts', name: 'קינוחים של פעם בשבוע', subtitle: 'מתוק בלי רגשי אשמה', icon: '🍰', colorGradient: 'linear-gradient(135deg, #9d174d 0%, #ec4899 100%)' },
-      { id: 'col_starter_wife_healthy', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)' },
-      { id: 'col_starter_quick15', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתה גיבור', icon: '⚡', colorGradient: 'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)' }
+      { id: 'col_starter_friday', starterKey: 'friday-meals', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'השולחן שכולם מחכים לו', icon: '🍽️', colorGradient: 'linear-gradient(135deg, #065f46 0%, #10b981 100%)' },
+      { id: 'col_starter_desserts', starterKey: 'weekly-desserts', slug: 'starter-desserts', name: 'קינוחים של פעם בשבוע', subtitle: 'מתוק בלי רגשי אשמה', icon: '🍰', colorGradient: 'linear-gradient(135deg, #9d174d 0%, #ec4899 100%)' },
+      { id: 'col_starter_wife_healthy', starterKey: 'my-dear-wife', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)' },
+      { id: 'col_starter_quick15', starterKey: 'quick-busy-day', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתה גיבור', icon: '⚡', colorGradient: 'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)' }
     ];
+    const STARTER_KEY_BY_NAME = new Map(
+      DEFAULT_STARTER_GROUPS.map((sg) => [sg.name.trim().toLowerCase(), sg.starterKey])
+    );
+    let starterSeedPromise = null;
 
     let showcaseState = {
       loaded: false,
@@ -12889,26 +12893,104 @@
       } catch (_e) { }
     }
 
+    function getClientStarterKeyForDedup(col) {
+      if (!col) return null;
+      const normName = String(col.name || '').trim().toLowerCase();
+      const keyFromName = STARTER_KEY_BY_NAME.get(normName) || null;
+      if (!keyFromName) return null;
+      if (col.starterKey && col.starterKey !== keyFromName) return null;
+      return keyFromName;
+    }
+
+    function deduplicateLocalStarterGroups(list) {
+      if (!Array.isArray(list) || list.length <= 1) {
+        return { collections: Array.isArray(list) ? list : [], removed: 0 };
+      }
+      const buckets = new Map();
+      for (const col of list) {
+        const key = getClientStarterKeyForDedup(col);
+        if (!key) continue;
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(col);
+      }
+      const removedIds = new Set();
+      const updatedById = new Map();
+      let removed = 0;
+      for (const [starterKey, items] of buckets.entries()) {
+        if (items.length <= 1) continue;
+        const sorted = [...items].sort((a, b) => {
+          const countDiff = (Array.isArray(b.recipeIds) ? b.recipeIds.length : 0) - (Array.isArray(a.recipeIds) ? a.recipeIds.length : 0);
+          if (countDiff !== 0) return countDiff;
+          const tA = a.createdAt ? Date.parse(a.createdAt) : Number.MAX_SAFE_INTEGER;
+          const tB = b.createdAt ? Date.parse(b.createdAt) : Number.MAX_SAFE_INTEGER;
+          if (!Number.isNaN(tA) && !Number.isNaN(tB) && tA !== tB) return tA - tB;
+          return String(a.id || '').localeCompare(String(b.id || ''));
+        });
+        const winner = sorted[0];
+        const mergedIds = [];
+        const seen = new Set();
+        for (const item of sorted) {
+          for (const rid of (Array.isArray(item.recipeIds) ? item.recipeIds : [])) {
+            if (rid && !seen.has(rid)) {
+              seen.add(rid);
+              mergedIds.push(rid);
+            }
+          }
+        }
+        updatedById.set(winner.id, { ...winner, starterKey, recipeIds: mergedIds });
+        for (let i = 1; i < sorted.length; i++) {
+          removedIds.add(sorted[i].id);
+          removed++;
+        }
+      }
+      if (removed === 0) return { collections: list, removed: 0 };
+      const next = [];
+      for (const col of list) {
+        if (removedIds.has(col.id)) continue;
+        next.push(updatedById.has(col.id) ? updatedById.get(col.id) : col);
+      }
+      return { collections: next, removed };
+    }
+
     function seedDefaultStarterGroupsIfNeeded(syncToCloud = false) {
       try {
         const uid = (window.currentUserProfile && window.currentUserProfile.userId) ? String(window.currentUserProfile.userId) : 'guest';
         const seededFlagKey = STARTER_GROUPS_SEEDED_KEY + '_' + uid;
         const tombstones = getStarterTombstones();
+
+        const deduped = deduplicateLocalStarterGroups(userCollections);
+        if (deduped.removed > 0) {
+          userCollections = deduped.collections;
+          saveUserCollectionsLocal();
+        }
+
         const hasAnyCollections = Array.isArray(userCollections) && userCollections.length > 0;
-        const allStartersTombstoned = DEFAULT_STARTER_GROUPS.every((sg) => tombstones.has(sg.id) || tombstones.has(sg.name.trim().toLowerCase()));
+        const allStartersTombstoned = DEFAULT_STARTER_GROUPS.every(
+          (sg) => tombstones.has(sg.id) || tombstones.has(sg.starterKey) || tombstones.has(sg.name.trim().toLowerCase())
+        );
         if ((localStorage.getItem(seededFlagKey) === '1' || localStorage.getItem(STARTER_GROUPS_SEEDED_KEY) === '1') && (hasAnyCollections || allStartersTombstoned)) {
           return [];
         }
+
+        const existingKeys = new Set((userCollections || []).map((c) => getClientStarterKeyForDedup(c)).filter(Boolean));
         const existingNames = new Set((userCollections || []).map((c) => String(c && c.name ? c.name : '').trim().toLowerCase()));
         const existingIds = new Set((userCollections || []).map((c) => String(c && c.id ? c.id : '')));
         const newlyAdded = [];
         for (const sg of DEFAULT_STARTER_GROUPS) {
           const normName = sg.name.trim().toLowerCase();
-          if (existingIds.has(sg.id) || existingNames.has(normName) || tombstones.has(sg.id) || tombstones.has(normName)) {
+          if (
+            existingKeys.has(sg.starterKey) ||
+            existingIds.has(sg.id) ||
+            existingNames.has(normName) ||
+            tombstones.has(sg.id) ||
+            tombstones.has(sg.starterKey) ||
+            tombstones.has(normName)
+          ) {
             continue;
           }
           const entry = {
             id: sg.id,
+            starterKey: sg.starterKey,
             slug: sg.slug,
             scope: 'user',
             name: sg.name,
@@ -12922,16 +13004,58 @@
           userCollections.push(entry);
           newlyAdded.push(entry);
         }
+
         saveUserCollectionsLocal();
-        localStorage.setItem(seededFlagKey, '1');
-        localStorage.setItem(STARTER_GROUPS_SEEDED_KEY, '1');
-        if (syncToCloud && currentAuthToken && newlyAdded.length > 0) {
-          newlyAdded.forEach((entry) => {
-            if (typeof persistUserCollectionToCloud === 'function') {
-              void persistUserCollectionToCloud(entry);
-            }
-          });
+
+        if (!syncToCloud || !currentAuthToken) {
+          if (!currentAuthToken) {
+            localStorage.setItem(seededFlagKey, '1');
+            localStorage.setItem(STARTER_GROUPS_SEEDED_KEY, '1');
+          }
+          return newlyAdded;
         }
+
+        if (starterSeedPromise) {
+          return newlyAdded;
+        }
+        const startersToPersist = newlyAdded.length > 0
+          ? newlyAdded
+          : (userCollections || []).filter((c) => c && c.starterKey && String(c.id || '').startsWith('col_starter_'));
+
+        if (startersToPersist.length === 0) {
+          localStorage.setItem(seededFlagKey, '1');
+          localStorage.setItem(STARTER_GROUPS_SEEDED_KEY, '1');
+          return newlyAdded;
+        }
+
+        starterSeedPromise = (async () => {
+          let allPersisted = true;
+          try {
+            const results = await Promise.all(
+              startersToPersist.map((entry) =>
+                typeof persistUserCollectionToCloud === 'function'
+                  ? persistUserCollectionToCloud(entry)
+                  : Promise.resolve(entry)
+              )
+            );
+            allPersisted = results.every((r) => r && r.id && !String(r.id).startsWith('col_starter_') && !String(r.id).startsWith('local_'));
+            const postDedup = deduplicateLocalStarterGroups(userCollections);
+            if (postDedup.removed > 0) {
+              userCollections = postDedup.collections;
+              saveUserCollectionsLocal();
+            }
+            if (allPersisted) {
+              localStorage.setItem(seededFlagKey, '1');
+              localStorage.setItem(STARTER_GROUPS_SEEDED_KEY, '1');
+            }
+          } finally {
+            if (!allPersisted) {
+              starterSeedPromise = null;
+            }
+          }
+          return newlyAdded;
+        })();
+
         return newlyAdded;
       } catch (_e) {
         return [];
@@ -12975,13 +13099,15 @@
     async function persistUserCollectionToCloud(col) {
       if (!currentAuthToken || !col) return col;
       const colId = String(col.id || '');
-      const isLocalOnly = !colId || colId.startsWith('local_') || colId.startsWith('starter_');
+      const isLocalOnly = !colId || colId.startsWith('local_') || colId.startsWith('starter_') || colId.startsWith('col_starter_');
+      const inferredStarterKey = col.starterKey || (col.isStarterSeed ? getClientStarterKeyForDedup(col) : null);
       const payload = {
         name: col.name,
         subtitle: col.subtitle || '',
         icon: col.icon || col.emoji || '🍽️',
         colorGradient: col.colorGradient || '',
-        recipeIds: Array.isArray(col.recipeIds) ? col.recipeIds : []
+        recipeIds: Array.isArray(col.recipeIds) ? col.recipeIds : [],
+        ...(inferredStarterKey ? { starterKey: inferredStarterKey, isStarterSeed: true } : {})
       };
       try {
         if (!isLocalOnly) {
@@ -13005,13 +13131,18 @@
           const postData = await postRes.json().catch(() => null);
           const created = postData && postData.collection;
           if (created && created.id) {
-            const idx = (userCollections || []).findIndex((c) => c && c.id === col.id);
+            const mergedRecipeIds = Array.from(new Set([...(Array.isArray(created.recipeIds) ? created.recipeIds : []), ...payload.recipeIds]));
+            const idx = (userCollections || []).findIndex((c) => c && (c.id === col.id || c.id === created.id));
             if (idx >= 0) {
-              userCollections[idx] = { ...userCollections[idx], ...created, recipeIds: payload.recipeIds };
+              userCollections[idx] = { ...userCollections[idx], ...created, recipeIds: mergedRecipeIds };
             }
             col.id = created.id;
+            if (created.starterKey) col.starterKey = created.starterKey;
+            col.recipeIds = mergedRecipeIds;
+            const postDedup = deduplicateLocalStarterGroups(userCollections);
+            if (postDedup.removed > 0) userCollections = postDedup.collections;
             saveUserCollectionsLocal();
-            return created;
+            return { ...created, recipeIds: mergedRecipeIds };
           }
         }
       } catch (_e) { }
@@ -13057,7 +13188,7 @@
           }
         }
 
-        userCollections = Array.from(finalById.values());
+        userCollections = deduplicateLocalStarterGroups(Array.from(finalById.values())).collections;
         saveUserCollectionsLocal();
         if (typeof mergeCloudGroupSuggestionsPrefs === 'function' && uData.preferences) {
           mergeCloudGroupSuggestionsPrefs(uData.preferences);
@@ -13121,7 +13252,7 @@
                   void persistUserCollectionToCloud(localCol);
                 }
               }
-              userCollections = Array.from(merged.values());
+              userCollections = deduplicateLocalStarterGroups(Array.from(merged.values())).collections;
               saveUserCollectionsLocal();
             }
             cloudPrefs = uData.preferences || null;

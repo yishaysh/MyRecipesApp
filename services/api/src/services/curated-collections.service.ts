@@ -22,6 +22,7 @@ export interface CollectionRecord {
   slug: string;
   scope: 'curated' | 'user';
   ownerUserId?: string | null;
+  starterKey?: string | null;
   name: string;
   subtitle?: string | null;
   description?: string | null;
@@ -34,6 +35,177 @@ export interface CollectionRecord {
   recipeCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export const STARTER_GROUP_KEYS = [
+  'friday-meals',
+  'weekly-desserts',
+  'my-dear-wife',
+  'quick-busy-day',
+] as const;
+
+export type StarterGroupKey = (typeof STARTER_GROUP_KEYS)[number];
+
+export const STARTER_GROUP_DEFAULT_NAMES: Record<StarterGroupKey, string> = {
+  'friday-meals': 'ארוחות שישי',
+  'weekly-desserts': 'קינוחים של פעם בשבוע',
+  'my-dear-wife': 'אשתי היקרה',
+  'quick-busy-day': 'מהיר ליום עמוס',
+};
+
+const STARTER_KEY_BY_NORMALIZED_NAME = new Map<string, StarterGroupKey>(
+  (Object.entries(STARTER_GROUP_DEFAULT_NAMES) as Array<[StarterGroupKey, string]>).map(
+    ([key, defaultName]) => [defaultName.trim().toLowerCase(), key]
+  )
+);
+
+export function isValidStarterGroupKey(value: unknown): value is StarterGroupKey {
+  return typeof value === 'string' && (STARTER_GROUP_KEYS as readonly string[]).includes(value.trim());
+}
+
+export function normalizeStarterKey(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().slice(0, 64);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function resolveStarterKeyFromDefaultName(name: unknown): StarterGroupKey | null {
+  if (typeof name !== 'string') return null;
+  const norm = name.trim().toLowerCase();
+  if (!norm) return null;
+  return STARTER_KEY_BY_NORMALIZED_NAME.get(norm) || null;
+}
+
+/**
+ * Determines whether a collection is an unmodified starter group eligible for deduplication.
+ * Only groups whose current name still matches one of the 4 exact default Hebrew starter names
+ * are treated as starter groups; renamed starter groups and user-created groups return null.
+ */
+export function getEffectiveStarterKeyForDedup(col: Pick<CollectionRecord, 'scope' | 'name' | 'starterKey'>): StarterGroupKey | null {
+  if (col.scope !== 'user') return null;
+  const keyFromName = resolveStarterKeyFromDefaultName(col.name);
+  if (!keyFromName) return null;
+  if (col.starterKey && isValidStarterGroupKey(col.starterKey)) {
+    return col.starterKey === keyFromName ? col.starterKey : null;
+  }
+  return keyFromName;
+}
+
+export interface StarterDedupResult {
+  collections: CollectionRecord[];
+  found: number;
+  merged: number;
+  removed: number;
+  removedIds: string[];
+  keptIds: string[];
+  updatedCollections: CollectionRecord[];
+}
+
+function parseTimestampMs(iso: string | undefined): number {
+  if (!iso) return Number.MAX_SAFE_INTEGER;
+  const parsed = Date.parse(iso);
+  return Number.isNaN(parsed) ? Number.MAX_SAFE_INTEGER : parsed;
+}
+
+/**
+ * Pure, idempotent deduplication helper for user starter groups.
+ * - Identifies starter groups by starterKey or exact unmodified default Hebrew starter name.
+ * - Never modifies or removes user-created groups or starter groups renamed by the user.
+ * - Keeps ONE group per (ownerUserId, starterKey): prefers MOST recipes, breaking ties by OLDEST createdAt.
+ * - Merges all unique recipeIds from duplicate groups into the kept group.
+ */
+export function deduplicateStarterGroups(inputCollections: CollectionRecord[]): StarterDedupResult {
+  const buckets = new Map<string, { starterKey: StarterGroupKey; items: CollectionRecord[] }>();
+  const nonStarterIds = new Set<string>();
+
+  for (const col of inputCollections) {
+    const effectiveKey = getEffectiveStarterKeyForDedup(col);
+    if (!effectiveKey) {
+      nonStarterIds.add(col.id);
+      continue;
+    }
+    const bucketKey = `${col.ownerUserId || ''}::${effectiveKey}`;
+    const existing = buckets.get(bucketKey);
+    if (existing) {
+      existing.items.push(col);
+    } else {
+      buckets.set(bucketKey, { starterKey: effectiveKey, items: [col] });
+    }
+  }
+
+  let found = 0;
+  let merged = 0;
+  let removed = 0;
+  const removedIds: string[] = [];
+  const keptIds: string[] = [];
+  const updatedById = new Map<string, CollectionRecord>();
+  const removedSet = new Set<string>();
+
+  for (const { starterKey, items } of buckets.values()) {
+    if (items.length <= 1) {
+      continue;
+    }
+
+    const sorted = [...items].sort((a, b) => {
+      const countDiff = (Array.isArray(b.recipeIds) ? b.recipeIds.length : 0) - (Array.isArray(a.recipeIds) ? a.recipeIds.length : 0);
+      if (countDiff !== 0) return countDiff;
+      const timeDiff = parseTimestampMs(a.createdAt) - parseTimestampMs(b.createdAt);
+      if (timeDiff !== 0) return timeDiff;
+      return a.id.localeCompare(b.id);
+    });
+
+    const winner = sorted[0];
+    const losers = sorted.slice(1);
+
+    const mergedRecipeIds: string[] = [];
+    const seenRecipes = new Set<string>();
+    for (const col of sorted) {
+      const ids = Array.isArray(col.recipeIds) ? col.recipeIds : [];
+      for (const rid of ids) {
+        if (typeof rid === 'string' && rid.length > 0 && !seenRecipes.has(rid)) {
+          seenRecipes.add(rid);
+          mergedRecipeIds.push(rid);
+        }
+      }
+    }
+
+    const updatedWinner: CollectionRecord = {
+      ...winner,
+      starterKey,
+      recipeIds: mergedRecipeIds,
+      updatedAt: new Date().toISOString(),
+    };
+
+    updatedById.set(winner.id, updatedWinner);
+    keptIds.push(winner.id);
+    merged += 1;
+    found += losers.length;
+    removed += losers.length;
+    for (const loser of losers) {
+      removedSet.add(loser.id);
+      removedIds.push(loser.id);
+    }
+  }
+
+  const nextCollections: CollectionRecord[] = [];
+  for (const col of inputCollections) {
+    if (removedSet.has(col.id)) continue;
+    if (updatedById.has(col.id)) {
+      nextCollections.push(updatedById.get(col.id)!);
+    } else {
+      nextCollections.push(col);
+    }
+  }
+
+  return {
+    collections: nextCollections,
+    found,
+    merged,
+    removed,
+    removedIds,
+    keptIds,
+    updatedCollections: Array.from(updatedById.values()),
+  };
 }
 
 export interface CuratedOwnerSettings {
@@ -186,6 +358,7 @@ export class CuratedCollectionsService {
     updatedAt: new Date().toISOString(),
   };
   private static memUserPrefs = new Map<string, UserPreferencesRecord>();
+  private static starterUpsertLocks = new Map<string, Promise<unknown>>();
   private static tablesEnsured = false;
   private static seededOnce = false;
 
@@ -193,6 +366,7 @@ export class CuratedCollectionsService {
     this.memCuratedRecipes.clear();
     this.memCollections.clear();
     this.memUserPrefs.clear();
+    this.starterUpsertLocks.clear();
     this.memSettings = {
       ownerName: 'מהמטבח של הבעלים',
       ownerLogoText: 'מהמטבח של הבעלים',
@@ -200,6 +374,14 @@ export class CuratedCollectionsService {
       updatedAt: new Date().toISOString(),
     };
     this.seededOnce = false;
+  }
+
+  /**
+   * Test-only helper to seed raw collections (including legacy duplicate starter rows)
+   * directly into the in-memory store without passing through the concurrency guard.
+   */
+  public static insertRawCollectionForTests(record: CollectionRecord): void {
+    this.memCollections.set(record.id, { ...record, recipeIds: [...(record.recipeIds || [])] });
   }
 
   /**
@@ -247,6 +429,15 @@ export class CuratedCollectionsService {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
+      `;
+      await sql`
+        ALTER TABLE collections
+        ADD COLUMN IF NOT EXISTS starter_key TEXT
+      `;
+      await sql`
+        CREATE UNIQUE INDEX IF NOT EXISTS collections_owner_starter_key_unique_idx
+        ON collections (owner_user_id, starter_key)
+        WHERE scope = 'user' AND owner_user_id IS NOT NULL AND starter_key IS NOT NULL
       `;
       await sql`
         CREATE TABLE IF NOT EXISTS curated_settings (
@@ -641,6 +832,7 @@ export class CuratedCollectionsService {
       slug: row.slug,
       scope: row.scope === 'user' ? 'user' : 'curated',
       ownerUserId: row.ownerUserId || null,
+      starterKey: row.starterKey || null,
       name: row.name,
       subtitle: row.subtitle || null,
       description: row.description || null,
@@ -699,9 +891,211 @@ export class CuratedCollectionsService {
     return { collection: { ...col, recipeCount: recipes.length }, recipes };
   }
 
-  public static async createCollection(input: {
+  private static async withStarterUpsertLock<T>(lockKey: string, fn: () => Promise<T>): Promise<T> {
+    const prev = this.starterUpsertLocks.get(lockKey) || Promise.resolve();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tail = prev.catch(() => undefined).then(() => gate);
+    this.starterUpsertLocks.set(lockKey, tail);
+
+    try {
+      await prev.catch(() => undefined);
+      return await fn();
+    } finally {
+      release();
+      if (this.starterUpsertLocks.get(lockKey) === tail) {
+        this.starterUpsertLocks.delete(lockKey);
+      }
+    }
+  }
+
+  private static mergeUniqueRecipeIds(existingIds: string[], incomingIds: string[]): { merged: string[]; changed: boolean } {
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    for (const id of existingIds) {
+      if (typeof id === 'string' && id.length > 0 && !seen.has(id)) {
+        seen.add(id);
+        merged.push(id);
+      }
+    }
+    let changed = false;
+    for (const id of incomingIds) {
+      if (typeof id === 'string' && id.length > 0 && !seen.has(id)) {
+        seen.add(id);
+        merged.push(id);
+        changed = true;
+      }
+    }
+    return { merged, changed };
+  }
+
+  private static async findExistingStarterCollection(
+    ownerUserId: string,
+    starterKey: string,
+    cleanName: string
+  ): Promise<CollectionRecord | null> {
+    const db = getDb();
+    const expectedDefaultName = isValidStarterGroupKey(starterKey)
+      ? STARTER_GROUP_DEFAULT_NAMES[starterKey].trim().toLowerCase()
+      : null;
+    const normCleanName = cleanName.trim().toLowerCase();
+
+    if (!db) {
+      const userCols = Array.from(this.memCollections.values()).filter(
+        (c) => c.scope === 'user' && c.ownerUserId === ownerUserId
+      );
+      const byKey = userCols.find((c) => c.starterKey === starterKey);
+      if (byKey) return byKey;
+      // Legacy row without starterKey yet whose unmodified name matches this starter group
+      if (expectedDefaultName && normCleanName === expectedDefaultName) {
+        return (
+          userCols.find(
+            (c) => !c.starterKey && String(c.name || '').trim().toLowerCase() === expectedDefaultName
+          ) || null
+        );
+      }
+      return null;
+    }
+
+    const byKeyRows = await db
+      .select()
+      .from(schema.collections)
+      .where(
+        and(
+          eq(schema.collections.scope, 'user'),
+          eq(schema.collections.ownerUserId, ownerUserId),
+          eq(schema.collections.starterKey, starterKey)
+        )
+      )
+      .limit(1);
+    if (byKeyRows.length > 0) {
+      return this.mapCollectionRow(byKeyRows[0]);
+    }
+
+    if (expectedDefaultName && normCleanName === expectedDefaultName) {
+      const userRows = await db
+        .select()
+        .from(schema.collections)
+        .where(and(eq(schema.collections.scope, 'user'), eq(schema.collections.ownerUserId, ownerUserId)));
+      const legacyMatch = userRows.find(
+        (r) => !r.starterKey && String(r.name || '').trim().toLowerCase() === expectedDefaultName
+      );
+      if (legacyMatch) {
+        return this.mapCollectionRow(legacyMatch);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Idempotently creates or upserts a user collection.
+   * When starterKey is present (or inferred via isStarterSeed), enforces atomically that
+   * at most one collection exists per (ownerUserId, starterKey), merging any new recipeIds
+   * if a concurrent or repeat request arrives.
+   */
+  public static async upsertUserCollection(input: {
+    ownerUserId: string;
+    name: string;
+    subtitle?: string | null;
+    description?: string | null;
+    icon?: string;
+    coverImage?: string | null;
+    colorGradient?: string;
+    sortOrder?: number;
+    recipeIds?: string[];
+    starterKey?: string | null;
+    isStarterSeed?: boolean;
+  }): Promise<{ collection: CollectionRecord; created: boolean }> {
+    await this.ensureTables();
+    const cleanName = String(input.name || '').trim().slice(0, 120);
+    if (!cleanName) throw new Error('Collection name is required');
+
+    const explicitKey = normalizeStarterKey(input.starterKey);
+    const resolvedStarterKey =
+      explicitKey || (input.isStarterSeed ? resolveStarterKeyFromDefaultName(cleanName) : null);
+
+    if (!resolvedStarterKey) {
+      const collection = await this.createCollection({
+        scope: 'user',
+        ownerUserId: input.ownerUserId,
+        name: cleanName,
+        subtitle: input.subtitle,
+        description: input.description,
+        icon: input.icon,
+        coverImage: input.coverImage,
+        colorGradient: input.colorGradient,
+        sortOrder: input.sortOrder,
+        published: true,
+        recipeIds: input.recipeIds,
+        starterKey: null,
+      });
+      return { collection, created: true };
+    }
+
+    const lockKey = `${input.ownerUserId}::${resolvedStarterKey}`;
+    return this.withStarterUpsertLock(lockKey, async () => {
+      const incomingRecipeIds = Array.isArray(input.recipeIds) ? Array.from(new Set(input.recipeIds)) : [];
+      const existing = await this.findExistingStarterCollection(input.ownerUserId, resolvedStarterKey, cleanName);
+
+      if (existing) {
+        const { merged, changed } = this.mergeUniqueRecipeIds(existing.recipeIds || [], incomingRecipeIds);
+        const needsBackfillKey = existing.starterKey !== resolvedStarterKey;
+        if (changed || needsBackfillKey) {
+          const updated = await this.updateCollection(
+            existing.id,
+            {
+              recipeIds: merged,
+              starterKey: resolvedStarterKey,
+            },
+            input.ownerUserId
+          );
+          return { collection: updated || { ...existing, starterKey: resolvedStarterKey, recipeIds: merged }, created: false };
+        }
+        return { collection: existing, created: false };
+      }
+
+      try {
+        const createdRecord = await this.insertCollectionRecord({
+          scope: 'user',
+          ownerUserId: input.ownerUserId,
+          starterKey: resolvedStarterKey,
+          name: cleanName,
+          subtitle: input.subtitle,
+          description: input.description,
+          icon: input.icon,
+          coverImage: input.coverImage,
+          colorGradient: input.colorGradient,
+          sortOrder: input.sortOrder,
+          published: true,
+          recipeIds: incomingRecipeIds,
+        });
+        return { collection: createdRecord, created: true };
+      } catch (err: any) {
+        // Handle cross-instance Postgres unique index race (SQLSTATE 23505)
+        const pgCode = err?.code || err?.cause?.code;
+        const msg = String(err?.message || err?.cause?.message || '');
+        if (pgCode === '23505' || msg.includes('collections_owner_starter_key_unique_idx') || msg.includes('duplicate key')) {
+          const winner = await this.findExistingStarterCollection(input.ownerUserId, resolvedStarterKey, cleanName);
+          if (winner) {
+            const { merged, changed } = this.mergeUniqueRecipeIds(winner.recipeIds || [], incomingRecipeIds);
+            if (changed) {
+              const updated = await this.updateCollection(winner.id, { recipeIds: merged }, input.ownerUserId);
+              return { collection: updated || { ...winner, recipeIds: merged }, created: false };
+            }
+            return { collection: winner, created: false };
+          }
+        }
+        throw err;
+      }
+    });
+  }
+
+  private static async insertCollectionRecord(input: {
     scope: 'curated' | 'user';
     ownerUserId?: string | null;
+    starterKey?: string | null;
     name: string;
     subtitle?: string | null;
     description?: string | null;
@@ -712,7 +1106,6 @@ export class CuratedCollectionsService {
     published?: boolean;
     recipeIds?: string[];
   }): Promise<CollectionRecord> {
-    await this.ensureTables();
     const cleanName = String(input.name || '').trim().slice(0, 120);
     if (!cleanName) throw new Error('Collection name is required');
 
@@ -724,6 +1117,7 @@ export class CuratedCollectionsService {
       slug,
       scope: input.scope,
       ownerUserId: input.scope === 'user' ? (input.ownerUserId || null) : null,
+      starterKey: input.scope === 'user' ? normalizeStarterKey(input.starterKey) : null,
       name: cleanName,
       subtitle: typeof input.subtitle === 'string' && input.subtitle.trim() ? input.subtitle.trim().slice(0, 80) : null,
       description: typeof input.description === 'string' && input.description.trim() ? input.description.trim() : null,
@@ -749,6 +1143,7 @@ export class CuratedCollectionsService {
       slug: record.slug,
       scope: record.scope,
       ownerUserId: record.ownerUserId,
+      starterKey: record.starterKey,
       name: record.name,
       subtitle: record.subtitle,
       description: record.description,
@@ -762,6 +1157,41 @@ export class CuratedCollectionsService {
     return record;
   }
 
+  public static async createCollection(input: {
+    scope: 'curated' | 'user';
+    ownerUserId?: string | null;
+    starterKey?: string | null;
+    isStarterSeed?: boolean;
+    name: string;
+    subtitle?: string | null;
+    description?: string | null;
+    icon?: string;
+    coverImage?: string | null;
+    colorGradient?: string;
+    sortOrder?: number;
+    published?: boolean;
+    recipeIds?: string[];
+  }): Promise<CollectionRecord> {
+    await this.ensureTables();
+    if (input.scope === 'user' && input.ownerUserId && (normalizeStarterKey(input.starterKey) || input.isStarterSeed)) {
+      const { collection } = await this.upsertUserCollection({
+        ownerUserId: input.ownerUserId,
+        name: input.name,
+        subtitle: input.subtitle,
+        description: input.description,
+        icon: input.icon,
+        coverImage: input.coverImage,
+        colorGradient: input.colorGradient,
+        sortOrder: input.sortOrder,
+        recipeIds: input.recipeIds,
+        starterKey: input.starterKey,
+        isStarterSeed: input.isStarterSeed,
+      });
+      return collection;
+    }
+    return this.insertCollectionRecord(input);
+  }
+
   public static async updateCollection(id: string, patch: Partial<{
     name: string;
     subtitle: string | null;
@@ -772,6 +1202,7 @@ export class CuratedCollectionsService {
     sortOrder: number;
     published: boolean;
     recipeIds: string[];
+    starterKey: string | null;
   }>, ownerUserId?: string): Promise<CollectionRecord | null> {
     await this.ensureTables();
     const db = getDb();
@@ -787,9 +1218,30 @@ export class CuratedCollectionsService {
       return null;
     }
 
+    const nextName = typeof patch.name === 'string' && patch.name.trim() ? patch.name.trim().slice(0, 120) : existing.name;
+    let nextStarterKey: string | null = patch.starterKey !== undefined
+      ? normalizeStarterKey(patch.starterKey)
+      : (existing.starterKey ?? null);
+
+    // If a user renames a starter group away from its unmodified default name, detach starterKey
+    // so it is permanently treated as a user-customized group.
+    if (
+      existing.scope === 'user' &&
+      typeof patch.name === 'string' &&
+      patch.name.trim() &&
+      nextStarterKey &&
+      isValidStarterGroupKey(nextStarterKey)
+    ) {
+      const defaultName = STARTER_GROUP_DEFAULT_NAMES[nextStarterKey].trim().toLowerCase();
+      if (nextName.trim().toLowerCase() !== defaultName) {
+        nextStarterKey = null;
+      }
+    }
+
     const updated: CollectionRecord = {
       ...existing,
-      name: typeof patch.name === 'string' && patch.name.trim() ? patch.name.trim().slice(0, 120) : existing.name,
+      name: nextName,
+      starterKey: existing.scope === 'user' ? nextStarterKey : null,
       subtitle: patch.subtitle !== undefined ? (typeof patch.subtitle === 'string' && patch.subtitle.trim() ? patch.subtitle.trim().slice(0, 80) : null) : existing.subtitle,
       description: patch.description !== undefined ? patch.description : existing.description,
       icon: typeof patch.icon === 'string' && patch.icon.trim() ? patch.icon.trim().slice(0, 64) : existing.icon,
@@ -806,6 +1258,7 @@ export class CuratedCollectionsService {
     } else {
       await db.update(schema.collections).set({
         name: updated.name,
+        starterKey: updated.starterKey,
         subtitle: updated.subtitle,
         description: updated.description,
         icon: updated.icon,
@@ -906,18 +1359,136 @@ export class CuratedCollectionsService {
     return count;
   }
 
+  private static async persistStarterDedupResult(
+    dedup: StarterDedupResult,
+    scopeLabel: string
+  ): Promise<StarterDedupResult> {
+    if (dedup.removed === 0 && dedup.updatedCollections.length === 0) {
+      return dedup;
+    }
+
+    const db = getDb();
+    if (!db) {
+      for (const winner of dedup.updatedCollections) {
+        this.memCollections.set(winner.id, winner);
+      }
+      for (const removedId of dedup.removedIds) {
+        this.memCollections.delete(removedId);
+      }
+    } else {
+      // Step 1: Persist merged recipeIds to each kept group BEFORE deleting duplicates (zero recipe loss).
+      for (const winner of dedup.updatedCollections) {
+        await db
+          .update(schema.collections)
+          .set({
+            recipeIds: winner.recipeIds,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.collections.id, winner.id));
+      }
+      // Step 2: Delete redundant duplicate rows (never deletes recipes).
+      for (const removedId of dedup.removedIds) {
+        await db.delete(schema.collections).where(eq(schema.collections.id, removedId));
+      }
+      // Step 3: Backfill starterKey on kept groups now that duplicates are removed.
+      for (const winner of dedup.updatedCollections) {
+        if (winner.starterKey) {
+          await db
+            .update(schema.collections)
+            .set({
+              starterKey: winner.starterKey,
+              updatedAt: new Date(),
+            })
+            .where(eq(schema.collections.id, winner.id));
+        }
+      }
+    }
+
+    console.info(
+      '[STARTER_DEDUP]',
+      JSON.stringify({
+        scope: scopeLabel,
+        found: dedup.found,
+        merged: dedup.merged,
+        removed: dedup.removed,
+        removedIds: dedup.removedIds,
+      })
+    );
+    return dedup;
+  }
+
+  /**
+   * Idempotently deduplicates starter groups for a single user.
+   * Re-running on an already clean user is a strict no-op (found: 0, merged: 0, removed: 0).
+   */
+  public static async deduplicateStarterGroupsForUser(userId: string): Promise<StarterDedupResult> {
+    await this.ensureTables();
+    const db = getDb();
+    let userCols: CollectionRecord[];
+    if (!db) {
+      userCols = Array.from(this.memCollections.values())
+        .filter((c) => c.scope === 'user' && c.ownerUserId === userId)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    } else {
+      const rows = await db
+        .select()
+        .from(schema.collections)
+        .where(and(eq(schema.collections.scope, 'user'), eq(schema.collections.ownerUserId, userId)))
+        .orderBy(asc(schema.collections.sortOrder));
+      userCols = rows.map((r) => this.mapCollectionRow(r));
+    }
+
+    const dedup = deduplicateStarterGroups(userCols);
+    return this.persistStarterDedupResult(dedup, `user:${userId}`);
+  }
+
+  /**
+   * Idempotently deduplicates starter groups across ALL users in storage.
+   * Safe to run repeatedly; subsequent runs are a strict no-op (found: 0, merged: 0, removed: 0).
+   */
+  public static async deduplicateAllStarterGroups(): Promise<StarterDedupResult> {
+    await this.ensureTables();
+    const db = getDb();
+    let allUserCols: CollectionRecord[];
+    if (!db) {
+      allUserCols = Array.from(this.memCollections.values())
+        .filter((c) => c.scope === 'user')
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    } else {
+      const rows = await db
+        .select()
+        .from(schema.collections)
+        .where(eq(schema.collections.scope, 'user'))
+        .orderBy(asc(schema.collections.sortOrder));
+      allUserCols = rows.map((r) => this.mapCollectionRow(r));
+    }
+
+    const dedup = deduplicateStarterGroups(allUserCols);
+    return this.persistStarterDedupResult(dedup, 'all-users');
+  }
+
   public static async listUserCollections(userId: string): Promise<CollectionRecord[]> {
     await this.ensureTables();
     const db = getDb();
+    let list: CollectionRecord[];
     if (!db) {
-      return Array.from(this.memCollections.values())
+      list = Array.from(this.memCollections.values())
         .filter((c) => c.scope === 'user' && c.ownerUserId === userId)
         .sort((a, b) => a.sortOrder - b.sortOrder);
+    } else {
+      const rows = await db.select().from(schema.collections)
+        .where(and(eq(schema.collections.scope, 'user'), eq(schema.collections.ownerUserId, userId)))
+        .orderBy(asc(schema.collections.sortOrder));
+      list = rows.map((r) => this.mapCollectionRow(r));
     }
-    const rows = await db.select().from(schema.collections)
-      .where(and(eq(schema.collections.scope, 'user'), eq(schema.collections.ownerUserId, userId)))
-      .orderBy(asc(schema.collections.sortOrder));
-    return rows.map((r) => this.mapCollectionRow(r));
+
+    // Auto-heal any legacy duplicate starter groups once safely on read without touching user/renamed groups
+    const dedup = deduplicateStarterGroups(list);
+    if (dedup.removed > 0) {
+      await this.persistStarterDedupResult(dedup, `auto-read:${userId}`);
+      return dedup.collections;
+    }
+    return list;
   }
 
   /**
@@ -1130,4 +1701,16 @@ export class CuratedCollectionsService {
     }
     return next;
   }
+}
+
+export async function deduplicateStarterGroupsForUser(userId: string): Promise<StarterDedupResult> {
+  return CuratedCollectionsService.deduplicateStarterGroupsForUser(userId);
+}
+
+export async function deduplicateAllStarterGroups(): Promise<StarterDedupResult> {
+  return CuratedCollectionsService.deduplicateAllStarterGroups();
+}
+
+export async function deduplicateStarterGroupsInDb(): Promise<StarterDedupResult> {
+  return CuratedCollectionsService.deduplicateAllStarterGroups();
 }

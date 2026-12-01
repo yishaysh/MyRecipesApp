@@ -33,7 +33,7 @@ function makeUserToken(userId: string, email: string, name = 'Test Chef'): strin
   );
 }
 
-describe('MyRecipesApp v2.5.0 (Build 64) — Acceptance Criteria A1-A31', () => {
+describe('MyRecipesApp v2.5.1 (Build 65) — Acceptance Criteria A1-A31', () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
 
   before(async () => {
@@ -380,12 +380,12 @@ describe('MyRecipesApp v2.5.0 (Build 64) — Acceptance Criteria A1-A31', () => 
     const adminHtml = getAdminDashboardHtml();
 
     // Version checks
-    assert.ok(appHtml.includes('v2.5.0 (Build 64)'), 'app.html must show v2.5.0 (Build 64)');
-    assert.ok(swJs.includes('v2.5.0 (Build 64)'), 'sw.js must use v2.5.0 (Build 64)');
-    assert.ok(adminHtml.includes('v2.5.0 (Build 64)'), 'admin.html must show v2.5.0 (Build 64)');
-    assert.equal(appJson.expo.version, '2.5.0');
-    assert.equal(appJson.expo.ios.buildNumber, '64');
-    assert.equal(appJson.expo.android.versionCode, 64);
+    assert.ok(appHtml.includes('v2.5.1 (Build 65)'), 'app.html must show v2.5.1 (Build 65)');
+    assert.ok(swJs.includes('v2.5.1 (Build 65)'), 'sw.js must use v2.5.1 (Build 65)');
+    assert.ok(adminHtml.includes('v2.5.1 (Build 65)'), 'admin.html must show v2.5.1 (Build 65)');
+    assert.equal(appJson.expo.version, '2.5.1');
+    assert.equal(appJson.expo.ios.buildNumber, '65');
+    assert.equal(appJson.expo.android.versionCode, 65);
 
     // Admin UI & Theme checks (A23-A29)
     assert.ok(adminHtml.includes('admin-stat-strip'), 'Admin must use unified compact stat strip');
