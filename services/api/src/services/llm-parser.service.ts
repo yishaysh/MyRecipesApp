@@ -32,13 +32,420 @@ export interface MultiDishDiscoveryResult {
   dishes: DiscoveredDish[];
 }
 
+export type NonRecipeReasonCode =
+  | 'empty_or_unavailable'
+  | 'login_wall'
+  | 'fitness_workout'
+  | 'skincare_cosmetics'
+  | 'gardening_plants'
+  | 'product_page'
+  | 'shopping_list_only'
+  | 'non_culinary_content'
+  | 'missing_recipe_structure';
+
+export interface RecipePlausibilityResult {
+  verdict: 'recipe' | 'unsure' | 'not_a_recipe';
+  reasonCode?: NonRecipeReasonCode;
+  message?: string;
+  subMessage?: string;
+}
+
+export interface ParseRecipeOptions {
+  confirmSaveAnyway?: boolean;
+}
+
+export const NOT_A_RECIPE_PRIMARY_MESSAGE = 'לא נמצא מתכון בתוכן הזה';
+export const UNCERTAIN_RECIPE_PRIMARY_MESSAGE = 'לא בטוח שזה מתכון - לשמור בכל זאת?';
+
+export class NonRecipeContentError extends Error {
+  public readonly statusCode = 422;
+  public readonly code = 'NOT_A_RECIPE';
+  public readonly reasonCode: NonRecipeReasonCode;
+  public readonly subMessage: string;
+
+  constructor(reasonCode: NonRecipeReasonCode, subMessage: string, message = NOT_A_RECIPE_PRIMARY_MESSAGE) {
+    super(message);
+    this.name = 'NonRecipeContentError';
+    this.reasonCode = reasonCode;
+    this.subMessage = subMessage;
+  }
+}
+
+export class UncertainRecipeError extends Error {
+  public readonly statusCode = 200;
+  public readonly code = 'UNCERTAIN_RECIPE';
+  public readonly reason: string;
+  public readonly candidateRecipe: StructuredRecipe;
+
+  constructor(reason: string, candidateRecipe: StructuredRecipe, message = UNCERTAIN_RECIPE_PRIMARY_MESSAGE) {
+    super(message);
+    this.name = 'UncertainRecipeError';
+    this.reason = reason;
+    this.candidateRecipe = candidateRecipe;
+  }
+}
+
+/**
+ * Returns true when a URL points to a stock photography host (Unsplash/Pexels/Pixabay)
+ * or a legacy emoji/themed placeholder SVG.
+ */
+export function isStockPhotoUrl(url?: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (/(?:^https?:\/\/)?(?:www\.|images\.|cdn\.)?(?:unsplash\.com|pexels\.com|pixabay\.com)(?:\/|$|\?)/i.test(trimmed)) {
+    return true;
+  }
+  if (/^data:image\/svg\+xml/i.test(trimmed)) {
+    return /מתכון ללא תמונה|מתכון SousChef AI|🍰|🥗|🍝|🍕|🍔|🍖|🐟|🥖|🍳/.test(trimmed);
+  }
+  return false;
+}
+
+const LOGIN_WALL_REGEX =
+  /\b(log\s*in\s+to\s+(?:instagram|facebook|tiktok|see\s+photos|continue)|sign\s*up\s+to\s+see|login\s*[•·-]\s*instagram|you\s+must\s+log\s*in|requires?\s+log\s*in)\b|התחבר(?:ו)?\s+(?:כדי\s+לראות|כדי\s+לצפות|לאינסטגרם|לפייסבוק|לטיקטוק)|העמוד\s+דורש\s+התחברות/i;
+
+const UNAVAILABLE_PAGE_REGEX =
+  /\b(page\s+not\s+found|this\s+content\s+isn'?t\s+available|sorry,?\s+this\s+page\s+isn'?t\s+available|content\s+unavailable|video\s+currently\s+unavailable|404\s+not\s+found)\b|העמוד\s+(?:אינו|לא)\s+זמין|התוכן\s+(?:אינו|לא)\s+זמין|העמוד\s+לא\s+נמצא/i;
+
+const PRODUCT_URL_REGEX =
+  /\/(?:product|products|shop|store|item|dp|cart|checkout)\b|peterthomasroth\./i;
+
+const PRODUCT_PROMO_REGEX =
+  /\b(add\s+to\s+cart|buy\s+now|shop\s+now|discount\s+code|promo\s+code|use\s+code|affiliate\s+link|limited\s+offer|free\s+shipping|sku:|firmx|eye_easy)\b|הוסף\s+לסל|קוד\s+קופון|קוד\s+הנחה|קישור\s+לרכישה|מחיר\s+מבצע|משלוח\s+חינם|לרכישה\s+באתר/i;
+
+const FITNESS_WORKOUT_REGEX =
+  /\b(workout|fitness|stretching|stretches|mobility\s+routine|pilates|cardio|abs\s+workout|gym\s+routine|yoga\s+flow|qi\s*-?\s*gong|qigong|exercise\s+mat|yoga\s+mat|neck\s+rolls?|hip\s+circles?|knee\s+lifts?|push-?ups?|squats?|warm-?up\s+routine|cool-?down)\b|סיבובי\s+צוואר|סיבובי\s+אגן|סיבובי\s+כתפיים|הרמות\s+ברכיים|נשימות\s+(?:סדירות|עמוקות|מודרכות)|מתיחות|צ['׳]י[-\s]?קונג|אימון(?:\s+(?:בוקר|כושר|ביתי|יומי|קצר|מלא))?|תרגילי\s+(?:כושר|מוביליטי|גמישות|מתיחות|נשימה|בוקר|בטן|גב)|כושר(?:\s+גופני)?|פילאטיס|יוגה|מזרן\s+(?:התעמלות|יוגה|אימון)|מזרון\s+(?:התעמלות|יוגה|אימון)|נעלי\s+(?:התעמלות|ספורט|ריצה)|פרקי\s+כף\s+יד|חימום\s+מפרקים|שחרור\s+שרירים|כפיפות\s+בטן|שכיבות\s+סמיכה|סקוואטים|מוביליטי/i;
+
+const SKINCARE_COSMETICS_REGEX =
+  /\b(skincare|skin\s*care|eye\s+cream|face\s+cream|anti-?aging|serum|wrinkles|retinol|hyaluronic|scalp|hair\s+oil|hair\s+mask|hair\s+growth|hair\s+loss|moisturizer|cleanser|sunscreen|spf\s*\d+|exfoliat|cosmetics|makeup\s+routine)\b|קרם\s+(?:עיניים|פנים|לחות|לילה|יום|הגנה)|טיפוח\s+(?:העור|הפנים|השיער)|סרום(?:\s+(?:לפנים|לעיניים|לשיער))?|קמטים|קרקפת|נשירת\s+שיער|צמיחת\s+שיער|מסיכ(?:ה|ת)\s+(?:פנים|לפנים|שיער|לשיער)|מסכ(?:ה|ת)\s+(?:פנים|לפנים|שיער|לשיער)|שמן\s+לשיער|גלעין\s+אבוקדו\s+לשיער|לשיער\s+(?:בריא|מלא|חזק|רך)|רטינול|חומצה\s+היאלורונית|מקדם\s+הגנה|פילינג\s+לפנים|איפור|קוסמטיקה/i;
+
+const GARDENING_PLANTS_REGEX =
+  /\b(gardening|houseplant|houseplants|potting\s+soil|repotting|fertilizer|succulent|monstera|pruning|seedlings)\b|גינון|צמחי\s+בית|עציץ|עציצים|שתילה|השקיית\s+צמחים|דשן\s+לצמחים|אדמת\s+שתילה|ייחורים|השרשת\s+צמחים/i;
+
+const MOTIVATION_ARTICLE_REGEX =
+  /\b(motivation|mindset|self[- ]improvement|affirmations|life\s+lesson|productivity\s+hack|morning\s+affirmation)\b|התפתחות\s+אישית|העצמה\s+אישית|מוטיבציה|ציטוט\s+השראה|טיפים\s+להצלחה|ניהול\s+זמן/i;
+
+const NON_FOOD_INGREDIENT_REGEX =
+  /^(?:מזרן|מזרון|נעלי|נעליים|בגדי|חולצת|מכנסי|משקולות|גומיית\s+כושר|נשימות|נשימה|פרקי\s+כף\s+יד|מפרקים|צוואר|אגן|ברכיים|כתפיים|גב|שרירים|קרם\s+(?:עיניים|פנים|לחות)|סרום|שמפו|מרכך\s+שיער|מברשת\s+שיער|עציץ|אדמה|אדמת\s+שתילה|דשן|מגבת|סבון\s+פנים|פילינג|exercise\s+mat|yoga\s+mat|sneakers|running\s+shoes|dumbbells?|resistance\s+band|breathing|wrists?|neck|hips?|knees?|shoulders?|eye\s+cream|face\s+cream|serum|shampoo|conditioner|potting\s+soil|fertilizer)(?:\s|$|[.,!?:;])/i;
+
+const CULINARY_STRONG_SIGNAL_REGEX =
+  /\b(recipe|bake|boil|simmer|fry|saute|roast|grill|whisk|knead|chop|dice|slice|oven|skillet|pan|pot|dough|flour|sugar|salt|pepper|garlic|onion|olive\s+oil|butter|sauce|salad|soup|cake|pasta|chicken|beef|salmon|egg|eggs|cheese|cream\s+cheese|tea|mint|lemon|honey|coffee|smoothie|infusion|tbsp|tsp|cup|cups|grams?|preheat)\b|מתכון|מצרכים|הוראות\s+הכנה|אופן\s+ההכנה|אפייה|לאפות|אופים|לבשל|מבשלים|לטגן|מטגנים|לצלות|צולים|לערבב|מערבבים|ללוש|להקציף|בצק|קמח|סוכר|מלח|פלפל|שום|בצל|שמן\s+זית|חמאה|תנור|מחבת|סיר|תבנית|רוטב|סלט|מרק|עוגה|עוגיות|פסטה|ספגטי|עוף|בשר|אסאדו|סלמון|דג|ביצים|ביצה|חלמונים|גבינה|שקשוקה|תה|חליטה|נענע|לימון|דבש|קפה|שייק|משקה|כפות|כפית|כפיות|כוסות|גרם|ק"ג|מ"ל/i;
+
+const COOKING_ACTION_VERB_REGEX =
+  /\b(bake|boil|simmer|fry|saute|roast|grill|whisk|mix|stir|blend|chop|dice|slice|marinate|season|serve|cook|heat|preheat|pour|fold|knead|spread|simmer|melt|steep|brew)\b|אופים|לאפות|מבשלים|לבשל|מטגנים|לטגן|צולים|לצלות|מערבבים|לערבב|טורפים|לטרוף|מקציפים|להקציף|קוצצים|לקצוץ|חותכים|לחתוך|מחממים|לחמם|מרתיחים|להרתיח|יוצקים|לצקת|מוסיפים|להוסיף|מתבלים|לתבל|מגישים|להגיש|מורחים|למרוח|לשים|ללוש|ממיסים|להמיס|מניחים|מבשל|אופה|טוחנים|לטחון|סוחטים|לסחוט/i;
+
+const SHOPPING_LIST_HEADER_REGEX =
+  /(?:^|\n)\s*(?:רשימת\s+קניות|לקנות\s+בסופר|קניות\s+לסופר|shopping\s+list|grocery\s+list|groceries)\s*[:：]?/i;
+
+function mapNonRecipeReasonToHebrew(reasonCode: NonRecipeReasonCode): string {
+  switch (reasonCode) {
+    case 'empty_or_unavailable':
+      return 'העמוד ריק או לא זמין כרגע';
+    case 'login_wall':
+      return 'העמוד דורש התחברות ולא ניתן לקרוא את תוכנו';
+    case 'fitness_workout':
+      return 'נראה שמדובר בתוכן כושר, תנועה או מתיחות ולא במתכון אוכל';
+    case 'skincare_cosmetics':
+      return 'נראה שמדובר בתוכן טיפוח, קוסמטיקה או שיער ולא במתכון אוכל';
+    case 'gardening_plants':
+      return 'נראה שמדובר בתוכן גינון וצמחים ולא במתכון אוכל';
+    case 'product_page':
+      return 'נראה שמדובר בדף מוצר או פרסומת ולא במתכון';
+    case 'shopping_list_only':
+      return 'נראה שזו רשימת קניות או רשימת מצרכים ללא שלבי הכנה';
+    case 'missing_recipe_structure':
+      return 'לא נמצאו מספיק מצרכים ושלבי הכנה כדי לבנות מתכון';
+    default:
+      return 'התוכן אינו מתאר מתכון אוכל או הוראות בישול';
+  }
+}
+
+function inferReasonCodeFromText(text: string, sourceUrl = ''): NonRecipeReasonCode {
+  if (LOGIN_WALL_REGEX.test(text)) return 'login_wall';
+  if (UNAVAILABLE_PAGE_REGEX.test(text)) return 'empty_or_unavailable';
+  if (FITNESS_WORKOUT_REGEX.test(text)) return 'fitness_workout';
+  if (SKINCARE_COSMETICS_REGEX.test(text)) return 'skincare_cosmetics';
+  if (GARDENING_PLANTS_REGEX.test(text)) return 'gardening_plants';
+  if (PRODUCT_URL_REGEX.test(sourceUrl) || PRODUCT_PROMO_REGEX.test(text)) return 'product_page';
+  if (SHOPPING_LIST_HEADER_REGEX.test(text)) return 'shopping_list_only';
+  return 'non_culinary_content';
+}
+
+/**
+ * Shared deterministic + LLM-assisted recipe plausibility gate.
+ * Accepts a RawMediaContent, a StructuredRecipe (or partial parsed recipe),
+ * or an envelope `{ recipe, raw, llmVerdict, llmReason }`.
+ */
+export function classifyRecipePlausibility(recipeOrRaw: any): RecipePlausibilityResult {
+  if (!recipeOrRaw || typeof recipeOrRaw !== 'object') {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'empty_or_unavailable',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('empty_or_unavailable'),
+    };
+  }
+
+  const isEnvelope = 'recipe' in recipeOrRaw || 'raw' in recipeOrRaw || 'llmVerdict' in recipeOrRaw;
+  const recipe = isEnvelope
+    ? recipeOrRaw.recipe
+    : (Array.isArray(recipeOrRaw.ingredients) || Array.isArray(recipeOrRaw.instructions) ? recipeOrRaw : null);
+  const raw = isEnvelope
+    ? recipeOrRaw.raw
+    : (!recipe && ('captionText' in recipeOrRaw || 'sourceUrl' in recipeOrRaw || 'inlineImageBase64' in recipeOrRaw) ? recipeOrRaw : null);
+
+  const llmVerdict: boolean | 'unsure' | undefined =
+    isEnvelope ? recipeOrRaw.llmVerdict : recipeOrRaw.isRecipe;
+  const llmReason: string = String(
+    (isEnvelope ? recipeOrRaw.llmReason : (recipeOrRaw.nonRecipeReason || recipeOrRaw.uncertainReason)) || ''
+  ).trim();
+
+  const sourceUrl = String(recipe?.sourceUrl || raw?.sourceUrl || '').trim();
+  const rawCaption = String(raw?.captionText || '').trim();
+  const rawTranscript = String(raw?.audioTranscript || '').trim();
+  const rawTitleHint = String(raw?.titleHint || '').trim();
+  const hasInlineImage = Boolean(raw?.inlineImageBase64);
+  const hasCarouselMedia = Boolean(
+    (Array.isArray(raw?.carouselImages) && raw.carouselImages.length > 0) ||
+    (Array.isArray(raw?.carouselSlides) && raw.carouselSlides.length > 0)
+  );
+
+  const rawCombined = [rawTitleHint, rawCaption, rawTranscript].filter(Boolean).join('\n').trim();
+
+  // Extract structured recipe fields when available
+  const recipeTitle = String(recipe?.title || '').trim();
+  const recipeDesc = String(recipe?.description || '').trim();
+  const recipeTags = Array.isArray(recipe?.tags) ? recipe.tags.map((t: any) => String(t || '')) : [];
+  const ingredientsArr: any[] = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+  const instructionsArr: any[] = Array.isArray(recipe?.instructions) ? recipe.instructions : [];
+
+  const ingredientNames = ingredientsArr
+    .map((ing) => (typeof ing === 'string' ? ing : String(ing?.name || ing?.originalText || '')).trim())
+    .filter(Boolean);
+  const instructionTexts = instructionsArr
+    .map((st) => (typeof st === 'string' ? st : String(st?.instruction || st?.text || '')).trim())
+    .filter(Boolean);
+
+  const recipeCombined = [recipeTitle, recipeDesc, ...recipeTags, ...ingredientNames, ...instructionTexts]
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+
+  const allText = [recipeCombined, rawCombined].filter(Boolean).join('\n').trim();
+
+  // 1. Explicit LLM hard rejection
+  if (llmVerdict === false) {
+    const inferred = inferReasonCodeFromText(`${llmReason}\n${allText}`, sourceUrl);
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: inferred,
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: llmReason || mapNonRecipeReasonToHebrew(inferred),
+    };
+  }
+
+  // 2. Empty / unreachable page check (when inspecting raw input without images)
+  if (raw && !recipe && !hasInlineImage && !hasCarouselMedia) {
+    const cleanedRaw = rawCaption.replace(/^מתכון מ-[^\n]+$/i, '').trim();
+    const effectiveRaw = `${cleanedRaw} ${rawTranscript}`.trim();
+    if (effectiveRaw.length === 0) {
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'empty_or_unavailable',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('empty_or_unavailable'),
+      };
+    }
+  }
+
+  const hasCulinarySignals = CULINARY_STRONG_SIGNAL_REGEX.test(allText);
+
+  // 3. Login wall & unavailable page detection
+  if (LOGIN_WALL_REGEX.test(allText) && !hasCulinarySignals) {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'login_wall',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('login_wall'),
+    };
+  }
+  if (UNAVAILABLE_PAGE_REGEX.test(allText) && !hasCulinarySignals) {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'empty_or_unavailable',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('empty_or_unavailable'),
+    };
+  }
+
+  // 4. Hard non-recipe topical gates (even if LLM tried to hallucinate culinary wording)
+  if (FITNESS_WORKOUT_REGEX.test(allText)) {
+    const fitnessHits = (allText.match(new RegExp(FITNESS_WORKOUT_REGEX.source, 'gi')) || []).length;
+    const nonFoodIngHits = ingredientNames.filter((n) => NON_FOOD_INGREDIENT_REGEX.test(n)).length;
+    // Reject if fitness dominates, or non-food ingredients appear, or no strong culinary recipe signals exist
+    if (nonFoodIngHits > 0 || !hasCulinarySignals || fitnessHits >= 2 || FITNESS_WORKOUT_REGEX.test(recipeTitle || rawTitleHint)) {
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'fitness_workout',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('fitness_workout'),
+      };
+    }
+  }
+
+  if (SKINCARE_COSMETICS_REGEX.test(allText)) {
+    // Skincare / hair care (e.g. avocado pit oil for hair, eye cream, serum) is NEVER an edible food recipe
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'skincare_cosmetics',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('skincare_cosmetics'),
+    };
+  }
+
+  if (GARDENING_PLANTS_REGEX.test(allText) && (!hasCulinarySignals || GARDENING_PLANTS_REGEX.test(recipeTitle || rawTitleHint))) {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'gardening_plants',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('gardening_plants'),
+    };
+  }
+
+  if (PRODUCT_URL_REGEX.test(sourceUrl) && !hasCulinarySignals) {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'product_page',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('product_page'),
+    };
+  }
+
+  if (PRODUCT_PROMO_REGEX.test(allText) && !hasCulinarySignals) {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'product_page',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('product_page'),
+    };
+  }
+
+  if (MOTIVATION_ARTICLE_REGEX.test(allText) && !hasCulinarySignals) {
+    return {
+      verdict: 'not_a_recipe',
+      reasonCode: 'non_culinary_content',
+      message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+      subMessage: mapNonRecipeReasonToHebrew('non_culinary_content'),
+    };
+  }
+
+  // 5. Plain shopping list without preparation steps (raw text check before LLM)
+  if (raw && !recipe && !hasInlineImage && !hasCarouselMedia) {
+    const hasCookingVerb = COOKING_ACTION_VERB_REGEX.test(rawCombined);
+    if (SHOPPING_LIST_HEADER_REGEX.test(rawCombined) && !hasCookingVerb) {
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'shopping_list_only',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('shopping_list_only'),
+      };
+    }
+    // Bullet/line-per-item shopping list with >= 3 short lines and ZERO cooking verbs
+    const lines = rawCaption.split('\n').map((l) => l.trim()).filter(Boolean);
+    const shortListLines = lines.filter((l) => l.length <= 28 && !/[.!?]$/.test(l));
+    if (lines.length >= 4 && shortListLines.length === lines.length && !hasCookingVerb && !/מתכון|הכנה|בתגובות|comments/i.test(rawCombined)) {
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'shopping_list_only',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('shopping_list_only'),
+      };
+    }
+  }
+
+  // 6. Structured recipe safety net checks
+  if (recipe) {
+    // Reject if non-food "ingredients" were hallucinated (e.g. exercise mat, sneakers, breathing, wrists)
+    if (ingredientNames.length > 0) {
+      const nonFoodHits = ingredientNames.filter((name) => NON_FOOD_INGREDIENT_REGEX.test(name));
+      if (nonFoodHits.length >= 2 || nonFoodHits.length / ingredientNames.length >= 0.25) {
+        const inferred = inferReasonCodeFromText(`${nonFoodHits.join(' ')} ${allText}`, sourceUrl);
+        return {
+          verdict: 'not_a_recipe',
+          reasonCode: inferred === 'non_culinary_content' ? 'missing_recipe_structure' : inferred,
+          message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+          subMessage: mapNonRecipeReasonToHebrew(inferred),
+        };
+      }
+    }
+
+    // Shopping list turned into recipe with no instructions
+    if (ingredientNames.length >= 2 && instructionTexts.length === 0) {
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'shopping_list_only',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('shopping_list_only'),
+      };
+    }
+
+    // Missing core recipe structure (< 2 ingredients or < 1 instruction)
+    if (ingredientNames.length === 0 || instructionTexts.length < 1) {
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'missing_recipe_structure',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('missing_recipe_structure'),
+      };
+    }
+
+    if (ingredientNames.length < 2) {
+      // Single-ingredient preparation with a culinary action is borderline ("unsure") rather than hard crash,
+      // unless it lacks culinary signals altogether
+      if (hasCulinarySignals && COOKING_ACTION_VERB_REGEX.test(instructionTexts.join(' '))) {
+        return {
+          verdict: 'unsure',
+          message: UNCERTAIN_RECIPE_PRIMARY_MESSAGE,
+          subMessage: llmReason || 'נמצא מצרך אחד בלבד — לא בטוח שזה מתכון מלא',
+        };
+      }
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: 'missing_recipe_structure',
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew('missing_recipe_structure'),
+      };
+    }
+  }
+
+  // 7. Uncertain / borderline verdict (LLM-flagged or ultra-minimal food snippet)
+  if (llmVerdict === 'unsure') {
+    return {
+      verdict: 'unsure',
+      message: UNCERTAIN_RECIPE_PRIMARY_MESSAGE,
+      subMessage: llmReason || 'התוכן חלקי או גבולי — לא בטוח שזה מתכון מלא',
+    };
+  }
+
+  if (recipe && ingredientNames.length <= 2 && instructionTexts.length === 1 && instructionTexts[0].length < 40 && !COOKING_ACTION_VERB_REGEX.test(instructionTexts[0])) {
+    return {
+      verdict: 'unsure',
+      message: UNCERTAIN_RECIPE_PRIMARY_MESSAGE,
+      subMessage: 'נמצאו מעט פרטים והוראות קצרות מאוד — לא בטוח שזה מתכון מלא',
+    };
+  }
+
+  return { verdict: 'recipe' };
+}
+
 export class LlmParserService {
   /**
    * Parses raw extracted social media text / transcript into canonical StructuredRecipe.
    * Outputs all content in clear Hebrew and strictly adheres to hallucination prevention rules (unknown amount/duration => null).
    */
-  public async parseToRecipe(raw: RawMediaContent): Promise<StructuredRecipe> {
-    const recipes = await this.parseToRecipes(raw);
+  public async parseToRecipe(raw: RawMediaContent, options?: ParseRecipeOptions): Promise<StructuredRecipe> {
+    const recipes = await this.parseToRecipes(raw, options);
     return recipes[0];
   }
 
@@ -47,8 +454,20 @@ export class LlmParserService {
    * Supports multi-recipe posts (e.g. carousels with multiple distinct recipes).
    * Outputs all content in clear Hebrew and strictly adheres to hallucination prevention rules.
    */
-  public async parseToRecipes(raw: RawMediaContent): Promise<StructuredRecipe[]> {
+  public async parseToRecipes(raw: RawMediaContent, options?: ParseRecipeOptions): Promise<StructuredRecipe[]> {
     console.log(`[LLM_PARSER] Initiating structured recipe parsing for platform: ${raw.platform} with Hebrew normalization`);
+
+    // Pre-LLM deterministic plausibility gate: reject obvious non-recipe inputs
+    // (empty pages, login walls, fitness/stretches, skincare/hair, gardening, product pages, plain shopping lists)
+    // before spending LLM tokens or charging quota.
+    const preCheck = classifyRecipePlausibility(raw);
+    if (preCheck.verdict === 'not_a_recipe') {
+      throw new NonRecipeContentError(
+        preCheck.reasonCode || 'non_culinary_content',
+        preCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+        preCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+      );
+    }
 
     const combinedText = `${raw.captionText} ${raw.audioTranscript || ''}`.trim();
     const geminiKey = process.env.GEMINI_API_KEY;
@@ -65,7 +484,23 @@ export class LlmParserService {
         console.error(`[LLM_PARSER] Test-mode schema validation failed:`, testValidation.error.format());
         throw new Error(`LLM output did not match canonical recipe schema: ${testValidation.error.message}`);
       }
-      return [this.postProcessRecipe(testValidation.data)];
+      const processed = this.postProcessRecipe(testValidation.data);
+      const postCheck = classifyRecipePlausibility({ recipe: processed, raw });
+      if (postCheck.verdict === 'not_a_recipe') {
+        throw new NonRecipeContentError(
+          postCheck.reasonCode || 'non_culinary_content',
+          postCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+          postCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+        );
+      }
+      if (postCheck.verdict === 'unsure' && !options?.confirmSaveAnyway) {
+        throw new UncertainRecipeError(
+          postCheck.subMessage || 'התוכן חלקי או גבולי — לא בטוח שזה מתכון מלא',
+          processed,
+          postCheck.message || UNCERTAIN_RECIPE_PRIMARY_MESSAGE
+        );
+      }
+      return [processed];
     }
 
     // 1. If post contains carousel slides from Instagram or social media:
@@ -75,9 +510,25 @@ export class LlmParserService {
         const carouselRecipes = await this.callGeminiVisionCarousel(geminiKey, raw);
         if (carouselRecipes && carouselRecipes.length > 0) {
           console.log(`[LLM_PARSER] Successfully extracted ${carouselRecipes.length} recipes from carousel images!`);
-          return carouselRecipes.map((r) => this.postProcessRecipe(r));
+          const processedCarousel = carouselRecipes.map((r) => this.postProcessRecipe(r));
+          const plausibleCarousel = processedCarousel.filter((r) => {
+            const check = classifyRecipePlausibility({ recipe: r, raw });
+            return check.verdict !== 'not_a_recipe';
+          });
+          if (plausibleCarousel.length === 0) {
+            const firstCheck = classifyRecipePlausibility({ recipe: processedCarousel[0], raw });
+            throw new NonRecipeContentError(
+              firstCheck.reasonCode || 'non_culinary_content',
+              firstCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+              firstCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+            );
+          }
+          return plausibleCarousel;
         }
       } catch (err: any) {
+        if (err instanceof NonRecipeContentError || err instanceof UncertainRecipeError) {
+          throw err;
+        }
         console.warn(`[LLM_PARSER] Carousel Vision extraction error: ${err.message}`);
         // If caption text is also empty/short or only mentions carousel slides, rethrow the error
         if (!combinedText || combinedText.length < 35 || combinedText.includes('מתכון מתמונות קרוסלה')) {
@@ -89,6 +540,8 @@ export class LlmParserService {
     // 2. Fallback / Standard single text (or uploaded screenshot) parsing
     // P3: Stage 2 runs with 1 automatic retry on transient timeout/abort/5xx errors before failing.
     let recipe!: StructuredRecipe;
+    let llmVerdict: boolean | 'unsure' | undefined;
+    let llmReason = '';
     if (geminiKey || openaiKey) {
       const stage2StartedAt = Date.now();
       const maxStage2Attempts = 2;
@@ -101,16 +554,22 @@ export class LlmParserService {
             `[LLM_PARSER] Stage 2 parse attempt ${attempt}/${maxStage2Attempts} | provider=${geminiKey ? 'gemini' : 'openai'} mode=${modeLabel} platform=${raw.platform}`
           );
           if (geminiKey) {
-            recipe = await this.callGeminiApi(geminiKey, raw, combinedText, undefined, {
+            const geminiOut = await this.callGeminiApi(geminiKey, raw, combinedText, undefined, {
               attempt,
               perModelTimeoutMs: 24000,
               attemptBudgetMs: 38000,
             });
+            recipe = geminiOut;
+            llmVerdict = (geminiOut as any).__llmVerdict;
+            llmReason = (geminiOut as any).__llmReason || '';
           } else {
             recipe = await this.callOpenAiApi(openaiKey!, raw, combinedText);
           }
           break;
         } catch (err: any) {
+          if (err instanceof NonRecipeContentError || err instanceof UncertainRecipeError) {
+            throw err;
+          }
           const elapsedMs = Date.now() - attemptStartedAt;
           const totalElapsedMs = Date.now() - stage2StartedAt;
           const timeoutCause = this.classifyLlmFailureCause(err);
@@ -127,7 +586,7 @@ export class LlmParserService {
 
       // P1 Validation Pass: check Hebrew word order, ingredient quantity completeness, difficulty/time sanity.
       // Only run optional polish retry if we still have comfortable serverless time budget (< 45s elapsed).
-      if (geminiKey) {
+      if (geminiKey && llmVerdict !== 'unsure') {
         const validationErrors = this.validateRecipeQuality(recipe, raw);
         const stage2ElapsedMs = Date.now() - stage2StartedAt;
         if (validationErrors.length > 0 && stage2ElapsedMs < 45000) {
@@ -144,8 +603,13 @@ export class LlmParserService {
             const retryErrors = this.validateRecipeQuality(retried, raw);
             if (retryErrors.length < validationErrors.length) {
               recipe = retried;
+              llmVerdict = (retried as any).__llmVerdict;
+              llmReason = (retried as any).__llmReason || '';
             }
           } catch (retryErr: any) {
+            if (retryErr instanceof NonRecipeContentError) {
+              throw retryErr;
+            }
             console.warn(`[LLM_PARSER] Validation retry skipped due to error: ${retryErr.message}`);
           }
         }
@@ -156,6 +620,10 @@ export class LlmParserService {
         'יש להגדיר את GEMINI_API_KEY במשתני הסביבה (Environment Variables) של הפרויקט ב-Vercel.'
       );
     }
+
+    // Strip internal verdict metadata before Zod schema validation
+    delete (recipe as any).__llmVerdict;
+    delete (recipe as any).__llmReason;
 
     // Normalize sourceUrl before canonical schema validation:
     // text/image extractions have no sourceUrl and must store empty string ''
@@ -172,8 +640,33 @@ export class LlmParserService {
       throw new Error(`LLM output did not match canonical recipe schema: ${validationResult.error.message}`);
     }
 
-    console.log(`[LLM_PARSER] Recipe successfully parsed in Hebrew: "${recipe.title}" with ${recipe.ingredients.length} ingredients.`);
-    return [this.postProcessRecipe(validationResult.data)];
+    const finalRecipe = this.postProcessRecipe(validationResult.data);
+
+    // Post-LLM hard safety net: even if the LLM hallucinated a recipe out of stretches/skincare/non-food,
+    // reject with HTTP 422 NOT_A_RECIPE or pause for user confirmation when verdict === 'unsure'.
+    const postCheck = classifyRecipePlausibility({
+      recipe: finalRecipe,
+      raw,
+      llmVerdict,
+      llmReason,
+    });
+    if (postCheck.verdict === 'not_a_recipe') {
+      throw new NonRecipeContentError(
+        postCheck.reasonCode || 'non_culinary_content',
+        postCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+        postCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+      );
+    }
+    if (postCheck.verdict === 'unsure' && !options?.confirmSaveAnyway) {
+      throw new UncertainRecipeError(
+        postCheck.subMessage || llmReason || 'התוכן חלקי או גבולי — לא בטוח שזה מתכון מלא',
+        finalRecipe,
+        postCheck.message || UNCERTAIN_RECIPE_PRIMARY_MESSAGE
+      );
+    }
+
+    console.log(`[LLM_PARSER] Recipe successfully parsed in Hebrew: "${finalRecipe.title}" with ${finalRecipe.ingredients.length} ingredients.`);
+    return [finalRecipe];
   }
 
   private async fetchImageAsInlinePart(url: string, timeoutMs = 7000): Promise<{ mimeType: string; data: string } | null> {
@@ -262,6 +755,16 @@ export class LlmParserService {
   public async discoverMultiDishes(raw: RawMediaContent): Promise<MultiDishDiscoveryResult> {
     const defaultGroupLabel = this.deriveCarouselGroupLabel(raw);
 
+    // Pre-LLM plausibility gate for carousel / multi-dish discovery
+    const preCheck = classifyRecipePlausibility(raw);
+    if (preCheck.verdict === 'not_a_recipe') {
+      throw new NonRecipeContentError(
+        preCheck.reasonCode || 'non_culinary_content',
+        preCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+        preCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+      );
+    }
+
     if (process.env.NODE_ENV === 'test') {
       if (raw.isCarousel || raw.isListPost) {
         const count = Math.max(2, Math.min(raw.listDishCountHint || raw.carouselSlides?.length || 2, 12));
@@ -335,9 +838,10 @@ TASK:
 Examine EACH attached slide image carefully and read ALL overlaid text (dish title, ingredients, quantities, instructions).
 Identify EVERY DISTINCT dish/recipe shown across these slides.
 RULES:
-1. If a slide is a pure cover/title/outro/CTA slide with NO specific dish recipe, skip it (do not create a dish for a generic cover).
-2. If all slides together show only ONE single recipe (e.g., slide 1 = dish photo, slide 2 = ingredients, slide 3 = steps), return {"singleRecipe": true, "groupLabel": "...", "dishes": []}.
-3. If each slide (or multiple slides) presents DIFFERENT dishes (e.g., "12 ways to make asado"), return an entry for EACH distinct dish with:
+1. FIRST check whether these slides actually show edible food/drink recipes. If the slides are NOT food recipes (e.g. fitness/stretches/workout, skincare/cosmetics/hair care, gardening/plants, product promo, motivational quotes), return {"isRecipe": false, "nonRecipeReason": "short Hebrew explanation", "singleRecipe": false, "groupLabel": "", "dishes": []}.
+2. If a slide is a pure cover/title/outro/CTA slide with NO specific dish recipe, skip it (do not create a dish for a generic cover).
+3. If all slides together show only ONE single recipe (e.g., slide 1 = dish photo, slide 2 = ingredients, slide 3 = steps), return {"singleRecipe": true, "groupLabel": "...", "dishes": []}.
+4. If each slide (or multiple slides) presents DIFFERENT dishes (e.g., "12 ways to make asado"), return an entry for EACH distinct dish with:
    - "slideIndex": exact slide number where this dish appears
    - "title": exact dish name in fluent Hebrew (from the slide's overlaid title)
    - "summary": concise 1-line Hebrew summary (max 12 words)
@@ -377,8 +881,19 @@ Return strict JSON:
         );
 
         const seenTitles = new Set<string>();
+        let nonRecipeBatchCount = 0;
+        let validBatchCount = 0;
+        let lastNonRecipeReason = '';
         for (const res of batchResults) {
           if (!res || !res.parsed) continue;
+          validBatchCount++;
+          if (res.parsed.isRecipe === false) {
+            nonRecipeBatchCount++;
+            if (typeof res.parsed.nonRecipeReason === 'string' && res.parsed.nonRecipeReason.trim()) {
+              lastNonRecipeReason = res.parsed.nonRecipeReason.trim();
+            }
+            continue;
+          }
           if (typeof res.parsed.groupLabel === 'string' && res.parsed.groupLabel.trim().length > 2) {
             groupLabel = res.parsed.groupLabel.trim();
           }
@@ -404,6 +919,14 @@ Return strict JSON:
               cropBox: validBox,
             });
           }
+        }
+        if (validBatchCount > 0 && nonRecipeBatchCount === validBatchCount && discovered.length === 0) {
+          const reasonCode = inferReasonCodeFromText(`${lastNonRecipeReason}\n${raw.captionText || ''}`, raw.sourceUrl || '');
+          throw new NonRecipeContentError(
+            reasonCode,
+            lastNonRecipeReason || mapNonRecipeReasonToHebrew(reasonCode),
+            NOT_A_RECIPE_PRIMARY_MESSAGE
+          );
         }
       }
     }
@@ -486,21 +1009,22 @@ Return strict JSON in fluent Hebrew:
   }
 
   /**
-   * Resolves the proper image URL for a carousel dish (FIX 2):
-   * - Single dish on a slide: preserves the slide's imageUrl as-is.
+   * Resolves the proper image URL for a carousel dish:
+   * - Single dish on a slide: preserves the slide's real imageUrl (never stock/Unsplash).
    * - Multiple dishes on the same slide: uses a validated crop proxy URL if a valid cropBox exists;
-   *   otherwise falls back to a safe thematic food placeholder — NEVER reusing the full multi-dish slide.
+   *   otherwise returns '' so the client renders the consistent neutral placeholder SVG.
    */
   public resolveCarouselDishImageUrl(
     dish: Pick<DiscoveredDish, 'title' | 'summary' | 'imageUrl' | 'cropBox' | 'sharedSlideCount'>,
     tags?: string[]
   ): string {
-    const defaultNeutralFoodImg = 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=800&auto=format&fit=crop';
     const isSharedSlide = (dish.sharedSlideCount || 1) > 1;
-    const rawImage = typeof dish.imageUrl === 'string' && dish.imageUrl.startsWith('http') ? dish.imageUrl : '';
+    const rawImage = typeof dish.imageUrl === 'string' && dish.imageUrl.startsWith('http') && !isStockPhotoUrl(dish.imageUrl)
+      ? dish.imageUrl
+      : '';
 
     if (!isSharedSlide) {
-      return rawImage || this.resolveThematicFoodImage(dish.title, tags, dish.summary) || defaultNeutralFoodImg;
+      return rawImage;
     }
 
     const validBox = validateNormalizedCropBox(dish.cropBox);
@@ -508,8 +1032,8 @@ Return strict JSON in fluent Hebrew:
       return buildCroppedProxyUrl(rawImage, validBox, dish.title, tags?.[0]);
     }
 
-    // Safe fallback: never reuse a full multi-dish slide containing another dish's title
-    return this.resolveThematicFoodImage(dish.title, tags, dish.summary) || defaultNeutralFoodImg;
+    // Never reuse a full multi-dish slide containing another dish's title and never assign stock photos
+    return '';
   }
 
   /**
@@ -523,8 +1047,9 @@ Return strict JSON in fluent Hebrew:
     captionText?: string;
     dish: DiscoveredDish;
     totalDishes: number;
+    confirmSaveAnyway?: boolean;
   }): Promise<StructuredRecipe> {
-    const { sourceUrl, platform, groupLabel, captionText, dish, totalDishes } = params;
+    const { sourceUrl, platform, groupLabel, captionText, dish, totalDishes, confirmSaveAnyway } = params;
     const rawStub: RawMediaContent = {
       sourceUrl,
       platform,
@@ -533,6 +1058,15 @@ Return strict JSON in fluent Hebrew:
       hasDirectCaption: Boolean(dish.slideText),
       thumbnailUrl: dish.imageUrl,
     };
+
+    const preCheck = classifyRecipePlausibility(rawStub);
+    if (preCheck.verdict === 'not_a_recipe') {
+      throw new NonRecipeContentError(
+        preCheck.reasonCode || 'non_culinary_content',
+        preCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+        preCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+      );
+    }
 
     if (process.env.NODE_ENV === 'test') {
       const base = this.deterministicHebrewParse(rawStub, `${dish.title}\n${dish.slideText || ''}`);
@@ -621,7 +1155,23 @@ Return strict JSON:
     if (!validation.success) {
       throw new Error(`LLM output did not match canonical recipe schema: ${validation.error.message}`);
     }
-    return this.postProcessRecipe(validation.data);
+    const processed = this.postProcessRecipe(validation.data);
+    const postCheck = classifyRecipePlausibility({ recipe: processed, raw: rawStub });
+    if (postCheck.verdict === 'not_a_recipe') {
+      throw new NonRecipeContentError(
+        postCheck.reasonCode || 'non_culinary_content',
+        postCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
+        postCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+      );
+    }
+    if (postCheck.verdict === 'unsure' && !confirmSaveAnyway) {
+      throw new UncertainRecipeError(
+        postCheck.subMessage || 'התוכן חלקי או גבולי — לא בטוח שזה מתכון מלא',
+        processed,
+        postCheck.message || UNCERTAIN_RECIPE_PRIMARY_MESSAGE
+      );
+    }
+    return processed;
   }
 
   private deriveCarouselGroupLabel(raw: RawMediaContent): string {
@@ -675,7 +1225,7 @@ CRITICAL RULES:
 2. If an ingredient quantity or unit is not specified, set amount: null and unit: null. DO NOT invent or hallucinate measurements.
 3. If cooking or prep duration is not specified, set to null/undefined.
 4. Group ingredients under sub-headers ("group"): If the recipe divides ingredients into sections/parts (e.g. "לרוטב", "לקרסט", "לבצק", "למילוי", "לציפוי", "להגשה"), set the "group" field on each ingredient to that Hebrew section title (without trailing colon). If there are no sub-sections, set "group": null.
-5. If NO recipes are found at all in the images, return a JSON object: {"error": "לא נמצאו מצרכים או הוראות הכנה בתמונות הקרוסלה"}
+5. If the images are NOT edible food/drink recipes (e.g. fitness/stretches/workout, skincare/cosmetics/hair care, gardening, product promo, motivational quotes, or no ingredients/steps at all), return a JSON object: {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית"}
 
 Return a JSON array of recipes in the following format:
 [
@@ -740,8 +1290,18 @@ Return a JSON array of recipes in the following format:
         const cleanedJson = rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
         const parsed = this.safeJsonParse(cleanedJson);
 
+        if (parsed && parsed.isRecipe === false) {
+          const reasonText = typeof parsed.nonRecipeReason === 'string' ? parsed.nonRecipeReason.trim() : '';
+          const reasonCode = inferReasonCodeFromText(`${reasonText}\n${raw.captionText || ''}`, raw.sourceUrl || '');
+          throw new NonRecipeContentError(
+            reasonCode,
+            reasonText || mapNonRecipeReasonToHebrew(reasonCode),
+            NOT_A_RECIPE_PRIMARY_MESSAGE
+          );
+        }
+
         if (parsed && parsed.error && (!Array.isArray(parsed) || parsed.length === 0)) {
-          throw new Error(parsed.error);
+          throw new NonRecipeContentError('missing_recipe_structure', String(parsed.error), NOT_A_RECIPE_PRIMARY_MESSAGE);
         }
 
         const recipeArray = Array.isArray(parsed) ? parsed : (parsed.recipes && Array.isArray(parsed.recipes) ? parsed.recipes : [parsed]);
@@ -752,10 +1312,10 @@ Return a JSON array of recipes in the following format:
           if (!item || !item.title) continue;
           const canonical = this.buildCanonicalRecipe(item, raw);
           canonical.id = `rec_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
-          if (downloaded[idx]?.url) {
+          if (downloaded[idx]?.url && !isStockPhotoUrl(downloaded[idx].url)) {
             canonical.imageUrl = downloaded[idx].url;
           } else {
-            canonical.imageUrl = this.resolveThematicFoodImage(canonical.title, canonical.tags, canonical.description);
+            canonical.imageUrl = '';
           }
           const validation = StructuredRecipeSchema.safeParse(canonical);
           if (validation.success) {
@@ -764,7 +1324,7 @@ Return a JSON array of recipes in the following format:
         }
 
         if (validRecipes.length === 0) {
-          throw new Error('לא נמצאו מצרכים או הוראות הכנה בתמונות הפוסט');
+          throw new NonRecipeContentError('missing_recipe_structure', 'לא נמצאו מצרכים או הוראות הכנה בתמונות הפוסט', NOT_A_RECIPE_PRIMARY_MESSAGE);
         }
 
         return validRecipes;
@@ -840,6 +1400,7 @@ Return a JSON array of recipes in the following format:
 
   private isTransientLlmError(err: any): boolean {
     if (!err) return false;
+    if (err instanceof NonRecipeContentError || err instanceof UncertainRecipeError) return false;
     const name = String(err.name || '');
     const code = String(err.code || '');
     const msg = String(err.message || '');
@@ -900,10 +1461,16 @@ CRITICAL RULES:
 6. Handling "Recipe in Comments" ("מתכון בתגובות" / "המתכון בתגובות") or Dish Summary Captions:
    - On Instagram/TikTok, creators often write a description of the dish and its components in the caption while Instagram blocks anonymous access to the comments.
    - If the text clearly identifies a specific food dish and its key components/flavors (or mentions "מתכון בתגובות" / "המתכון בתגובות" / "recipe in comments"), DO NOT return an error! Instead, use all ingredients/components mentioned in the post + the dish image (if attached) + your culinary expertise to build a complete, accurate, practical recipe for that exact dish (divided into logical "group" sub-headers when the dish has multiple parts like main + sauce), and mention in "description" that the full recipe was completed by SousChef AI based on the dish description.
-7. ONLY if the text (and any attached image) does NOT identify any food dish, recipe, or culinary subject at all, respond with: {"error": "לא נמצאו מצרכים או הוראות הכנה בטקסט הסרטון או הפוסט"}${feedbackSection}
+7. NON-RECIPE CLASSIFICATION GATE (STRICT — NEVER HALLUCINATE RECIPES FROM NON-FOOD CONTENT):
+   - First determine whether the input is an edible food/drink recipe.
+   - If the input is NOT a food/drink recipe — including fitness/stretches/mobility/qi-gong/workouts (e.g. neck rolls, hip circles, knee lifts, breathing, exercise mat, sneakers), skincare/cosmetics/hair care (eye cream, serum, wrinkles, scalp, hair mask/oil including DIY avocado pit for hair), gardening/plants, e-commerce product pages, plain shopping lists without preparation steps, motivation/mindset/general articles, or empty/login-walled pages — return ONLY:
+     {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית למה זה לא מתכון"}
+   - If the input is borderline or minimal food/drink text where you are unsure whether it is a real recipe (e.g. a very brief infusion or vague food note), set "isRecipe": "unsure" and "uncertainReason": "הסבר קצר בעברית", and still include your best structured recipe fields.
+   - If the input IS a genuine food/drink recipe (including real dish videos or "מתכון בתגובות" food posts), set "isRecipe": true.${feedbackSection}
 
 JSON format to return:
 {
+  "isRecipe": true,
   "title": "שם המתכון בעברית",
   "description": "תיאור קצר בעברית",
   "difficulty": "קל",
@@ -1020,11 +1587,31 @@ ${text}`;
         const cleanedJson = rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
         const parsed = this.safeJsonParse(cleanedJson);
 
-        if (parsed.error) {
-          throw new Error(parsed.error);
+        if (parsed?.isRecipe === false) {
+          const reasonText = typeof parsed.nonRecipeReason === 'string' ? parsed.nonRecipeReason.trim() : '';
+          const reasonCode = inferReasonCodeFromText(`${reasonText}\n${text}`, raw.sourceUrl || '');
+          throw new NonRecipeContentError(
+            reasonCode,
+            reasonText || mapNonRecipeReasonToHebrew(reasonCode),
+            NOT_A_RECIPE_PRIMARY_MESSAGE
+          );
         }
 
-        return this.buildCanonicalRecipe(parsed, raw);
+        if (parsed?.error) {
+          const errStr = String(parsed.error);
+          if (/לא נמצאו מצרכים|לא נמצא מתכון|not a recipe/i.test(errStr)) {
+            const reasonCode = inferReasonCodeFromText(`${errStr}\n${text}`, raw.sourceUrl || '');
+            throw new NonRecipeContentError(reasonCode, errStr, NOT_A_RECIPE_PRIMARY_MESSAGE);
+          }
+          throw new Error(errStr);
+        }
+
+        const canonical = this.buildCanonicalRecipe(parsed, raw);
+        if (parsed?.isRecipe === 'unsure') {
+          (canonical as any).__llmVerdict = 'unsure';
+          (canonical as any).__llmReason = typeof parsed.uncertainReason === 'string' ? parsed.uncertainReason.trim() : '';
+        }
+        return canonical;
       } catch (err: any) {
         const modelElapsedMs = Date.now() - modelStartedAt;
         const cause = this.classifyLlmFailureCause(err);
@@ -1354,7 +1941,7 @@ ${text}`;
       ([category, items]) => ({ category, items })
     );
 
-    let sanitizedImageUrl = recipe.imageUrl;
+    let sanitizedImageUrl = isStockPhotoUrl(recipe.imageUrl) ? '' : recipe.imageUrl;
     if (ExtractorService.isYouTubeAutoFrameUrl(sanitizedImageUrl)) {
       const vid = ExtractorService.extractYouTubeVideoId(sanitizedImageUrl) || ExtractorService.extractYouTubeVideoId(recipe.sourceUrl);
       if (vid) {
@@ -1556,9 +2143,9 @@ ${text}`;
     const difficulty = this.calibrateDifficulty(instructions, total, parsed.difficulty);
 
     // 1. Priority 1: Real cover image extracted from link/video or uploaded screenshot.
-    // P4: Never assign stock Unsplash food photos for text-extracted or no-image recipes.
+    // Never assign stock Unsplash/Pexels/Pixabay food photos for extracted recipes.
     let imageUrl = '';
-    if (raw.thumbnailUrl && raw.thumbnailUrl.startsWith('http')) {
+    if (raw.thumbnailUrl && raw.thumbnailUrl.startsWith('http') && !isStockPhotoUrl(raw.thumbnailUrl)) {
       imageUrl = raw.thumbnailUrl;
     } else if (raw.inlineImageBase64 && raw.inlineImageBase64.length <= 2 * 1024 * 1024) {
       imageUrl = `data:${raw.inlineImageMimeType || 'image/jpeg'};base64,${raw.inlineImageBase64}`;
@@ -1706,9 +2293,9 @@ ${text}`;
       ([category, items]) => ({ category, items })
     );
 
-    // P4: Keep real link thumbnails and uploaded screenshots; never assign stock food photos for text/no-image extractions.
+    // Never assign stock food photos for text/no-image/deterministic extractions.
     let imageUrl = '';
-    if (raw.thumbnailUrl && raw.thumbnailUrl.startsWith('http')) {
+    if (raw.thumbnailUrl && raw.thumbnailUrl.startsWith('http') && !isStockPhotoUrl(raw.thumbnailUrl)) {
       imageUrl = raw.thumbnailUrl;
     } else if (raw.inlineImageBase64) {
       imageUrl = `data:${raw.inlineImageMimeType || 'image/jpeg'};base64,${raw.inlineImageBase64}`;

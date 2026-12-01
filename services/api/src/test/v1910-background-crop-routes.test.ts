@@ -163,7 +163,7 @@ describe('v1.9.10 (Build 39) Background Extraction, Per-Dish Cropping & Legacy R
     assert.ok(dishB.startsWith('/api/v1/recipes/image-proxy?') && dishB.includes('crop=0.52%2C0.05%2C0.46%2C0.45'), 'Dish B must receive its own distinct crop URL');
     assert.notEqual(dishA, dishB);
     assert.notEqual(dishBadBox, sharedSlideUrl, 'Missing/invalid crop on multi-dish slide must NEVER reuse full shared slide');
-    assert.ok(dishBadBox.startsWith('https://images.unsplash.com/'), 'Fallback must be a safe neutral/thematic food image');
+    assert.equal(dishBadBox, '', 'Missing/invalid crop on multi-dish slide must return empty string so client renders neutral placeholder (never stock photo)');
     assert.equal(singleSlideDish, sharedSlideUrl, 'Single-dish slide must preserve full slide image unchanged');
 
     // Verify client resolveSafeRecipeImage preserves /api/v1/recipes/image-proxy?...&crop=...

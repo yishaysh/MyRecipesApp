@@ -524,7 +524,7 @@ describe('v2.3.6 (Build 55) "What can I cook?" Pantry Search Engine, Persistence
     const appHtml = fs.readFileSync(APP_HTML_PATH, 'utf8');
     const swJs = fs.readFileSync(SW_JS_PATH, 'utf8');
 
-    for (const token of ['open-pantry-search-btn', 'panel-pantry-search', 'goBackFromRecipe', 'v2.4.2 (Build 63)']) {
+    for (const token of ['open-pantry-search-btn', 'panel-pantry-search', 'goBackFromRecipe', 'v2.5.0 (Build 64)']) {
       assert.ok(appHtml.includes(token), `public/app.html must include "${token}"`);
     }
     for (const swToken of ['/pantry-search-engine.js', '/pantry-search-ui.js']) {

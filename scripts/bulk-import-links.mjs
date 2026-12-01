@@ -750,8 +750,44 @@ async function processLinkExtraction({ apiBase, token, item, baselineRecipeIdSet
       };
     }
 
+    // Immediate skip on NOT_A_RECIPE (do NOT waste 3 retries on non-recipe content)
+    const isNotARecipe =
+      res.json?.code === 'NOT_A_RECIPE' ||
+      res.json?.error === 'NOT_A_RECIPE' ||
+      /לא נמצא מתכון/.test(String(res.json?.message || ''));
+    if (isNotARecipe) {
+      const primaryMsg = String(res.json?.message || 'לא נמצא מתכון בתוכן הזה').trim();
+      const subMsg = String(res.json?.subMessage || '').trim();
+      const reasonCode = String(res.json?.reasonCode || '').trim();
+      const reason = [primaryMsg, subMsg, reasonCode ? `[${reasonCode}]` : ''].filter(Boolean).join(' — ');
+      return {
+        ok: false,
+        notARecipe: true,
+        attempts: attemptsUsed,
+        recipes: [],
+        multiDish: false,
+        extraNotes: [sanitizeText(reason, secretToken)],
+        error: null,
+      };
+    }
+
     // Success path
     if (res.ok && res.json) {
+      if (res.json.needsConfirmation === true && res.json.uncertainRecipe === true) {
+        const reason = sanitizeText(
+          [res.json.message || 'לא בטוח שזה מתכון', res.json.reason || ''].filter(Boolean).join(' — '),
+          secretToken
+        );
+        return {
+          ok: true,
+          attempts: attemptsUsed,
+          recipes: res.json.candidateRecipe ? [res.json.candidateRecipe] : [],
+          multiDish: false,
+          uncertainRecipe: true,
+          extraNotes: [reason],
+          error: null,
+        };
+      }
       if (res.json.multiDish === true && Array.isArray(res.json.dishes) && res.json.dishes.length > 0) {
         const multiResult = await handleMultiDishExtraction({
           apiBase,
@@ -916,6 +952,7 @@ function writeReports({ outDir, state, dryRun }) {
 
   const counts = {
     imported: 0,
+    'not a recipe': 0,
     failed: 0,
     'needs review': 0,
     skipped: 0,
@@ -1017,6 +1054,7 @@ function writeReports({ outDir, state, dryRun }) {
   md.push('| --- | ---: |');
   md.push(`| Total links in batch | ${state.items.length} |`);
   md.push(`| Imported | ${counts.imported} |`);
+  md.push(`| Not a recipe | ${counts['not a recipe']} |`);
   md.push(`| Needs review | ${counts['needs review']} |`);
   md.push(`| Skipped (duplicates) | ${counts.skipped} |`);
   md.push(`| Failed | ${counts.failed} |`);
@@ -1221,7 +1259,12 @@ async function main() {
   const targetItems = state.items.filter((item) => {
     if (args.only && !args.only.has(item.index)) return false;
     // Preserve already-finalized non-failed items across resumes
-    if (item.result === 'imported' || item.result === 'needs review' || item.result === 'skipped') {
+    if (
+      item.result === 'imported' ||
+      item.result === 'needs review' ||
+      item.result === 'skipped' ||
+      item.result === 'not a recipe'
+    ) {
       return false;
     }
     return true;
@@ -1385,6 +1428,34 @@ async function main() {
     item.attempts = outcome.attempts;
     item.multiDish = Boolean(outcome.multiDish);
 
+    if (outcome.notARecipe) {
+      item.status = 'done';
+      item.result = 'not a recipe';
+      item.recipes = [];
+      item.persistedCount = 0;
+      item.notes = [...(outcome.extraNotes || ['not a recipe'])];
+      item.qualityFlags = ['not_a_recipe'];
+      item.error = null;
+      item.updatedAt = new Date().toISOString();
+      console.log(`#${item.index} -> not a recipe (${item.notes.join(' ; ')})`);
+      saveState(statePath, state);
+      continue;
+    }
+
+    if (outcome.uncertainRecipe) {
+      item.status = 'done';
+      item.result = 'needs review';
+      item.recipes = summarizeRecipes(outcome.recipes, args.apiBase);
+      item.persistedCount = 0;
+      item.notes = [...(outcome.extraNotes || ['uncertain recipe — not persisted automatically'])];
+      item.qualityFlags = ['uncertain_recipe'];
+      item.error = null;
+      item.updatedAt = new Date().toISOString();
+      console.log(`#${item.index} -> needs review (uncertain recipe: ${item.notes.join(' ; ')})`);
+      saveState(statePath, state);
+      continue;
+    }
+
     if (outcome.ok) {
       const classification = classifyExtractedRecipes(outcome.recipes);
       item.status = 'done';
@@ -1454,7 +1525,7 @@ async function main() {
 
   console.log('\n=== Bulk Import Complete ===');
   console.log(
-    `Totals: imported=${report.counts.imported}, needs_review=${report.counts['needs review']}, skipped=${report.counts.skipped}, failed=${report.counts.failed}, pending=${report.counts.pending}`
+    `Totals: imported=${report.counts.imported}, not_a_recipe=${report.counts['not a recipe']}, needs_review=${report.counts['needs review']}, skipped=${report.counts.skipped}, failed=${report.counts.failed}, pending=${report.counts.pending}`
   );
   console.log(
     `Book count: before=${state.recipeCountBefore}, after=${state.recipeCountAfter}, delta=${report.actualDelta}, trackedNew=${report.totalNewRecipesPersisted}`

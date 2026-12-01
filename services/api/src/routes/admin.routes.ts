@@ -12,9 +12,34 @@ import { ChainCatalogService, SUPPORTED_CHAINS } from '../services/catalog/chain
 import { AutoMapperService } from '../services/catalog/auto-mapper.service.js';
 import { CuratedCollectionsService } from '../services/curated-collections.service.js';
 import { getDb } from '../db/index.js';
-import { ingredientMappingSuggestions } from '../db/schema.js';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { ingredientMappingSuggestions, users as usersTable } from '../db/schema.js';
+import { and, desc, eq, ilike, inArray, not, or, SQL, sql } from 'drizzle-orm';
 import { Readable } from 'node:stream';
+import { isGuestUser } from '../services/auth.service.js';
+import { SyncService } from '../services/sync.service.js';
+
+type AdminUserFilter = 'all' | 'registered' | 'guests' | 'vip';
+
+function getGuestUserSqlCondition(): SQL {
+  return sql`(
+    LOWER(${usersTable.id}) LIKE 'usr!_guest!_%' ESCAPE '!'
+    OR LOWER(${usersTable.id}) LIKE 'anon!_%' ESCAPE '!'
+    OR LOWER(${usersTable.email}) LIKE '%@guest.myrecipes.app'
+    OR LOWER(${usersTable.email}) LIKE '%@guest.myrecipes.local'
+  )`;
+}
+
+function escapeSqlLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+function parseAdminUserFilter(raw: unknown): AdminUserFilter {
+  const val = String(raw || 'all').trim().toLowerCase();
+  if (val === 'registered' || val === 'guests' || val === 'vip') {
+    return val;
+  }
+  return 'all';
+}
 
 function getAdminJwtSecret(): string {
   return process.env.JWT_SECRET || 'my-recipes-admin-secret-2026';
@@ -55,11 +80,85 @@ export async function adminRoutes(fastify: FastifyInstance) {
     return { success: true, token };
   });
 
-  // 2. System Overview Stats
+  // 2. System Overview Stats (separate registered vs guest counts + VIP/Pro subset without double counting)
   fastify.get('/stats', async (request: FastifyRequest, reply: FastifyReply) => {
     if (!verifyAdminAuth(request, reply)) return;
-    const stats = await AdminService.getSystemStats();
-    return stats;
+    const baseStats = await AdminService.getSystemStats();
+    const db = getDb();
+
+    if (db) {
+      try {
+        const guestCond = getGuestUserSqlCondition();
+        const [breakdown] = await db
+          .select({
+            totalUsers: sql<number>`COUNT(*)::int`,
+            registeredUsers: sql<number>`COUNT(*) FILTER (WHERE NOT (${guestCond}))::int`,
+            guestUsers: sql<number>`COUNT(*) FILTER (WHERE ${guestCond})::int`,
+            proUsers: sql<number>`COUNT(*) FILTER (WHERE ${usersTable.isPro} = true)::int`,
+            registeredProUsers: sql<number>`COUNT(*) FILTER (WHERE ${usersTable.isPro} = true AND NOT (${guestCond}))::int`,
+            guestProUsers: sql<number>`COUNT(*) FILTER (WHERE ${usersTable.isPro} = true AND (${guestCond}))::int`,
+          })
+          .from(usersTable);
+
+        const registeredUsers = Number(breakdown?.registeredUsers || 0);
+        const guestUsers = Number(breakdown?.guestUsers || 0);
+        const totalUsers = registeredUsers + guestUsers;
+        const proUsers = Number(breakdown?.proUsers || 0);
+
+        return {
+          ...baseStats,
+          registeredUsers,
+          guestUsers,
+          totalUsers,
+          usersCount: totalUsers,
+          proUsers,
+          vipProUsers: proUsers,
+          proUsersCount: proUsers,
+          registeredProUsers: Number(breakdown?.registeredProUsers || 0),
+          guestProUsers: Number(breakdown?.guestProUsers || 0),
+        };
+      } catch (err) {
+        console.error('[AdminRoutes] Failed to compute separated user stats:', err);
+      }
+    }
+
+    // In-memory fallback (used in offline tests when DB is not configured)
+    const memUsers = SyncService.getInMemoryUsers();
+    let registeredUsers = 0;
+    let guestUsers = 0;
+    let proUsers = 0;
+    let registeredProUsers = 0;
+    let guestProUsers = 0;
+    for (const u of memUsers) {
+      const guest = isGuestUser(u);
+      if (guest) {
+        guestUsers++;
+        if (u.isPro) {
+          proUsers++;
+          guestProUsers++;
+        }
+      } else {
+        registeredUsers++;
+        if (u.isPro) {
+          proUsers++;
+          registeredProUsers++;
+        }
+      }
+    }
+    const totalUsers = registeredUsers + guestUsers;
+
+    return {
+      ...baseStats,
+      registeredUsers,
+      guestUsers,
+      totalUsers,
+      usersCount: totalUsers,
+      proUsers,
+      vipProUsers: proUsers,
+      proUsersCount: proUsers,
+      registeredProUsers,
+      guestProUsers,
+    };
   });
 
   // 3. Promo Codes
@@ -124,11 +223,155 @@ export async function adminRoutes(fastify: FastifyInstance) {
     return result;
   });
 
-  // 5. Users Management
+  // 5. Users Management (server-side paging, search & filter; read-only listing, no delete/purge)
   fastify.get('/users', async (request: FastifyRequest, reply: FastifyReply) => {
     if (!verifyAdminAuth(request, reply)) return;
-    const users = await AdminService.listUsers();
-    return { users };
+
+    const query = (request.query || {}) as {
+      page?: string;
+      pageSize?: string;
+      search?: string;
+      filter?: string;
+    };
+
+    const parsedPage = Number.parseInt(String(query.page ?? '1'), 10);
+    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+    const parsedPageSize = Number.parseInt(String(query.pageSize ?? '50'), 10);
+    const pageSize = Number.isFinite(parsedPageSize)
+      ? Math.min(100, Math.max(1, parsedPageSize))
+      : 50;
+
+    const search = typeof query.search === 'string' ? query.search.trim() : '';
+    const filter = parseAdminUserFilter(query.filter);
+
+    const db = getDb();
+    if (db) {
+      try {
+        const guestCond = getGuestUserSqlCondition();
+        const [countsRow] = await db
+          .select({
+            all: sql<number>`COUNT(*)::int`,
+            registered: sql<number>`COUNT(*) FILTER (WHERE NOT (${guestCond}))::int`,
+            guests: sql<number>`COUNT(*) FILTER (WHERE ${guestCond})::int`,
+            vip: sql<number>`COUNT(*) FILTER (WHERE ${usersTable.isPro} = true)::int`,
+          })
+          .from(usersTable);
+
+        const whereConditions: SQL[] = [];
+        if (filter === 'registered') {
+          whereConditions.push(not(guestCond));
+        } else if (filter === 'guests') {
+          whereConditions.push(guestCond);
+        } else if (filter === 'vip') {
+          whereConditions.push(eq(usersTable.isPro, true));
+        }
+
+        if (search) {
+          const pattern = `%${escapeSqlLikePattern(search)}%`;
+          const searchCond = or(
+            ilike(usersTable.name, pattern),
+            ilike(usersTable.email, pattern),
+            ilike(usersTable.id, pattern),
+          );
+          if (searchCond) {
+            whereConditions.push(searchCond);
+          }
+        }
+
+        const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+        const [filteredCountRow] = await db
+          .select({ total: sql<number>`COUNT(*)::int` })
+          .from(usersTable)
+          .where(whereClause);
+
+        const total = Number(filteredCountRow?.total || 0);
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        const offset = (page - 1) * pageSize;
+
+        const rows = await db
+          .select()
+          .from(usersTable)
+          .where(whereClause)
+          .orderBy(desc(usersTable.createdAt), desc(usersTable.id))
+          .limit(pageSize)
+          .offset(offset);
+
+        return {
+          users: rows.map((row) => ({
+            ...row,
+            isGuest: isGuestUser(row),
+          })),
+          total,
+          page,
+          pageSize,
+          totalPages,
+          counts: {
+            all: Number(countsRow?.all || 0),
+            registered: Number(countsRow?.registered || 0),
+            guests: Number(countsRow?.guests || 0),
+            vip: Number(countsRow?.vip || 0),
+          },
+        };
+      } catch (err) {
+        console.error('[AdminRoutes] Failed paginated users query:', err);
+        return {
+          users: [],
+          total: 0,
+          page,
+          pageSize,
+          totalPages: 1,
+          counts: { all: 0, registered: 0, guests: 0, vip: 0 },
+        };
+      }
+    }
+
+    // In-memory fallback (for offline tests when DB is not configured)
+    const allMemUsers = SyncService.getInMemoryUsers()
+      .slice()
+      .sort((a, b) => {
+        const diff = b.createdAt.getTime() - a.createdAt.getTime();
+        return diff !== 0 ? diff : b.id.localeCompare(a.id);
+      });
+
+    const counts = {
+      all: allMemUsers.length,
+      registered: allMemUsers.filter((u) => !isGuestUser(u)).length,
+      guests: allMemUsers.filter((u) => isGuestUser(u)).length,
+      vip: allMemUsers.filter((u) => u.isPro).length,
+    };
+
+    const searchLower = search.toLowerCase();
+    const filtered = allMemUsers.filter((u) => {
+      if (filter === 'registered' && isGuestUser(u)) return false;
+      if (filter === 'guests' && !isGuestUser(u)) return false;
+      if (filter === 'vip' && !u.isPro) return false;
+      if (searchLower) {
+        const nameMatch = String(u.name || '').toLowerCase().includes(searchLower);
+        const emailMatch = String(u.email || '').toLowerCase().includes(searchLower);
+        const idMatch = String(u.id || '').toLowerCase().includes(searchLower);
+        if (!nameMatch && !emailMatch && !idMatch) return false;
+      }
+      return true;
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const start = (page - 1) * pageSize;
+    const paged = filtered.slice(start, start + pageSize);
+
+    return {
+      users: paged.map((u) => ({
+        ...u,
+        isGuest: isGuestUser(u),
+      })),
+      total,
+      page,
+      pageSize,
+      totalPages,
+      counts,
+    };
   });
 
   fastify.post('/users/:userId/pro', async (request: FastifyRequest, reply: FastifyReply) => {

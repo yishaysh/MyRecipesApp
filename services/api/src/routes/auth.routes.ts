@@ -1,14 +1,40 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
-import { AuthService } from '../services/auth.service.js';
+import { AuthService, deriveDeterministicGuestId } from '../services/auth.service.js';
 import { SyncService } from '../services/sync.service.js';
 import { EntitlementService, isEntitlementProActive } from '../services/entitlement.service.js';
 import { buildGuestSetCookieHeader, extractVerifiedGuestIdFromRequest } from '../services/guest-cookie.util.js';
+
+function extractClientGuestKey(request: { body?: unknown; headers: Record<string, string | string[] | undefined> }): string | undefined {
+  const body = (request.body && typeof request.body === 'object' ? request.body : {}) as {
+    clientGuestKey?: unknown;
+    deviceId?: unknown;
+  };
+  const headerGuestKey = request.headers['x-guest-session-key'];
+  const headerDeviceId = request.headers['x-device-id'];
+
+  const candidates = [
+    body.clientGuestKey,
+    body.deviceId,
+    Array.isArray(headerGuestKey) ? headerGuestKey[0] : headerGuestKey,
+    Array.isArray(headerDeviceId) ? headerDeviceId[0] : headerDeviceId,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const trimmed = candidate.trim();
+      if (trimmed.length >= 4 && trimmed.length <= 256) {
+        return trimmed;
+      }
+    }
+  }
+  return undefined;
+}
 
 export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // POST /api/v1/auth/google
   fastify.post('/google', async (request, reply) => {
     try {
-      const body = request.body as { idToken?: string; mockUser?: any };
+      const body = request.body as { idToken?: string; mockUser?: any; clientGuestKey?: string; deviceId?: string };
       if (!body || (!body.idToken && !body.mockUser)) {
         return reply.status(400).send({ error: 'Missing idToken' });
       }
@@ -25,8 +51,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
         return reply.status(401).send({ error: 'אימות מזהה Google נכשל (Invalid Google ID token)' });
       }
 
-      const cookieGuestId = extractVerifiedGuestIdFromRequest(request.headers as Record<string, string | string[] | undefined>);
-      const authResult = await AuthService.authenticateWithGoogle(googleUser, cookieGuestId || undefined);
+      const headers = request.headers as Record<string, string | string[] | undefined>;
+      const cookieGuestId = extractVerifiedGuestIdFromRequest(headers);
+      const fallbackGuestId = !cookieGuestId
+        ? deriveDeterministicGuestId(extractClientGuestKey({ body, headers }))
+        : null;
+      const guestUserIdToMerge = cookieGuestId || fallbackGuestId || undefined;
+      const authResult = await AuthService.authenticateWithGoogle(googleUser, guestUserIdToMerge);
       const usage = await SyncService.checkUsageLimit(authResult.user.userId);
       const entitlement = authResult.entitlement || await EntitlementService.getEntitlement(authResult.user.userId);
 
@@ -217,9 +248,14 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
 
   // POST /api/v1/auth/guest
   fastify.post('/guest', async (request, reply) => {
-    const existingGuestId = extractVerifiedGuestIdFromRequest(request.headers as Record<string, string | string[] | undefined>);
-    const guestSession = await AuthService.createGuestSession(existingGuestId || undefined);
-    reply.header('Set-Cookie', buildGuestSetCookieHeader(guestSession.user.userId, request.headers as Record<string, string | string[] | undefined>));
+    const headers = request.headers as Record<string, string | string[] | undefined>;
+    const existingGuestId = extractVerifiedGuestIdFromRequest(headers);
+    const clientGuestKey = extractClientGuestKey({ body: request.body, headers });
+    const guestSession = await AuthService.createGuestSession({
+      existingGuestId: existingGuestId || undefined,
+      clientGuestKey,
+    });
+    reply.header('Set-Cookie', buildGuestSetCookieHeader(guestSession.user.userId, headers));
     const usage = await SyncService.checkUsageLimit(guestSession.user.userId);
     return reply.send({
       user: guestSession.user,
@@ -269,9 +305,14 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
 
     // If guest token is missing or expired, transparently resume or provision a guest session
     if (!session) {
-      const existingGuestId = extractVerifiedGuestIdFromRequest(request.headers as Record<string, string | string[] | undefined>);
-      const guestSession = await AuthService.createGuestSession(existingGuestId || undefined);
-      reply.header('Set-Cookie', buildGuestSetCookieHeader(guestSession.user.userId, request.headers as Record<string, string | string[] | undefined>));
+      const headers = request.headers as Record<string, string | string[] | undefined>;
+      const existingGuestId = extractVerifiedGuestIdFromRequest(headers);
+      const clientGuestKey = extractClientGuestKey({ body: request.body, headers });
+      const guestSession = await AuthService.createGuestSession({
+        existingGuestId: existingGuestId || undefined,
+        clientGuestKey,
+      });
+      reply.header('Set-Cookie', buildGuestSetCookieHeader(guestSession.user.userId, headers));
       session = guestSession.user;
     }
 

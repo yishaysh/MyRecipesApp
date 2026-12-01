@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { AuthService, UserSession } from '../services/auth.service.js';
 import { CuratedCollectionsService } from '../services/curated-collections.service.js';
+import { RatingsService } from '../services/ratings.service.js';
 import { renderPublicCollectionHtml, renderPublicCuratedRecipeHtml } from '../views/public-showcase.html.js';
 
 // Simple per-IP in-memory rate limiter for public read endpoints (120 req/min/IP)
@@ -37,6 +38,24 @@ function getAuthenticatedSession(request: FastifyRequest, reply: FastifyReply): 
   return session;
 }
 
+function getOptionalRegisteredUserId(request: FastifyRequest): string | null {
+  const authHeader = request.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const session = AuthService.verifySessionToken(authHeader.substring(7));
+  if (!session || !session.userId) return null;
+  const email = String(session.email || '').toLowerCase();
+  if (
+    session.userId.startsWith('usr_guest_') ||
+    session.userId.startsWith('guest_') ||
+    session.userId.startsWith('anon_') ||
+    email.endsWith('@guest.myrecipes.app') ||
+    email.endsWith('@guest.myrecipes.local')
+  ) {
+    return null;
+  }
+  return session.userId;
+}
+
 function getBaseUrl(request: FastifyRequest): string {
   if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
   const host = request.headers.host || 'my-recipes-app-mu.vercel.app';
@@ -45,22 +64,37 @@ function getBaseUrl(request: FastifyRequest): string {
 }
 
 export const curatedRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
-  // 1. Public Showcase API (read-only, cached, rate-limited)
+  // 1. Public Showcase API (read-only, cached, rate-limited, batched rating aggregates)
   fastify.get('/api/v1/showcase', async (request, reply) => {
     if (!checkPublicRateLimit(request, reply)) return;
+    const viewerUserId = getOptionalRegisteredUserId(request);
     const [ownerBranding, curatedRecipes, collections] = await Promise.all([
       CuratedCollectionsService.getOwnerSettings(),
       CuratedCollectionsService.listCuratedRecipes({ publishedOnly: true }),
       CuratedCollectionsService.listCuratedCollections({ publishedOnly: true }),
     ]);
 
+    const ratingsByRecipeId = await RatingsService.getBatchRatingSummaries(
+      curatedRecipes.map((r) => r.id),
+      viewerUserId,
+      { skipEligibilityCheck: true }
+    );
+
+    const enrichedRecipes = curatedRecipes.map((r) => ({
+      ...r,
+      rating: ratingsByRecipeId[r.id],
+    }));
+
     return reply
-      .header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
+      .header(
+        'Cache-Control',
+        viewerUserId ? 'private, no-store' : 'public, max-age=30, stale-while-revalidate=60'
+      )
       .send({
         ownerBranding,
-        curatedRecipes,
+        curatedRecipes: enrichedRecipes,
         collections,
-        totalPublishedRecipes: curatedRecipes.length,
+        totalPublishedRecipes: enrichedRecipes.length,
         totalPublishedCollections: collections.length,
       });
   });
@@ -69,28 +103,48 @@ export const curatedRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
   fastify.get('/api/v1/curated/recipes/:slug', async (request, reply) => {
     if (!checkPublicRateLimit(request, reply)) return;
     const { slug } = request.params as { slug: string };
+    const viewerUserId = getOptionalRegisteredUserId(request);
     const curated = await CuratedCollectionsService.getCuratedRecipeBySlug(slug, true);
     if (!curated) return reply.status(404).send({ error: 'Curated recipe not found' });
-    const [ownerBranding, allCols] = await Promise.all([
+    const [ownerBranding, allCols, rating] = await Promise.all([
       CuratedCollectionsService.getOwnerSettings(),
       CuratedCollectionsService.listCuratedCollections({ publishedOnly: true }),
+      RatingsService.getRatingSummary(curated.id, viewerUserId, { precheckedEligible: true }),
     ]);
     const collections = allCols.filter((c) => curated.collectionIds.includes(c.id));
     return reply
-      .header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
-      .send({ curated, collections, ownerBranding });
+      .header(
+        'Cache-Control',
+        viewerUserId ? 'private, no-store' : 'public, max-age=30, stale-while-revalidate=60'
+      )
+      .send({ curated: { ...curated, rating }, rating, collections, ownerBranding });
   });
 
   // 3. Public single curated collection JSON
   fastify.get('/api/v1/curated/collections/:slug', async (request, reply) => {
     if (!checkPublicRateLimit(request, reply)) return;
     const { slug } = request.params as { slug: string };
+    const viewerUserId = getOptionalRegisteredUserId(request);
     const result = await CuratedCollectionsService.getCuratedCollectionBySlug(slug, true);
     if (!result) return reply.status(404).send({ error: 'Collection not found' });
-    const ownerBranding = await CuratedCollectionsService.getOwnerSettings();
+    const [ownerBranding, ratingsByRecipeId] = await Promise.all([
+      CuratedCollectionsService.getOwnerSettings(),
+      RatingsService.getBatchRatingSummaries(
+        result.recipes.map((r) => r.id),
+        viewerUserId,
+        { skipEligibilityCheck: true }
+      ),
+    ]);
+    const enrichedRecipes = result.recipes.map((r) => ({
+      ...r,
+      rating: ratingsByRecipeId[r.id],
+    }));
     return reply
-      .header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
-      .send({ ...result, ownerBranding });
+      .header(
+        'Cache-Control',
+        viewerUserId ? 'private, no-store' : 'public, max-age=30, stale-while-revalidate=60'
+      )
+      .send({ ...result, recipes: enrichedRecipes, ownerBranding });
   });
 
   // 4. Public SEO-friendly curated recipe HTML page (/r/:slug)

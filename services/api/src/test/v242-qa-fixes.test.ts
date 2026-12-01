@@ -17,7 +17,7 @@ const APP_JSON_PATH = path.join(REPO_ROOT, 'apps', 'mobile', 'app.json');
 const VERCEL_JSON_PATH = path.join(REPO_ROOT, 'vercel.json');
 const LLM_PARSER_PATH = path.join(REPO_ROOT, 'services', 'api', 'src', 'services', 'llm-parser.service.ts');
 
-describe('v2.4.2 (Build 63) QA Stabilization Suite (P1-P5)', () => {
+describe('v2.5.0 (Build 64) QA Stabilization Suite (P1-P5)', () => {
   test('1. P1: Suggestion card stays open (autoHideMs: 0), guards double-tap, and gives dismiss feedback', () => {
     const t0 = Date.now();
     console.log(`\n[TEST START]: P1 Suggestion Card Behavior & Feedback | ${new Date().toISOString()}`);
@@ -224,23 +224,22 @@ describe('v2.4.2 (Build 63) QA Stabilization Suite (P1-P5)', () => {
       else process.env.NODE_ENV = prevEnv;
     }
 
-    // Verify client getCategoryFallbackImage returns neutral SVG data URI (no Unsplash stock photo)
+    // Verify client getCategoryFallbackImage returns the single v2.5.0 neutral SVG data URI (no stock photo, no dish emojis)
     const appHtml = fs.readFileSync(APP_HTML_PATH, 'utf8');
-    const fnStart = appHtml.indexOf('function buildNeutralRecipePlaceholderSvg(category, title)');
+    const fnStart = appHtml.indexOf('const NEUTRAL_RECIPE_PLACEHOLDER_SVG =');
     const fnEnd = appHtml.indexOf('function isSocialCdnHost(hostname)', fnStart);
-    assert.ok(fnStart >= 0 && fnEnd > fnStart, 'buildNeutralRecipePlaceholderSvg & getCategoryFallbackImage must exist');
+    assert.ok(fnStart >= 0 && fnEnd > fnStart, 'NEUTRAL_RECIPE_PLACEHOLDER_SVG & getCategoryFallbackImage must exist');
     const fnCode = appHtml.slice(fnStart, fnEnd);
     assert.ok(!fnCode.includes('images.unsplash.com'), 'getCategoryFallbackImage must NOT contain any Unsplash stock photo URLs');
 
-    const getFallback = new Function(`${fnCode}; return getCategoryFallbackImage;`)() as (cat: string, title: string) => string;
+    const getFallback = new Function('window', `${fnCode}; return getCategoryFallbackImage;`)({}) as (cat: string, title: string) => string;
     const dessertSvg = getFallback('קינוח', 'מוס שוקולד');
     const saladSvg = getFallback('סלט', 'סלט ירוק');
     assert.ok(dessertSvg.startsWith('data:image/svg+xml'), 'Dessert fallback must be neutral SVG data URI');
-    assert.ok(dessertSvg.includes('🍰'), 'Dessert neutral placeholder must include dessert emoji');
-    assert.ok(saladSvg.startsWith('data:image/svg+xml'), 'Salad fallback must be neutral SVG data URI');
-    assert.ok(saladSvg.includes('🥗'), 'Salad neutral placeholder must include salad emoji');
+    assert.equal(dessertSvg, saladSvg, 'v2.5.0: All imageless recipes must share ONE identical neutral placeholder');
+    assert.ok(!dessertSvg.includes('🍰') && !saladSvg.includes('🥗'), 'v2.5.0: Neutral placeholder must never imply a specific dish');
 
-    console.log('[ASSERT]: Text dessert & salad use neutral gradient+emoji SVG; link photo preserved');
+    console.log('[ASSERT]: Text dessert & salad use single neutral cooking-icon SVG; link photo preserved');
     console.log(`[TEST END]: P4 PASSED (${Date.now() - t0}ms)`);
   });
 
@@ -278,22 +277,22 @@ describe('v2.4.2 (Build 63) QA Stabilization Suite (P1-P5)', () => {
     console.log(`[TEST END]: P5 PASSED (${Date.now() - t0}ms)`);
   });
 
-  test('6. Version v2.4.2 (Build 63) across web surfaces and app.json', () => {
+  test('6. Version v2.5.0 (Build 64) across web surfaces and app.json', () => {
     const t0 = Date.now();
-    console.log(`\n[TEST START]: Version v2.4.2 (Build 63) Verification | ${new Date().toISOString()}`);
+    console.log(`\n[TEST START]: Version v2.5.0 (Build 64) Verification | ${new Date().toISOString()}`);
 
     const appHtml = fs.readFileSync(APP_HTML_PATH, 'utf8');
     const swJs = fs.readFileSync(SW_JS_PATH, 'utf8');
     const adminHtml = fs.readFileSync(ADMIN_HTML_PATH, 'utf8');
     const appJson = JSON.parse(fs.readFileSync(APP_JSON_PATH, 'utf8'));
 
-    assert.ok(appHtml.includes('v2.4.2 (Build 63)'), 'public/app.html must show v2.4.2 (Build 63)');
-    assert.ok(swJs.includes('v2.4.2 (Build 63)'), 'public/sw.js must use v2.4.2 (Build 63)');
-    assert.ok(adminHtml.includes('v2.4.2 (Build 63)'), 'public/admin.html must show v2.4.2 (Build 63)');
-    assert.equal(appJson.expo.version, '2.4.2', 'apps/mobile/app.json expo.version must be 2.4.2');
-    assert.equal(appJson.expo.android.versionCode, 63, 'apps/mobile/app.json android.versionCode must be 63');
+    assert.ok(appHtml.includes('v2.5.0 (Build 64)'), 'public/app.html must show v2.5.0 (Build 64)');
+    assert.ok(swJs.includes('v2.5.0 (Build 64)'), 'public/sw.js must use v2.5.0 (Build 64)');
+    assert.ok(adminHtml.includes('v2.5.0 (Build 64)'), 'public/admin.html must show v2.5.0 (Build 64)');
+    assert.equal(appJson.expo.version, '2.5.0', 'apps/mobile/app.json expo.version must be 2.4.2');
+    assert.equal(appJson.expo.android.versionCode, 64, 'apps/mobile/app.json android.versionCode must be 63');
 
-    console.log('[ASSERT]: v2.4.2 (Build 63) verified across app.html, sw.js, admin.html, and app.json');
+    console.log('[ASSERT]: v2.5.0 (Build 64) verified across app.html, sw.js, admin.html, and app.json');
     console.log(`[TEST END]: Version Check PASSED (${Date.now() - t0}ms)`);
   });
 });
