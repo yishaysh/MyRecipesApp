@@ -2966,7 +2966,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.5.1 (Build 65)</span>
+        <span class="top-nav-badge">v2.5.2 (Build 66)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3569,7 +3569,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.5.1 (Build 65)</div>
+          <div>ספר המתכונים שלי • v2.5.2 (Build 66)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -7461,6 +7461,9 @@
       } catch (_e) { }
 
       const rawMsg = err && err.message ? String(err.message) : '';
+      if (err && err.code === 'NOT_A_RECIPE') {
+        return rawMsg || 'לא נמצא מתכון בקישור הזה. נראה שהתוכן אינו קשור לבישול.';
+      }
       if ((err && err.name === 'AbortError') || /aborted|timeout|timed out|504/i.test(rawMsg) || statusCode === 504 || statusCode === 408) {
         return 'החילוץ לקח יותר מדי זמן מהרגיל. ניתן לנסות שוב בעוד רגע.';
       }
@@ -7837,10 +7840,13 @@
           if (res.status === 402 || errData.error === 'QUOTA_EXCEEDED') {
             handleQuotaExceededResponse(errData);
           }
+          const baseNotRecipeMsg = errData.message || 'לא נמצא מתכון בקישור הזה. נראה שהתוכן אינו קשור לבישול.';
           const msg = errData.code === 'NOT_A_RECIPE'
-            ? (errData.message || 'לא נמצא מתכון בתוכן הזה') + (errData.subMessage ? ' — ' + errData.subMessage : '')
+            ? (errData.subMessage && !baseNotRecipeMsg.includes(errData.subMessage) ? baseNotRecipeMsg + ' — ' + errData.subMessage : baseNotRecipeMsg)
             : (errData.message || 'שגיאה בחילוץ המתכון');
-          throw new Error(msg);
+          const exErr = new Error(msg);
+          if (errData.code) exErr.code = errData.code;
+          throw exErr;
         }
 
         const data = await res.json();
@@ -10280,7 +10286,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.5.1 (Build 65)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.5.2 (Build 66)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);

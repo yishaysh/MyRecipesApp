@@ -1,6 +1,11 @@
 import { ParseRecipeJobResponse, StructuredRecipe } from '../shared/index.js';
 import { ExtractorService } from './extractor.service.js';
-import { LlmParserService } from './llm-parser.service.js';
+import {
+  classifyRecipePlausibility,
+  LlmParserService,
+  NonRecipeContentError,
+  NOT_A_RECIPE_LINK_MESSAGE,
+} from './llm-parser.service.js';
 import { RecipeStorageService } from './recipe-storage.service.js';
 import { SyncService } from './sync.service.js';
 
@@ -71,6 +76,16 @@ export class JobQueueService {
         console.log(`[JOB_QUEUE] Cache HIT for URL: ${sourceUrl}`);
         const rawCachedRecipes = Array.isArray(cachedData.recipes) ? cachedData.recipes : [cachedData];
         const cachedRecipes = await this.parser.postProcessCachedRecipes(rawCachedRecipes);
+        if (cachedRecipes.length > 0) {
+          const cacheCheck = classifyRecipePlausibility({ recipe: cachedRecipes[0] });
+          if (cacheCheck.verdict === 'not_a_recipe') {
+            throw new NonRecipeContentError(
+              cacheCheck.reasonCode || 'non_culinary_content',
+              cacheCheck.subMessage || 'התוכן אינו מתאר מתכון אוכל או הוראות בישול',
+              NOT_A_RECIPE_LINK_MESSAGE
+            );
+          }
+        }
         for (const r of cachedRecipes) {
           this.storage.save(r);
         }
