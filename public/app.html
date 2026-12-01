@@ -2975,7 +2975,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.5.2 (Build 66)</span>
+        <span class="top-nav-badge">v2.5.3 (Build 67)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3578,7 +3578,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.5.2 (Build 66)</div>
+          <div>ספר המתכונים שלי • v2.5.3 (Build 67)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -4092,6 +4092,374 @@
     const THEME_STORAGE_KEY = 'my_recipes_theme';
     const TOKEN_KEY = 'my_recipes_token';
     const USER_KEY = 'my_recipes_user';
+    const TOMBSTONES_STORAGE_KEY = 'my_recipes_deleted_tombstones_v1';
+    const PENDING_DELETE_QUEUE_KEY = 'my_recipes_pending_server_deletes_v1';
+
+    function normalizeSourceUrlForTombstone(url) {
+      if (!url || typeof url !== 'string') return '';
+      const trimmed = url.trim();
+      if (!trimmed) return '';
+      try {
+        const u = new URL(trimmed.startsWith('http') ? trimmed : ('https://' + trimmed));
+        const host = u.hostname.toLowerCase().replace(/^www\./, '');
+        const exactTrackingParams = new Set([
+          'igsh', 'igshid', 'fbclid', 'si', 's', 'ref', 'source',
+          'mibextid', 'dlrf', 'rdid', 'share_app_id', 'is_from_webapp',
+          'sender_device', 'xtok', 'rpxt', 'exln', 'srtk', 'share_id'
+        ]);
+        const keysToDelete = [];
+        u.searchParams.forEach(function (_v, k) {
+          const lk = String(k || '').toLowerCase();
+          if (lk.startsWith('utm_') || exactTrackingParams.has(lk)) {
+            keysToDelete.push(k);
+          }
+        });
+        keysToDelete.forEach(function (k) { u.searchParams.delete(k); });
+        u.searchParams.sort();
+        const pathname = u.pathname.toLowerCase().replace(/\/+$/, '');
+        const search = u.searchParams.toString().toLowerCase();
+        const protocol = (u.protocol || 'https:').toLowerCase();
+        return protocol + '//' + host + pathname + (search ? ('?' + search) : '');
+      } catch (_e) {
+        return trimmed
+          .toLowerCase()
+          .replace(/^https?:\/\/(www\.)?/, 'https://')
+          .split('?')[0]
+          .replace(/\/+$/, '');
+      }
+    }
+
+    function sha256HexSync(str) {
+      const s = String(str || '');
+      let bytes;
+      if (typeof TextEncoder !== 'undefined') {
+        bytes = new TextEncoder().encode(s);
+      } else {
+        const utf8 = unescape(encodeURIComponent(s));
+        bytes = new Uint8Array(utf8.length);
+        for (let i = 0; i < utf8.length; i++) bytes[i] = utf8.charCodeAt(i);
+      }
+      const K = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ];
+      const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      const bitLen = bytes.length * 8;
+      const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+      const padded = new Uint8Array(paddedLen);
+      padded.set(bytes);
+      padded[bytes.length] = 0x80;
+      const hi = Math.floor(bitLen / 0x100000000);
+      const lo = bitLen >>> 0;
+      padded[paddedLen - 8] = (hi >>> 24) & 0xff;
+      padded[paddedLen - 7] = (hi >>> 16) & 0xff;
+      padded[paddedLen - 6] = (hi >>> 8) & 0xff;
+      padded[paddedLen - 5] = hi & 0xff;
+      padded[paddedLen - 4] = (lo >>> 24) & 0xff;
+      padded[paddedLen - 3] = (lo >>> 16) & 0xff;
+      padded[paddedLen - 2] = (lo >>> 8) & 0xff;
+      padded[paddedLen - 1] = lo & 0xff;
+      const w = new Int32Array(64);
+      const rotr = function (n, x) { return (x >>> n) | (x << (32 - n)); };
+      for (let i = 0; i < paddedLen; i += 64) {
+        for (let j = 0; j < 16; j++) {
+          const idx = i + j * 4;
+          w[j] = (padded[idx] << 24) | (padded[idx + 1] << 16) | (padded[idx + 2] << 8) | padded[idx + 3];
+        }
+        for (let j = 16; j < 64; j++) {
+          const s0 = rotr(7, w[j - 15]) ^ rotr(18, w[j - 15]) ^ (w[j - 15] >>> 3);
+          const s1 = rotr(17, w[j - 2]) ^ rotr(19, w[j - 2]) ^ (w[j - 2] >>> 10);
+          w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+        }
+        let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+        for (let j = 0; j < 64; j++) {
+          const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + K[j] + w[j]) | 0;
+          const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) | 0;
+          h = g; g = f; f = e; e = (d + temp1) | 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+        }
+        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+        H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+      }
+      let hex = '';
+      for (let i = 0; i < 8; i++) {
+        hex += (H[i] >>> 0).toString(16).padStart(8, '0');
+      }
+      return hex;
+    }
+
+    function hashSourceUrlSync(url) {
+      const normalized = normalizeSourceUrlForTombstone(url);
+      if (!normalized) return '';
+      return sha256HexSync(normalized);
+    }
+
+    function loadLocalRecipeTombstones() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(TOMBSTONES_STORAGE_KEY) || '[]');
+        return Array.isArray(raw) ? raw.filter(function (t) { return t && (t.recipeId || t.sourceUrlHash); }) : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveLocalRecipeTombstones(list) {
+      try {
+        const clean = (Array.isArray(list) ? list : [])
+          .filter(function (t) { return t && (t.recipeId || t.sourceUrlHash); })
+          .slice(0, 2000);
+        localStorage.setItem(TOMBSTONES_STORAGE_KEY, JSON.stringify(clean));
+      } catch (_e) { }
+    }
+
+    function addLocalRecipeTombstone(recipe) {
+      if (!recipe || typeof recipe !== 'object') return;
+      const recipeId = recipe.id ? String(recipe.id) : '';
+      const sourceUrlHash = hashSourceUrlSync(recipe.sourceUrl || recipe.url || '');
+      if (!recipeId && !sourceUrlHash) return;
+      const nowIso = new Date().toISOString();
+      const list = loadLocalRecipeTombstones().filter(function (t) {
+        if (recipeId && t.recipeId && String(t.recipeId) === recipeId) return false;
+        if (sourceUrlHash && t.sourceUrlHash && String(t.sourceUrlHash) === sourceUrlHash) return false;
+        return true;
+      });
+      list.unshift({
+        recipeId: recipeId,
+        sourceUrlHash: sourceUrlHash,
+        deletedAt: nowIso
+      });
+      saveLocalRecipeTombstones(list);
+    }
+
+    function removeLocalRecipeTombstone(id, sourceUrl) {
+      const rid = id ? String(id) : '';
+      const sHash = sourceUrl ? hashSourceUrlSync(sourceUrl) : '';
+      if (!rid && !sHash) return;
+      const list = loadLocalRecipeTombstones().filter(function (t) {
+        if (rid && t.recipeId && String(t.recipeId) === rid) return false;
+        if (sHash && t.sourceUrlHash && String(t.sourceUrlHash) === sHash) return false;
+        return true;
+      });
+      saveLocalRecipeTombstones(list);
+    }
+
+    function mergeServerRecipeTombstones(serverTombstones) {
+      if (!Array.isArray(serverTombstones) || serverTombstones.length === 0) {
+        return loadLocalRecipeTombstones();
+      }
+      const byKey = new Map();
+      const ingest = function (t) {
+        if (!t || typeof t !== 'object') return;
+        const recipeId = t.recipeId ? String(t.recipeId) : (t.id ? String(t.id) : '');
+        const sourceUrlHash = t.sourceUrlHash ? String(t.sourceUrlHash) : (t.sourceUrl ? hashSourceUrlSync(t.sourceUrl) : '');
+        if (!recipeId && !sourceUrlHash) return;
+        const deletedAt = t.deletedAt || new Date().toISOString();
+        const key = recipeId ? ('id:' + recipeId) : ('url:' + sourceUrlHash);
+        const existing = byKey.get(key);
+        if (!existing || Date.parse(deletedAt) > Date.parse(existing.deletedAt || 0)) {
+          byKey.set(key, {
+            recipeId: recipeId,
+            sourceUrlHash: sourceUrlHash,
+            deletedAt: deletedAt
+          });
+        }
+      };
+      loadLocalRecipeTombstones().forEach(ingest);
+      serverTombstones.forEach(ingest);
+      const merged = Array.from(byKey.values()).sort(function (a, b) {
+        return (Date.parse(b.deletedAt || 0) || 0) - (Date.parse(a.deletedAt || 0) || 0);
+      });
+      saveLocalRecipeTombstones(merged);
+      return merged;
+    }
+
+    function filterRecipesByLocalTombstones(recipes, tombstones) {
+      if (!Array.isArray(recipes)) return [];
+      const list = Array.isArray(tombstones) ? tombstones : loadLocalRecipeTombstones();
+      if (list.length === 0) return recipes;
+      const byId = new Map();
+      const byHash = new Map();
+      list.forEach(function (t) {
+        if (!t) return;
+        const ts = Date.parse(t.deletedAt || '') || 0;
+        const tId = t.recipeId || t.id;
+        if (tId) {
+          const rid = String(tId);
+          if (!byId.has(rid) || ts > byId.get(rid)) byId.set(rid, ts);
+        }
+        if (t.sourceUrlHash) {
+          const sh = String(t.sourceUrlHash);
+          if (!byHash.has(sh) || ts > byHash.get(sh)) byHash.set(sh, ts);
+        }
+      });
+      return recipes.filter(function (r) {
+        if (!r || typeof r !== 'object') return false;
+        const rid = r.id ? String(r.id) : '';
+        const sHash = hashSourceUrlSync(r.sourceUrl || r.url || '');
+        let deletedTs = -1;
+        if (rid && byId.has(rid)) deletedTs = Math.max(deletedTs, byId.get(rid));
+        if (sHash && byHash.has(sHash)) deletedTs = Math.max(deletedTs, byHash.get(sHash));
+        if (deletedTs < 0) return true;
+        if (r.explicitlyRestored === true && r.updatedAt) {
+          const restoredTs = Date.parse(r.updatedAt) || 0;
+          if (restoredTs > deletedTs) return true;
+        }
+        return false;
+      });
+    }
+
+    function normalizeRecipeSourceUrl(url) {
+      return normalizeSourceUrlForTombstone(url);
+    }
+
+    function sha256Hex(str) {
+      return sha256HexSync(str);
+    }
+
+    function computeSourceUrlHash(url) {
+      return hashSourceUrlSync(url);
+    }
+
+    function loadRecipeTombstones() {
+      return loadLocalRecipeTombstones();
+    }
+
+    function saveRecipeTombstones(list) {
+      saveLocalRecipeTombstones(list);
+      return loadLocalRecipeTombstones();
+    }
+
+    function recordRecipeTombstone(opts) {
+      const o = opts && typeof opts === 'object' ? opts : {};
+      const recipeId = o.id ? String(o.id) : (o.recipeId ? String(o.recipeId) : '');
+      const sourceUrlHash = o.sourceUrlHash ? String(o.sourceUrlHash) : (o.sourceUrl ? hashSourceUrlSync(o.sourceUrl) : '');
+      if (!recipeId && !sourceUrlHash) return loadLocalRecipeTombstones();
+      const deletedAt = o.deletedAt || new Date().toISOString();
+      const list = loadLocalRecipeTombstones().filter(function (t) {
+        const tid = t.recipeId || t.id;
+        if (recipeId && tid && String(tid) === recipeId) return false;
+        if (sourceUrlHash && t.sourceUrlHash && String(t.sourceUrlHash) === sourceUrlHash) return false;
+        return true;
+      });
+      list.unshift({
+        recipeId: recipeId,
+        sourceUrlHash: sourceUrlHash,
+        deletedAt: deletedAt
+      });
+      saveLocalRecipeTombstones(list);
+      return list;
+    }
+
+    function removeRecipeTombstone(opts) {
+      const o = opts && typeof opts === 'object' ? opts : {};
+      const rid = o.id ? String(o.id) : (o.recipeId ? String(o.recipeId) : '');
+      const sHash = o.sourceUrlHash ? String(o.sourceUrlHash) : (o.sourceUrl ? hashSourceUrlSync(o.sourceUrl) : '');
+      if (!rid && !sHash) return loadLocalRecipeTombstones();
+      const list = loadLocalRecipeTombstones().filter(function (t) {
+        const tid = t.recipeId || t.id;
+        if (rid && tid && String(tid) === rid) return false;
+        if (sHash && t.sourceUrlHash && String(t.sourceUrlHash) === sHash) return false;
+        return true;
+      });
+      saveLocalRecipeTombstones(list);
+      return list;
+    }
+
+    function mergeRecipeTombstones(serverList) {
+      return mergeServerRecipeTombstones(serverList);
+    }
+
+    function filterOutTombstonedRecipes(recipes, tombstones) {
+      return filterRecipesByLocalTombstones(recipes, tombstones);
+    }
+
+    function loadPendingServerDeletesQueue() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(PENDING_DELETE_QUEUE_KEY) || '[]');
+        return Array.isArray(raw) ? raw.filter(function (item) { return item && item.recipeId; }) : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function savePendingServerDeletesQueue(list) {
+      try {
+        const clean = (Array.isArray(list) ? list : []).filter(function (item) { return item && item.recipeId; });
+        localStorage.setItem(PENDING_DELETE_QUEUE_KEY, JSON.stringify(clean));
+      } catch (_e) { }
+    }
+
+    function enqueuePendingServerDelete(recipeId, sourceUrl, flushAfterMs) {
+      if (!recipeId) return;
+      const rid = String(recipeId);
+      const list = loadPendingServerDeletesQueue().filter(function (item) { return String(item.recipeId) !== rid; });
+      list.push({
+        recipeId: rid,
+        sourceUrl: sourceUrl ? String(sourceUrl) : '',
+        scheduledAt: Date.now(),
+        flushAfter: Number(flushAfterMs) || (Date.now() + 6180),
+        sent: false
+      });
+      savePendingServerDeletesQueue(list);
+    }
+
+    function removePendingServerDelete(recipeId) {
+      if (!recipeId) return;
+      const rid = String(recipeId);
+      const list = loadPendingServerDeletesQueue().filter(function (item) { return String(item.recipeId) !== rid; });
+      savePendingServerDeletesQueue(list);
+    }
+
+    function markPendingServerDeleteSent(recipeId) {
+      if (!recipeId) return;
+      const rid = String(recipeId);
+      const list = loadPendingServerDeletesQueue();
+      let changed = false;
+      list.forEach(function (item) {
+        if (String(item.recipeId) === rid && !item.sent) {
+          item.sent = true;
+          changed = true;
+        }
+      });
+      if (changed) savePendingServerDeletesQueue(list);
+    }
+
+    function isPendingServerDeleteSent(recipeId) {
+      if (!recipeId) return false;
+      const rid = String(recipeId);
+      const list = loadPendingServerDeletesQueue();
+      const found = list.find(function (item) { return String(item.recipeId) === rid; });
+      return Boolean(found && found.sent);
+    }
+
+    async function flushPendingServerDeletes(options = {}) {
+      if (!currentAuthToken) return 0;
+      const queue = loadPendingServerDeletesQueue();
+      if (queue.length === 0) return 0;
+      const now = Date.now();
+      const onlyMatured = Boolean(options && options.onlyMatured);
+      let flushedCount = 0;
+      for (const item of queue) {
+        if (!item || !item.recipeId) continue;
+        if (onlyMatured && item.flushAfter && now < Number(item.flushAfter)) continue;
+        markPendingServerDeleteSent(item.recipeId);
+        const res = await flushServerRecipeDeleteNow(item.recipeId, currentAuthToken);
+        if (res && res._httpOkOrMissing) {
+          flushedCount++;
+        }
+      }
+      return flushedCount;
+    }
 
     const DEFAULT_PRESET_TAGS = ['אסייתי', 'איטלקי', 'מהיר', 'טבעוני'];
     let customTagsList = [];
@@ -5135,13 +5503,25 @@
       const btn = document.getElementById('profile-sync-now-btn');
       if (btn && !options.silent) btn.innerHTML = '<span>⏳</span><span>מסנכרן כעת מול הענן...</span>';
       try {
+        if (currentAuthToken) {
+          await flushPendingServerDeletes({ onlyMatured: true });
+        }
         const headers = { 'Content-Type': 'application/json' };
         if (currentAuthToken) headers['Authorization'] = 'Bearer ' + currentAuthToken;
+
+        const localTombstones = loadLocalRecipeTombstones();
+        const pendingDeletes = loadPendingServerDeletesQueue();
+        const pendingDeleteIds = new Set(pendingDeletes.map(function (p) { return String(p.recipeId); }));
+        const localRecipesToSend = filterRecipesByLocalTombstones(savedRecipes, localTombstones)
+          .filter(function (r) { return r && (!r.id || !pendingDeleteIds.has(String(r.id))); });
 
         const res = await fetch('/api/v1/sync/recipes', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ localRecipes: savedRecipes })
+          body: JSON.stringify({
+            localRecipes: localRecipesToSend,
+            tombstones: localTombstones
+          })
         });
 
         if (!res.ok) {
@@ -5157,8 +5537,12 @@
         }
 
         const data = await res.json();
+        const effectiveTombstones = Array.isArray(data.tombstones)
+          ? mergeServerRecipeTombstones(data.tombstones)
+          : loadLocalRecipeTombstones();
         if (Array.isArray(data.mergedRecipes)) {
-          savedRecipes = deduplicateRecipesList(data.mergedRecipes);
+          const filteredMerged = filterRecipesByLocalTombstones(data.mergedRecipes, effectiveTombstones);
+          savedRecipes = deduplicateRecipesList(filteredMerged);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
           if (currentRecipe && currentRecipe.id) {
             const refreshedCurrent = savedRecipes.find(r => r && r.id === currentRecipe.id);
@@ -8640,6 +9024,11 @@
     // --- Storage & Bookmarks Logic ---
     function saveRecipeToStorage(recipe, options = {}) {
       if (!recipe || !recipe.title) return null;
+      const activeTombstones = typeof loadLocalRecipeTombstones === 'function' ? loadLocalRecipeTombstones() : [];
+      const wasTombstoned = activeTombstones.length > 0 && typeof filterRecipesByLocalTombstones === 'function' && filterRecipesByLocalTombstones([recipe], activeTombstones).length === 0;
+      if (wasTombstoned && options.skipIfTombstoned && !recipe.explicitlyRestored) {
+        return null;
+      }
       const forceNew = Boolean(options.forceNewEntry);
       const idx = forceNew ? -1 : savedRecipes.findIndex(r => areRecipesDuplicateWeb(r, recipe));
       let resultEntry;
@@ -8681,6 +9070,18 @@
             updatedAt: nowIso
           };
         savedRecipes.unshift(resultEntry);
+      }
+      if (resultEntry) {
+        if (wasTombstoned) {
+          resultEntry.explicitlyRestored = true;
+          resultEntry.updatedAt = new Date().toISOString();
+        }
+        if (typeof removeLocalRecipeTombstone === 'function') {
+          removeLocalRecipeTombstone(resultEntry.id, resultEntry.sourceUrl || resultEntry.url || '');
+        }
+        if (resultEntry.id && typeof removePendingServerDelete === 'function') {
+          removePendingServerDelete(resultEntry.id);
+        }
       }
       savedRecipes = deduplicateRecipesList(savedRecipes);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
@@ -8984,9 +9385,11 @@
       if (!r) return;
       const deletedCopy = JSON.parse(JSON.stringify(r));
       const deletedId = deletedCopy && deletedCopy.id ? String(deletedCopy.id) : '';
+      const deletedSourceUrl = deletedCopy && (deletedCopy.sourceUrl || deletedCopy.url) ? String(deletedCopy.sourceUrl || deletedCopy.url) : '';
       const deletedIdx = idx;
       const undoId = pushWebUndo('recipe', deletedCopy, deletedIdx);
       let cancelledByUndo = false;
+      addLocalRecipeTombstone(deletedCopy);
       savedRecipes.splice(idx, 1);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
 
@@ -9057,9 +9460,34 @@
           const entry = popWebUndo(undoId);
           if (!entry) return;
           cancelledByUndo = true;
+          const pendingMem = (window.__pendingServerDeletes || []).find(function (p) {
+            return p && String(p.recipeId) === deletedId;
+          });
+          const wasAlreadySentToServer = Boolean(
+            (pendingMem && pendingMem.done) ||
+            (deletedId && isPendingServerDeleteSent(deletedId))
+          );
+          removeLocalRecipeTombstone(deletedId, deletedSourceUrl);
+          if (deletedId) removePendingServerDelete(deletedId);
+          const restoredAt = new Date().toISOString();
+          entry.payload.explicitlyRestored = true;
+          entry.payload.updatedAt = restoredAt;
           const insertAt = Math.max(0, Math.min(entry.index, savedRecipes.length));
           savedRecipes.splice(insertAt, 0, entry.payload);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
+          if (wasAlreadySentToServer && deletedId && currentAuthToken) {
+            fetch('/api/v1/sync/recipes/' + encodeURIComponent(deletedId) + '/restore', {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Bearer ' + currentAuthToken,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                updatedAt: restoredAt,
+                sourceUrl: deletedSourceUrl || undefined
+              })
+            }).catch(function () { });
+          }
 
           // Restore exact previous collection memberships and sync to cloud
           if (prevCollectionMemberships.length > 0 && Array.isArray(userCollections)) {
@@ -10295,7 +10723,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.5.2 (Build 66)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.5.3 (Build 67)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -10410,11 +10838,13 @@
         setTimeout(() => {
           if (!swReloading) {
             swReloading = true;
+            if (typeof flushPendingServerDeletes === 'function') void flushPendingServerDeletes({ onlyMatured: false });
             window.location.reload();
           }
         }, 1500);
       } else {
         swReloading = true;
+        if (typeof flushPendingServerDeletes === 'function') void flushPendingServerDeletes({ onlyMatured: false });
         window.location.reload();
       }
     }
@@ -10449,6 +10879,7 @@
           if (userRequestedSwReload) {
             swReloading = true;
             try { sessionStorage.setItem(buildKey, '1'); } catch (_e) { }
+            if (typeof flushPendingServerDeletes === 'function') void flushPendingServerDeletes({ onlyMatured: false });
             window.location.reload();
             return;
           }
@@ -10466,6 +10897,7 @@
             }
             swReloading = true;
             try { sessionStorage.setItem(buildKey, '1'); } catch (_e) { }
+            if (typeof flushPendingServerDeletes === 'function') void flushPendingServerDeletes({ onlyMatured: false });
             window.location.reload();
           });
         });
@@ -10549,27 +10981,37 @@
         method: 'DELETE',
         headers: { 'Authorization': 'Bearer ' + token },
         keepalive: true
-      }).then(function (res) {
-        return res.ok ? res.json().catch(function () { return null; }) : null;
+      }).then(async function (res) {
+        if (res.ok || res.status === 404) {
+          removePendingServerDelete(recipeId);
+          const payload = await res.json().catch(function () { return {}; });
+          return Object.assign({ _httpOkOrMissing: true }, payload || {});
+        }
+        return null;
       }).catch(function () { return null; });
     }
 
     function scheduleServerRecipeDelete(deletedCopy, getCancelled) {
       if (!deletedCopy || !deletedCopy.id || !currentAuthToken) return;
+      const delayMs = WEB_UNDO_TTL_MS + 180;
+      const sourceUrl = deletedCopy.sourceUrl || deletedCopy.url || '';
+      enqueuePendingServerDelete(deletedCopy.id, sourceUrl, Date.now() + delayMs);
       const entry = { recipeId: deletedCopy.id, token: currentAuthToken, getCancelled: getCancelled, done: false };
       window.__pendingServerDeletes.push(entry);
       setTimeout(async function () {
         if (entry.done || entry.getCancelled()) {
           entry.done = true;
+          if (entry.getCancelled()) removePendingServerDelete(entry.recipeId);
           return;
         }
         entry.done = true;
+        markPendingServerDeleteSent(entry.recipeId);
         const data = await flushServerRecipeDeleteNow(entry.recipeId, entry.token);
         if (data && data.revokedShares > 0) {
           showToast('שיתוף הקישור הבודד למתכון זה בוטל אוטומטית 🔗', 'info', 'ℹ️');
           if (typeof renderMySharesSection === 'function') renderMySharesSection(true);
         }
-      }, WEB_UNDO_TTL_MS + 180);
+      }, delayMs);
     }
 
     if (!window.__growthPageHideBound) {
@@ -10578,6 +11020,7 @@
         (window.__pendingServerDeletes || []).forEach(function (entry) {
           if (!entry.done && !entry.getCancelled()) {
             entry.done = true;
+            markPendingServerDeleteSent(entry.recipeId);
             flushServerRecipeDeleteNow(entry.recipeId, entry.token);
           }
         });
@@ -15206,10 +15649,66 @@
       } catch (_err) { }
     }
 
+    function runOneTimeTombstoneCleanupV253() {
+      const FLAG_KEY = 'myrecipes_tombstone_cleanup_v253';
+      try {
+        if (localStorage.getItem(FLAG_KEY) === '1') return 0;
+        let strippedCount = 0;
+        const tombstones = loadRecipeTombstones();
+        if (Array.isArray(savedRecipes) && savedRecipes.length > 0 && tombstones.length > 0) {
+          const filtered = filterOutTombstonedRecipes(savedRecipes, tombstones);
+          if (filtered.length < savedRecipes.length) {
+            strippedCount = savedRecipes.length - filtered.length;
+            savedRecipes = filtered;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
+            if (typeof updateLibraryUI === 'function') updateLibraryUI();
+          }
+        }
+        localStorage.setItem(FLAG_KEY, '1');
+        return strippedCount;
+      } catch (_e) {
+        return 0;
+      }
+    }
+
+    function runOneTimeTombstoneSafetyMigration() {
+      const FLAG_KEY = 'myrecipes_tombstone_safe_cleanup_v253';
+      try {
+        if (localStorage.getItem(FLAG_KEY) === '1') return 0;
+        let strippedCount = 0;
+        const tombstones = loadLocalRecipeTombstones();
+        if (Array.isArray(savedRecipes) && savedRecipes.length > 0 && tombstones.length > 0) {
+          const filtered = filterRecipesByLocalTombstones(savedRecipes, tombstones);
+          if (filtered.length < savedRecipes.length) {
+            strippedCount = savedRecipes.length - filtered.length;
+            savedRecipes = filtered;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
+            if (typeof updateLibraryUI === 'function') updateLibraryUI();
+          }
+        }
+        if (currentAuthToken) {
+          void flushPendingServerDeletes({ onlyMatured: false });
+        }
+        localStorage.setItem(FLAG_KEY, '1');
+        return strippedCount;
+      } catch (_e) {
+        return 0;
+      }
+    }
+
     function bootstrapAppOnce() {
       if (appBootstrappedOnce) return;
       appBootstrappedOnce = true;
       init();
+      if (typeof runOneTimeTombstoneCleanupV253 === 'function') {
+        runOneTimeTombstoneCleanupV253();
+      }
+      if (typeof runOneTimeTombstoneSafetyMigration === 'function') {
+        runOneTimeTombstoneSafetyMigration();
+      }
+      if (currentAuthToken && typeof flushPendingServerDeletes === 'function') {
+        void flushPendingServerDeletes({ onlyMatured: true });
+      }
       if (typeof runOneTimeRecipeImagePlaceholderMigration === 'function') {
         runOneTimeRecipeImagePlaceholderMigration();
       }

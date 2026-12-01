@@ -425,6 +425,19 @@ export const recipeRatings = pgTable('recipe_ratings', {
   recipeIdIdx: index('recipe_ratings_recipe_id_idx').on(table.recipeId),
 }));
 
+// --- v2.5.3: Durable Recipe Deletion Tombstones ---
+
+export const recipeTombstones = pgTable('recipe_tombstones', {
+  id: varchar('id', { length: 128 }).primaryKey(),
+  userId: varchar('user_id', { length: 128 }).references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  recipeId: varchar('recipe_id', { length: 128 }).notNull(),
+  sourceUrlHash: varchar('source_url_hash', { length: 64 }),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  userRecipeUniqueIdx: uniqueIndex('recipe_tombstones_user_recipe_unique_idx').on(table.userId, table.recipeId),
+  userSourceUrlHashIdx: index('recipe_tombstones_user_url_hash_idx').on(table.userId, table.sourceUrlHash),
+}));
+
 export type User = typeof users.$inferSelect;
 export type UserEntitlementRow = typeof userEntitlements.$inferSelect;
 export type NewUserEntitlementRow = typeof userEntitlements.$inferInsert;
@@ -440,6 +453,8 @@ export type VipEmail = typeof vipEmails.$inferSelect;
 export type NewVipEmail = typeof vipEmails.$inferInsert;
 export type RecipeRatingRow = typeof recipeRatings.$inferSelect;
 export type NewRecipeRatingRow = typeof recipeRatings.$inferInsert;
+export type RecipeTombstoneRow = typeof recipeTombstones.$inferSelect;
+export type NewRecipeTombstoneRow = typeof recipeTombstones.$inferInsert;
 
 
 

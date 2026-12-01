@@ -19,6 +19,7 @@
  *   --only <indices>         Optional comma-separated 1-based indices (e.g. 1,2,15).
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -205,6 +206,44 @@ function sanitizeText(text, secretToken) {
   return out;
 }
 
+function normalizeSourceUrlForTombstone(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const exactTrackingParams = new Set([
+      'igsh', 'igshid', 'fbclid', 'si', 's', 'ref', 'source',
+      'mibextid', 'dlrf', 'rdid', 'share_app_id', 'is_from_webapp',
+      'sender_device', 'xtok', 'rpxt', 'exln', 'srtk', 'share_id',
+    ]);
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      const lower = key.toLowerCase();
+      if (lower.startsWith('utm_') || exactTrackingParams.has(lower)) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.searchParams.sort();
+    const pathname = parsed.pathname.toLowerCase().replace(/\/+$/, '');
+    const search = parsed.searchParams.toString().toLowerCase();
+    const protocol = parsed.protocol.toLowerCase() || 'https:';
+    return `${protocol}//${host}${pathname}${search ? `?${search}` : ''}`;
+  } catch {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\/(www\.)?/, 'https://')
+      .split('?')[0]
+      .replace(/\/+$/, '');
+  }
+}
+
+function hashSourceUrl(url) {
+  const normalized = normalizeSourceUrlForTombstone(url);
+  if (!normalized) return null;
+  return crypto.createHash('sha256').update(normalized).digest('hex');
+}
+
 /**
  * Normalize URL by stripping known tracking query params while preserving
  * TikTok video path and keeping ?ref= on peterthomasroth.co.il untouched.
@@ -236,6 +275,43 @@ function normalizeUrl(rawUrl) {
   } catch {
     return String(rawUrl || '').trim();
   }
+}
+
+/**
+ * Deterministic source URL normalization matching SyncService.normalizeRecipeSourceUrl.
+ */
+function normalizeRecipeSourceUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const exactTrackingParams = new Set(['igsh', 'igshid', 'fbclid', 's', 'ref']);
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      const lower = key.toLowerCase();
+      if (lower.startsWith('utm_') || exactTrackingParams.has(lower)) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.searchParams.sort();
+    const pathname = parsed.pathname.replace(/\/+$/, '');
+    const search = parsed.searchParams.toString();
+    const protocol = parsed.protocol.toLowerCase() || 'https:';
+    return `${protocol}//${host}${pathname}${search ? `?${search}` : ''}`;
+  } catch {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\/(www\.)?/, 'https://')
+      .split('?')[0]
+      .replace(/\/+$/, '');
+  }
+}
+
+function hashRecipeSourceUrl(url) {
+  const normalized = normalizeRecipeSourceUrl(url);
+  if (!normalized) return null;
+  return crypto.createHash('sha256').update(normalized).digest('hex');
 }
 
 /**
@@ -704,14 +780,14 @@ async function handleMultiDishExtraction({ apiBase, token, multiPayload, secretT
   return { quotaExceeded: false, recipes: collected, dishErrors };
 }
 
-async function pushFallbackRecipes({ apiBase, token, recipes }) {
+async function pushFallbackRecipes({ apiBase, token, recipes, tombstones = [] }) {
   if (!Array.isArray(recipes) || recipes.length === 0) return false;
   const pushRes = await apiRequest({
     apiBase,
     token,
     method: 'POST',
     endpoint: '/api/v1/sync/push',
-    body: { recipes },
+    body: tombstones.length > 0 ? { recipes, tombstones } : { recipes },
     timeoutMs: STANDARD_TIMEOUT_MS,
   });
   return Boolean(pushRes.ok);
@@ -1245,6 +1321,25 @@ async function main() {
 
   console.log(`  Personal book baseline: ${baselineRecipes.length} recipes (recorded start count: ${state.recipeCountBefore})`);
 
+  // Fetch durable deletion tombstones so previously deleted links are not re-imported
+  const tombstoneUrlHashes = new Set();
+  const tombRes = await apiRequest({
+    apiBase: args.apiBase,
+    token,
+    method: 'GET',
+    endpoint: '/api/v1/sync/tombstones',
+  });
+  if (tombRes.ok && Array.isArray(tombRes.json?.tombstones)) {
+    for (const t of tombRes.json.tombstones) {
+      if (t && typeof t.sourceUrlHash === 'string' && t.sourceUrlHash.trim()) {
+        tombstoneUrlHashes.add(t.sourceUrlHash.trim());
+      }
+    }
+    console.log(`  Active deletion tombstones: ${tombRes.json.tombstones.length} (${tombstoneUrlHashes.size} URL hashes)`);
+  } else {
+    console.warn(`  Warning: Could not fetch /api/v1/sync/tombstones (HTTP ${tombRes.status}); continuing without tombstone filter.`);
+  }
+
   // Track canonical keys already seen earlier in this batch (from prior runs or earlier indices)
   const batchSeenByKey = new Map();
   for (const item of state.items) {
@@ -1278,6 +1373,13 @@ async function main() {
     const pre = preClassifyUrl(item.rawUrl);
     if (pre.skip) {
       plannedActions.push({ item, action: 'pre-skip', pre });
+      continue;
+    }
+
+    const rawHash = hashRecipeSourceUrl(item.rawUrl);
+    const normHash = hashRecipeSourceUrl(item.normalizedUrl);
+    if ((rawHash && tombstoneUrlHashes.has(rawHash)) || (normHash && tombstoneUrlHashes.has(normHash))) {
+      plannedActions.push({ item, action: 'skip-tombstone' });
       continue;
     }
 
@@ -1316,6 +1418,8 @@ async function main() {
       const { item, action } = plan;
       if (action === 'pre-skip') {
         console.log(`  #${String(item.index).padStart(2, ' ')} [NEEDS REVIEW - PRE-SKIP] ${item.rawUrl} -> ${plan.pre.reason}`);
+      } else if (action === 'skip-tombstone') {
+        console.log(`  #${String(item.index).padStart(2, ' ')} [SKIP - TOMBSTONED] ${item.rawUrl}`);
       } else if (action === 'dedupe-book') {
         const first = plan.existing[0];
         console.log(`  #${String(item.index).padStart(2, ' ')} [SKIP - DUPLICATE IN BOOK] ${item.rawUrl} -> existing "${first?.title}" (${first?.id})`);
@@ -1354,6 +1458,19 @@ async function main() {
       item.error = null;
       item.updatedAt = new Date().toISOString();
       console.log(`#${item.index} -> needs review (${plan.pre.reason})`);
+      saveState(statePath, state);
+      continue;
+    }
+
+    if (action === 'skip-tombstone') {
+      item.status = 'done';
+      item.result = 'skipped';
+      item.attempts = 0;
+      item.persistedCount = 0;
+      item.notes = ['skipped (matches deleted recipe tombstone)'];
+      item.error = null;
+      item.updatedAt = new Date().toISOString();
+      console.log(`#${item.index} -> skipped (matches deleted recipe tombstone)`);
       saveState(statePath, state);
       continue;
     }

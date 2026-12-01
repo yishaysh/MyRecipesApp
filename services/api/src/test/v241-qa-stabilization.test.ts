@@ -231,15 +231,15 @@ describe('v2.4.1 (Build 60) QA Stabilization & Regression Suite', () => {
     console.log(`[TEST END]: Kitchen Mode Timer Suppression vs Optional Waiting Timer PASSED (${Date.now() - t0}ms)`);
   });
 
-  test('6. Version v2.5.2 (Build 66) across web surfaces', () => {
+  test('6. Version v2.5.3 (Build 67) across web surfaces', () => {
     const t0 = Date.now();
-    console.log(`\n[TEST START]: Version v2.5.2 (Build 66) Across Web Surfaces | ${new Date().toISOString()}`);
+    console.log(`\n[TEST START]: Version v2.5.3 (Build 67) Across Web Surfaces | ${new Date().toISOString()}`);
 
-    assert.ok(appHtml.includes('v2.5.2 (Build 66)'), 'public/app.html must contain v2.5.2 (Build 66)');
-    assert.ok(swJs.includes('v2.5.2 (Build 66)'), 'public/sw.js must contain v2.5.2 (Build 66)');
-    assert.ok(adminHtml.includes('v2.5.2 (Build 66)'), 'public/admin.html must contain v2.5.2 (Build 66)');
-    console.log('[ASSERT]: v2.5.2 (Build 66) verified across public/app.html, public/sw.js, and public/admin.html');
+    assert.ok(appHtml.includes('v2.5.3 (Build 67)'), 'public/app.html must contain v2.5.3 (Build 67)');
+    assert.ok(swJs.includes('v2.5.3 (Build 67)'), 'public/sw.js must contain v2.5.3 (Build 67)');
+    assert.ok(adminHtml.includes('v2.5.3 (Build 67)'), 'public/admin.html must contain v2.5.3 (Build 67)');
+    console.log('[ASSERT]: v2.5.3 (Build 67) verified across public/app.html, public/sw.js, and public/admin.html');
 
-    console.log(`[TEST END]: Version v2.5.2 (Build 66) Across Web Surfaces PASSED (${Date.now() - t0}ms)`);
+    console.log(`[TEST END]: Version v2.5.3 (Build 67) Across Web Surfaces PASSED (${Date.now() - t0}ms)`);
   });
 });

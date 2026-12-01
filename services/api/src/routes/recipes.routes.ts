@@ -27,7 +27,13 @@ async function persistRecipesForAuthenticatedUser(effectiveUserId: string, recip
   if (!ExtractionJobService.isAuthenticatedUserId(effectiveUserId)) return false;
   if (!Array.isArray(recipes) || recipes.length === 0) return false;
   try {
-    await SyncService.pushRecipes(effectiveUserId, recipes);
+    const nowIso = new Date().toISOString();
+    const explicitlyExtracted = recipes.map((r) => ({
+      ...r,
+      explicitlyRestored: true,
+      updatedAt: r?.updatedAt || nowIso,
+    }));
+    await SyncService.pushRecipes(effectiveUserId, explicitlyExtracted);
     return true;
   } catch (err) {
     console.error('[RECIPES_ROUTES] Failed durable cloud persistence for authenticated user:', err);

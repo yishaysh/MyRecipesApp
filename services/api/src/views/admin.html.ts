@@ -1498,7 +1498,7 @@ export function getAdminDashboardHtml(): string {
         </button>
       </nav>
       <div class="sidebar-footer">
-        גרסה v2.5.2 (Build 66)<br>
+        גרסה v2.5.3 (Build 67)<br>
         סביבת ייצור ענן
       </div>
     </aside>
