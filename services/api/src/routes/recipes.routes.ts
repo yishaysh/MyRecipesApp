@@ -4,7 +4,13 @@ import { ParseRecipeRequestSchema } from '../shared/index.js';
 import { JobQueueService } from '../services/job-queue.service.js';
 import { RecipeStorageService } from '../services/recipe-storage.service.js';
 import { ExtractorService } from '../services/extractor.service.js';
-import { LlmParserService } from '../services/llm-parser.service.js';
+import {
+  classifyRecipePlausibility,
+  LlmParserService,
+  NonRecipeContentError,
+  NOT_A_RECIPE_PRIMARY_MESSAGE,
+  UncertainRecipeError,
+} from '../services/llm-parser.service.js';
 import { TrendDiscoveryService } from '../services/trend-discovery.service.js';
 import { AuthService } from '../services/auth.service.js';
 import { SyncService } from '../services/sync.service.js';
@@ -175,10 +181,11 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
 
   // Synchronous fast extraction handler (supports /fast-parse and /extract alias)
   const handleFastExtraction = async (
-    request: FastifyRequest<{ Body: { sourceUrl?: string; url?: string; userId?: string; forceRefresh?: boolean; jobId?: string } }>,
+    request: FastifyRequest<{ Body: { sourceUrl?: string; url?: string; userId?: string; forceRefresh?: boolean; jobId?: string; confirmSaveAnyway?: boolean } }>,
     reply: FastifyReply
   ) => {
-    const body = (request.body || {}) as { sourceUrl?: string; url?: string; userId?: string; forceRefresh?: boolean; jobId?: string };
+    const body = (request.body || {}) as { sourceUrl?: string; url?: string; userId?: string; forceRefresh?: boolean; jobId?: string; confirmSaveAnyway?: boolean };
+    const confirmSaveAnyway = Boolean(body.confirmSaveAnyway);
     const rawUrl = body.sourceUrl || body.url;
     if (!rawUrl || typeof rawUrl !== 'string') {
       return reply.status(400).send({
@@ -278,6 +285,17 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
             if (!shouldBypassLegacyIgPost) {
               const rawCachedRecipes = Array.isArray(cachedData.recipes) ? cachedData.recipes : [cachedData];
               const cachedRecipes = await parser.postProcessCachedRecipes(rawCachedRecipes);
+              // Guard against previously cached hallucinated non-recipes
+              if (cachedRecipes.length > 0) {
+                const cachePlausibility = classifyRecipePlausibility({ recipe: cachedRecipes[0] });
+                if (cachePlausibility.verdict === 'not_a_recipe') {
+                  throw new NonRecipeContentError(
+                    cachePlausibility.reasonCode || 'non_culinary_content',
+                    cachePlausibility.subMessage || 'התוכן אינו מתאר מתכון אוכל או הוראות בישול',
+                    cachePlausibility.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+                  );
+                }
+              }
               for (const r of cachedRecipes) {
                 storage.save(r);
               }
@@ -343,7 +361,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
             }
           }
 
-          const recipes = await parser.parseToRecipes(raw);
+          const recipes = await parser.parseToRecipes(raw, { confirmSaveAnyway });
           for (const r of recipes) {
             storage.save(r);
           }
@@ -423,6 +441,30 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         ...(primary || {}),
       });
     } catch (err: any) {
+      if (err instanceof UncertainRecipeError) {
+        return reply.status(200).send({
+          success: true,
+          needsConfirmation: true,
+          uncertainRecipe: true,
+          message: err.message,
+          reason: err.reason,
+          candidateRecipe: err.candidateRecipe,
+          persistedToCloud: false,
+          jobId: trackedJob.jobId,
+          jobToken,
+        });
+      }
+      if (err instanceof NonRecipeContentError) {
+        return reply.status(422).send({
+          statusCode: 422,
+          error: 'NOT_A_RECIPE',
+          code: 'NOT_A_RECIPE',
+          reasonCode: err.reasonCode,
+          message: err.message,
+          subMessage: err.subMessage,
+          jobId: trackedJob.jobId,
+        });
+      }
       const message = err?.message || 'לא הצלחנו לחלץ את המתכון מהקישור הזה — ייתכן שהפוסט פרטי, חסום לגישה או שאין בו טקסט מתכון.';
       const statusCode = err?.statusCode === 400 ? 400 : 422;
       return reply.status(statusCode).send({
@@ -465,6 +507,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           sharedSlideCount?: number;
         };
         userId?: string;
+        confirmSaveAnyway?: boolean;
       };
     }>,
     reply: FastifyReply
@@ -536,6 +579,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         groupLabel: typeof body.groupLabel === 'string' && body.groupLabel.trim() ? body.groupLabel.trim() : 'מתכוני קרוסלה',
         captionText: typeof body.captionText === 'string' ? body.captionText : undefined,
         totalDishes: Math.max(2, Number(body.totalDishes) || 2),
+        confirmSaveAnyway: Boolean(body.confirmSaveAnyway),
         dish: {
           dishId,
           slideIndex: Math.max(1, Number(dish.slideIndex) || 1),
@@ -587,6 +631,30 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         usage: latestUsage,
       });
     } catch (err: any) {
+      if (err instanceof UncertainRecipeError) {
+        return reply.status(200).send({
+          success: true,
+          needsConfirmation: true,
+          uncertainRecipe: true,
+          message: err.message,
+          reason: err.reason,
+          candidateRecipe: err.candidateRecipe,
+          persistedToCloud: false,
+          jobId: batchId,
+          jobToken,
+        });
+      }
+      if (err instanceof NonRecipeContentError) {
+        return reply.status(422).send({
+          statusCode: 422,
+          error: 'NOT_A_RECIPE',
+          code: 'NOT_A_RECIPE',
+          reasonCode: err.reasonCode,
+          message: err.message,
+          subMessage: err.subMessage,
+          jobId: batchId,
+        });
+      }
       const message = err?.message || 'לא הצלחנו לחלץ את המתכון מהשקופית הזו.';
       return reply.status(422).send({
         statusCode: 422,
@@ -599,10 +667,11 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
 
   // POST /api/v1/recipes/extract-content (P9 & FIX 1: Extract recipe from pasted text or uploaded screenshot/photo)
   fastify.post('/extract-content', { bodyLimit: 10 * 1024 * 1024 }, async (
-    request: FastifyRequest<{ Body: { text?: string; imageBase64?: string; mimeType?: string; userId?: string; jobId?: string } }>,
+    request: FastifyRequest<{ Body: { text?: string; imageBase64?: string; mimeType?: string; userId?: string; jobId?: string; confirmSaveAnyway?: boolean } }>,
     reply: FastifyReply
   ) => {
-    const body = (request.body || {}) as { text?: string; imageBase64?: string; mimeType?: string; userId?: string; jobId?: string };
+    const body = (request.body || {}) as { text?: string; imageBase64?: string; mimeType?: string; userId?: string; jobId?: string; confirmSaveAnyway?: boolean };
+    const confirmSaveAnyway = Boolean(body.confirmSaveAnyway);
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64.replace(/^data:image\/[a-zA-Z+]+;base64,/, '').trim() : '';
     const mimeType = typeof body.mimeType === 'string' && body.mimeType.startsWith('image/') ? body.mimeType : 'image/jpeg';
@@ -658,7 +727,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     const extractStartedAt = Date.now();
     let recipes;
     try {
-      recipes = await parser.parseToRecipes(raw);
+      recipes = await parser.parseToRecipes(raw, { confirmSaveAnyway });
     } catch (err: any) {
       const elapsedMs = Date.now() - extractStartedAt;
       const errMsg = err?.message ? String(err.message) : 'Extraction failed';
@@ -667,6 +736,30 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         status: 'failed',
         error: errMsg,
       });
+      if (err instanceof UncertainRecipeError) {
+        return reply.status(200).send({
+          success: true,
+          needsConfirmation: true,
+          uncertainRecipe: true,
+          message: err.message,
+          reason: err.reason,
+          candidateRecipe: err.candidateRecipe,
+          persistedToCloud: false,
+          jobId: trackedJob.jobId,
+          jobToken,
+        });
+      }
+      if (err instanceof NonRecipeContentError) {
+        return reply.status(422).send({
+          statusCode: 422,
+          error: 'NOT_A_RECIPE',
+          code: 'NOT_A_RECIPE',
+          reasonCode: err.reasonCode,
+          message: err.message,
+          subMessage: err.subMessage,
+          jobId: trackedJob.jobId,
+        });
+      }
       const isTimeout = err?.name === 'AbortError' || err?.name === 'TimeoutError' || /abort|timeout|timed out|ETIMEDOUT/i.test(errMsg);
       if (isTimeout) {
         request.log.error(
@@ -804,17 +897,32 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     'ggpht.com',
   ];
 
+  const NEUTRAL_PLACEHOLDER_SVG_BODY =
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
+    "<defs><linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#f4f7f5'/><stop offset='100%' stop-color='#e6ede9'/></linearGradient></defs>" +
+    "<rect width='400' height='300' fill='url(#npBg)'/>" +
+    "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
+    "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+    "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
+    "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
+    "<line x1='174' y1='162' x2='226' y2='162'/>" +
+    "<line x1='190' y1='134' x2='190' y2='148'/>" +
+    "<line x1='200' y1='130' x2='200' y2='148'/>" +
+    "<line x1='210' y1='134' x2='210' y2='148'/>" +
+    "</g></svg>";
+
   fastify.get('/image-proxy', async (request: FastifyRequest<{ Querystring: { url?: string; category?: string; title?: string; crop?: string } }>, reply: FastifyReply) => {
     const targetUrl = request.query?.url;
-    const category = request.query?.category;
-    const title = request.query?.title;
     const cropParam = request.query?.crop;
-    const defaultFallbackUrl = 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=600&auto=format&fit=crop';
-    const fallbackUrl = ((category || title)
-      ? parser.resolveThematicFoodImage(title || '', category ? [category] : [])
-      : undefined) || defaultFallbackUrl;
+    // Always fall back to the single neutral placeholder SVG — never substitute stock Unsplash food photos.
     const redirectToFallback = () =>
-      reply.header('Cache-Control', 'public, max-age=300').redirect(fallbackUrl, 302);
+      reply
+        .status(200)
+        .header('Content-Type', 'image/svg+xml; charset=utf-8')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cache-Control', 'public, max-age=300')
+        .header('Access-Control-Allow-Origin', '*')
+        .send(NEUTRAL_PLACEHOLDER_SVG_BODY);
 
     // If a crop was requested for a multi-dish slide, validate strictly; never serve an uncropped multi-dish slide on malformed crop!
     const requestedCropBox = cropParam ? parseCropParam(cropParam) : null;

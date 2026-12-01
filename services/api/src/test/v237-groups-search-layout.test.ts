@@ -156,16 +156,16 @@ describe('v2.3.7 (Build 56) Groups Search, Compact Sticky Header, 2-Column Grid 
     console.log(`[TEST END]: Pantry Search Back-to-Group & Bottom Nav Clearance PASSED (${Date.now() - t0}ms)`);
   });
 
-  test('4. Version v2.4.2 (Build 63) across web surfaces', () => {
+  test('4. Version v2.5.1 (Build 65) across web surfaces', () => {
     const t0 = Date.now();
-    console.log(`\n[TEST START]: Version v2.4.2 (Build 63) Across Web Surfaces | ${new Date().toISOString()}`);
+    console.log(`\n[TEST START]: Version v2.5.1 (Build 65) Across Web Surfaces | ${new Date().toISOString()}`);
 
-    assert.ok(appHtml.includes('v2.4.2 (Build 63)'), 'public/app.html must contain v2.4.2 (Build 63)');
-    assert.ok(swJs.includes('v2.4.2 (Build 63)'), 'public/sw.js must contain v2.4.2 (Build 63)');
-    assert.ok(adminHtml.includes('v2.4.2 (Build 63)'), 'public/admin.html must contain v2.4.2 (Build 63)');
-    console.log('[ASSERT]: v2.4.2 (Build 63) verified in public/app.html, public/sw.js, and public/admin.html');
+    assert.ok(appHtml.includes('v2.5.1 (Build 65)'), 'public/app.html must contain v2.5.1 (Build 65)');
+    assert.ok(swJs.includes('v2.5.1 (Build 65)'), 'public/sw.js must contain v2.5.1 (Build 65)');
+    assert.ok(adminHtml.includes('v2.5.1 (Build 65)'), 'public/admin.html must contain v2.5.1 (Build 65)');
+    console.log('[ASSERT]: v2.5.1 (Build 65) verified in public/app.html, public/sw.js, and public/admin.html');
 
-    console.log(`[TEST END]: Version v2.4.2 (Build 63) Across Web Surfaces PASSED (${Date.now() - t0}ms)`);
+    console.log(`[TEST END]: Version v2.5.1 (Build 65) Across Web Surfaces PASSED (${Date.now() - t0}ms)`);
   });
 
   test('5. v2.3.8 Groups Overview matches group names & subtitles alongside recipes', () => {

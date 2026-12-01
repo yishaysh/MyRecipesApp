@@ -22,6 +22,49 @@ export interface UserSession {
   proTier: string;
 }
 
+export interface GuestUserCheckInput {
+  id?: string | null;
+  userId?: string | null;
+  email?: string | null;
+}
+
+export interface CreateGuestSessionOptions {
+  existingGuestId?: string;
+  clientGuestKey?: string;
+}
+
+/**
+ * Single source of truth for classifying guest/anonymous user records.
+ * Matches `usr_guest_*`, `anon_*` IDs and `@guest.myrecipes.app` / `@guest.myrecipes.local` emails.
+ */
+export function isGuestUser(user: GuestUserCheckInput | null | undefined): boolean {
+  if (!user) return false;
+  const id = String(user.id ?? user.userId ?? '').trim().toLowerCase();
+  const email = String(user.email ?? '').trim().toLowerCase();
+  return (
+    id.startsWith('usr_guest_') ||
+    id.startsWith('anon_') ||
+    email.endsWith('@guest.myrecipes.app') ||
+    email.endsWith('@guest.myrecipes.local')
+  );
+}
+
+/**
+ * Derives a deterministic, collision-resistant guest user ID from a client-supplied
+ * stable session/device key so parallel or retried guest init calls resolve to one row.
+ */
+export function deriveDeterministicGuestId(clientGuestKey: unknown): string | null {
+  if (typeof clientGuestKey !== 'string') return null;
+  const trimmed = clientGuestKey.trim();
+  if (trimmed.length < 4 || trimmed.length > 256) return null;
+  const hash = crypto
+    .createHash('sha256')
+    .update(`myrecipes_guest_v1:${trimmed}`)
+    .digest('hex')
+    .slice(0, 20);
+  return `usr_guest_${hash}`;
+}
+
 export class AuthService {
   /**
    * Verify Google ID token against Google's public tokeninfo endpoint
@@ -141,6 +184,16 @@ export class AuthService {
       proTier,
     };
 
+    SyncService.upsertInMemoryUser({
+      id: actualUserId,
+      googleId: googleUser.sub,
+      email: googleUser.email,
+      name: googleUser.name || 'משתמש חדש',
+      avatarUrl: googleUser.picture || null,
+      isPro,
+      proTier,
+    });
+
     const token = jwt.sign(session, getJwtSecret(), { expiresIn: '30d' });
 
     return { user: session, token, entitlement };
@@ -148,21 +201,62 @@ export class AuthService {
 
   /**
    * Issue or resume an anonymous guest session bound to the browser's signed guest cookie
+   * or a deterministic clientGuestKey. Uses atomic INSERT ... ON CONFLICT (id) DO NOTHING
+   * so simultaneous parallel requests with the same key create at most one guest row.
    */
-  public static async createGuestSession(existingGuestId?: string): Promise<{ user: UserSession; token: string; entitlement: UserEntitlement }> {
-    const validExisting = typeof existingGuestId === 'string' && /^usr_guest_[a-zA-Z0-9_-]{4,80}$/.test(existingGuestId.trim());
+  public static async createGuestSession(
+    existingGuestIdOrOptions?: string | CreateGuestSessionOptions,
+  ): Promise<{ user: UserSession; token: string; entitlement: UserEntitlement }> {
+    const existingGuestId = typeof existingGuestIdOrOptions === 'string'
+      ? existingGuestIdOrOptions
+      : existingGuestIdOrOptions?.existingGuestId;
+    const clientGuestKey = typeof existingGuestIdOrOptions === 'object' && existingGuestIdOrOptions !== null
+      ? existingGuestIdOrOptions.clientGuestKey
+      : undefined;
+
+    const validExisting = typeof existingGuestId === 'string'
+      && /^usr_guest_[a-zA-Z0-9_-]{4,80}$/.test(existingGuestId.trim());
+    const deterministicId = !validExisting ? deriveDeterministicGuestId(clientGuestKey) : null;
+
     const guestId = validExisting
       ? existingGuestId!.trim()
-      : `usr_guest_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+      : (deterministicId || `usr_guest_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`);
 
-    await EntitlementService.ensureUserExists(guestId, `${guestId}@guest.myrecipes.app`, 'אורח');
+    const guestEmail = `${guestId}@guest.myrecipes.app`;
+    const db = getDb();
+    if (db) {
+      try {
+        await db
+          .insert(schema.users)
+          .values({
+            id: guestId,
+            email: guestEmail,
+            name: 'אורח',
+            isPro: false,
+            proTier: 'free',
+          })
+          .onConflictDoNothing({ target: schema.users.id });
+      } catch (err) {
+        console.error(`[AUTH] Atomic guest upsert failed for ${guestId}, falling back to ensureUserExists:`, err);
+        await EntitlementService.ensureUserExists(guestId, guestEmail, 'אורח');
+      }
+    }
+
     const entitlement = await EntitlementService.getEntitlement(guestId);
     const isPro = isEntitlementProActive(entitlement);
     const proTier = isPro ? (entitlement.plan === 'pro_vip' ? 'promo_vip' : entitlement.plan) : 'free';
 
+    SyncService.upsertInMemoryUser({
+      id: guestId,
+      email: guestEmail,
+      name: 'אורח',
+      isPro,
+      proTier,
+    });
+
     const session: UserSession = {
       userId: guestId,
-      email: `${guestId}@guest.myrecipes.app`,
+      email: guestEmail,
       name: 'אורח',
       isPro,
       proTier,
@@ -228,6 +322,13 @@ export class AuthService {
     await EntitlementService.ensureUserExists(session.userId, userEmail, userName);
     const entitlement = await EntitlementService.grantVipEntitlement(session.userId, 'promo_code');
     SyncService.inMemoryProUsers.add(session.userId);
+    SyncService.upsertInMemoryUser({
+      id: session.userId,
+      email: userEmail,
+      name: userName,
+      isPro: true,
+      proTier,
+    });
 
     const updatedSession: UserSession = {
       userId: session.userId,

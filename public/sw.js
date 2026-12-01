@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.4.2 (Build 63)';
+const CACHE_VERSION = 'v2.5.1 (Build 65)';
 const CACHE_NAME = 'my-recipes-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
 const APP_SHELL_URLS = [
   '/app',
@@ -74,6 +74,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/group-suggestions-engine.js' ||
     url.pathname === '/group-suggestions-sheet.js' ||
     url.pathname === '/organize-book-ui.js' ||
+    url.pathname === '/recipe-ratings-ui.js' ||
+    url.pathname === '/library-swipe-track.js' ||
+    url.pathname === '/neutral-placeholder.js' ||
     url.pathname.endsWith('.html');
 
   if (isNavigation) {

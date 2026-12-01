@@ -1,4 +1,5 @@
 import { pgTable, varchar, text, boolean, integer, timestamp, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const users = pgTable('users', {
   id: varchar('id', { length: 128 }).primaryKey(),
@@ -372,6 +373,7 @@ export const collections = pgTable('collections', {
   slug: varchar('slug', { length: 255 }).notNull().unique(),
   scope: varchar('scope', { length: 32 }).default('curated').notNull(),
   ownerUserId: varchar('owner_user_id', { length: 128 }),
+  starterKey: text('starter_key'),
   name: varchar('name', { length: 120 }).notNull(),
   subtitle: varchar('subtitle', { length: 80 }),
   description: text('description'),
@@ -385,6 +387,9 @@ export const collections = pgTable('collections', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   scopeOwnerIdx: index('collections_scope_owner_idx').on(table.scope, table.ownerUserId, table.sortOrder),
+  ownerStarterKeyUniqueIdx: uniqueIndex('collections_owner_starter_key_unique_idx')
+    .on(table.ownerUserId, table.starterKey)
+    .where(sql`${table.scope} = 'user' AND ${table.ownerUserId} IS NOT NULL AND ${table.starterKey} IS NOT NULL`),
 }));
 
 export const curatedSettings = pgTable('curated_settings', {
@@ -406,6 +411,20 @@ export const userPreferences = pgTable('user_preferences', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+// --- v2.5.0: Shared Recipe Ratings (1-5 Stars) ---
+
+export const recipeRatings = pgTable('recipe_ratings', {
+  id: text('id').primaryKey(),
+  recipeId: text('recipe_id').notNull(),
+  userId: text('user_id').notNull(),
+  stars: integer('stars').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  recipeUserUniqueIdx: uniqueIndex('recipe_ratings_recipe_user_unique_idx').on(table.recipeId, table.userId),
+  recipeIdIdx: index('recipe_ratings_recipe_id_idx').on(table.recipeId),
+}));
+
 export type User = typeof users.$inferSelect;
 export type UserEntitlementRow = typeof userEntitlements.$inferSelect;
 export type NewUserEntitlementRow = typeof userEntitlements.$inferInsert;
@@ -419,6 +438,8 @@ export type PromoCode = typeof promoCodes.$inferSelect;
 export type NewPromoCode = typeof promoCodes.$inferInsert;
 export type VipEmail = typeof vipEmails.$inferSelect;
 export type NewVipEmail = typeof vipEmails.$inferInsert;
+export type RecipeRatingRow = typeof recipeRatings.$inferSelect;
+export type NewRecipeRatingRow = typeof recipeRatings.$inferInsert;
 
 
 

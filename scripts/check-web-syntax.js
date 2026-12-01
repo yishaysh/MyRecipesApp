@@ -112,7 +112,14 @@ function runSyntaxGate(customTargets) {
       checkJsSource(fs.readFileSync(pantryUiPath, 'utf8'), 'public/pantry-search-ui.js', true);
       console.log('[SyntaxGate] PASS: public/pantry-search-ui.js (ESM)');
     }
-    for (const modName of ['group-suggestions-engine.js', 'group-suggestions-sheet.js', 'organize-book-ui.js']) {
+    for (const modName of [
+      'group-suggestions-engine.js',
+      'group-suggestions-sheet.js',
+      'organize-book-ui.js',
+      'recipe-ratings-ui.js',
+      'library-swipe-track.js',
+      'neutral-placeholder.js'
+    ]) {
       const modPath = path.join(REPO_ROOT, 'public', modName);
       if (fs.existsSync(modPath)) {
         checkJsSource(fs.readFileSync(modPath, 'utf8'), `public/${modName}`, true);

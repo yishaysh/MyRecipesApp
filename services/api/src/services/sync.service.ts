@@ -38,10 +38,68 @@ export interface UsageStatus {
   period: string;
 }
 
+export interface InMemoryUserRecord {
+  id: string;
+  googleId: string | null;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  isPro: boolean;
+  proTier: string;
+  proExpiresAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export class SyncService {
   public static inMemoryProUsers = new Set<string>();
   public static inMemoryUsageCounts = new Map<string, number>();
   public static inMemoryUserRecipes = new Map<string, any[]>();
+  public static inMemoryUsers = new Map<string, InMemoryUserRecord>();
+
+  public static upsertInMemoryUser(input: {
+    id: string;
+    googleId?: string | null;
+    email: string;
+    name?: string | null;
+    avatarUrl?: string | null;
+    isPro?: boolean;
+    proTier?: string;
+    proExpiresAt?: Date | null;
+  }): InMemoryUserRecord {
+    const existing = SyncService.inMemoryUsers.get(input.id);
+    const now = new Date();
+    const record: InMemoryUserRecord = existing
+      ? {
+          ...existing,
+          googleId: input.googleId !== undefined ? input.googleId : existing.googleId,
+          email: input.email || existing.email,
+          name: input.name !== undefined ? input.name : existing.name,
+          avatarUrl: input.avatarUrl !== undefined ? input.avatarUrl : existing.avatarUrl,
+          isPro: input.isPro !== undefined ? input.isPro : existing.isPro,
+          proTier: input.proTier !== undefined ? input.proTier : existing.proTier,
+          proExpiresAt: input.proExpiresAt !== undefined ? input.proExpiresAt : existing.proExpiresAt,
+          updatedAt: now,
+        }
+      : {
+          id: input.id,
+          googleId: input.googleId ?? null,
+          email: input.email,
+          name: input.name ?? null,
+          avatarUrl: input.avatarUrl ?? null,
+          isPro: Boolean(input.isPro),
+          proTier: input.proTier || 'free',
+          proExpiresAt: input.proExpiresAt ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+    SyncService.inMemoryUsers.set(input.id, record);
+    return record;
+  }
+
+  public static getInMemoryUsers(): InMemoryUserRecord[] {
+    return Array.from(SyncService.inMemoryUsers.values());
+  }
 
   static {
     EntitlementService.registerLegacyUsageHooks(
@@ -51,6 +109,12 @@ export class SyncService {
           SyncService.inMemoryProUsers.add(userId);
         } else {
           SyncService.inMemoryProUsers.delete(userId);
+        }
+        const existing = SyncService.inMemoryUsers.get(userId);
+        if (existing) {
+          existing.isPro = isPro;
+          existing.proTier = isPro ? (existing.proTier === 'free' ? 'pro_vip' : existing.proTier) : 'free';
+          existing.updatedAt = new Date();
         }
       },
     );
