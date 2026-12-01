@@ -52,7 +52,7 @@ const STARTER_SEED_PAYLOADS = [
   },
 ] as const;
 
-describe('MyRecipesApp v2.5.2 (Build 66) — Starter Groups Concurrency & Deduplication Migration', () => {
+describe('MyRecipesApp v2.5.3 (Build 67) — Starter Groups Concurrency & Deduplication Migration', () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
 
   before(async () => {

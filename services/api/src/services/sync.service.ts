@@ -1,8 +1,73 @@
-import { eq, and, sql, desc } from 'drizzle-orm';
-import { getDb, schema } from '../db/index.js';
+import crypto from 'node:crypto';
+import { eq, and, or, sql, desc, inArray } from 'drizzle-orm';
+import { getDb, ensureRecipeTombstonesTable, schema } from '../db/index.js';
 import { EntitlementService, isEntitlementProActive } from './entitlement.service.js';
 import { GrowthStoreService } from './growth-store.service.js';
 import { CuratedCollectionsService } from './curated-collections.service.js';
+
+export interface RecipeTombstone {
+  id?: string;
+  recipeId: string;
+  sourceUrlHash: string | null;
+  deletedAt: string;
+}
+
+/**
+ * Deterministic normalization of a recipe source URL for tombstone hashing:
+ * - Trims and lowercases
+ * - Strips leading `www.`
+ * - Strips tracking query params (`utm_*`, `igsh`, `igshid`, `fbclid`, `si`, `s`, `ref`, etc.)
+ * - Strips trailing slash from pathname
+ */
+export function normalizeSourceUrl(url: string): string {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+
+  try {
+    const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const exactTrackingParams = new Set([
+      'igsh', 'igshid', 'fbclid', 'si', 's', 'ref', 'source',
+      'mibextid', 'dlrf', 'rdid', 'share_app_id', 'is_from_webapp',
+      'sender_device', 'xtok', 'rpxt', 'exln', 'srtk', 'share_id',
+    ]);
+
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      const lower = key.toLowerCase();
+      if (lower.startsWith('utm_') || exactTrackingParams.has(lower)) {
+        parsed.searchParams.delete(key);
+      }
+    }
+
+    parsed.searchParams.sort();
+    const pathname = parsed.pathname.toLowerCase().replace(/\/+$/, '');
+    const search = parsed.searchParams.toString().toLowerCase();
+    const protocol = parsed.protocol.toLowerCase() || 'https:';
+    return `${protocol}//${host}${pathname}${search ? `?${search}` : ''}`;
+  } catch {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\/(www\.)?/, 'https://')
+      .split('?')[0]
+      .replace(/\/+$/, '');
+  }
+}
+
+export const normalizeRecipeSourceUrl = normalizeSourceUrl;
+
+/**
+ * Computes a deterministic SHA-256 hex hash of the normalized recipe source URL,
+ * or null if the URL is empty.
+ */
+export function hashSourceUrl(url: string | null | undefined): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const normalized = normalizeSourceUrl(url);
+  if (!normalized) return null;
+  return crypto.createHash('sha256').update(normalized).digest('hex');
+}
+
+export const hashRecipeSourceUrl = hashSourceUrl;
 
 export const FREE_MONTHLY_EXTRACTIONS = 5;
 
@@ -56,6 +121,11 @@ export class SyncService {
   public static inMemoryUsageCounts = new Map<string, number>();
   public static inMemoryUserRecipes = new Map<string, any[]>();
   public static inMemoryUsers = new Map<string, InMemoryUserRecord>();
+  public static inMemoryTombstones = new Map<string, Map<string, RecipeTombstone>>();
+  private static tombstonesTableEnsured = false;
+
+  public static normalizeRecipeSourceUrl = normalizeRecipeSourceUrl;
+  public static hashRecipeSourceUrl = hashRecipeSourceUrl;
 
   public static upsertInMemoryUser(input: {
     id: string;
@@ -603,9 +673,13 @@ export class SyncService {
    * Pull all cloud recipes for user (sorted by pinned first, then newest)
    */
   public static async pullRecipes(userId: string): Promise<any[]> {
+    const activeTombstones = await this.getTombstones(userId);
     const db = getDb();
     if (!db) {
-      return [...(SyncService.inMemoryUserRecipes.get(userId) || [])];
+      const mem = [...(SyncService.inMemoryUserRecipes.get(userId) || [])];
+      return activeTombstones.length > 0
+        ? mem.filter((r) => !this.isRecipeTombstoned(r, activeTombstones))
+        : mem;
     }
 
     try {
@@ -613,7 +687,7 @@ export class SyncService {
         .where(eq(schema.recipes.userId, userId))
         .orderBy(desc(schema.recipes.isPinned), desc(schema.recipes.createdAt));
 
-      return rows.map((r) => {
+      const mapped = rows.map((r) => {
         const meta = (r.nutrition && typeof r.nutrition === 'object' ? (r.nutrition as any).__meta : null) || {};
         return {
           id: r.id,
@@ -653,6 +727,9 @@ export class SyncService {
           updatedAt: r.updatedAt.toISOString(),
         };
       });
+      return activeTombstones.length > 0
+        ? mapped.filter((r) => !this.isRecipeTombstoned(r, activeTombstones))
+        : mapped;
     } catch (err) {
       console.error('[SYNC] Error pulling recipes from Neon DB:', err);
       return [];
@@ -780,15 +857,28 @@ export class SyncService {
     if (!Array.isArray(recipesList) || recipesList.length === 0) {
       return { savedCount: 0 };
     }
+
+    let activeTombstones = await this.getTombstones(userId);
+    if (activeTombstones.length > 0) {
+      activeTombstones = await this.clearTombstonesForRestoredRecipes(userId, recipesList, activeTombstones);
+    }
+    const filteredRecipes = activeTombstones.length > 0
+      ? recipesList.filter((r) => !this.isRecipeTombstoned(r, activeTombstones))
+      : recipesList;
+
+    if (filteredRecipes.length === 0) {
+      return { savedCount: 0 };
+    }
+
     const db = getDb();
     if (!db) {
       const existing = SyncService.inMemoryUserRecipes.get(userId) || [];
-      const merged = this.deduplicateRecipes([...existing, ...recipesList]);
+      const merged = this.deduplicateRecipes([...existing, ...filteredRecipes]);
       SyncService.inMemoryUserRecipes.set(userId, merged);
-      return { savedCount: recipesList.length };
+      return { savedCount: filteredRecipes.length };
     }
 
-    const validRecipes = recipesList.filter(r => r && r.title);
+    const validRecipes = filteredRecipes.filter(r => r && r.title);
     if (validRecipes.length === 0) {
       return { savedCount: 0 };
     }
@@ -1105,29 +1195,489 @@ export class SyncService {
   }
 
   /**
-   * Deletes a synced recipe from a user's book, immediately revokes any active
+   * Ensures the durable `recipe_tombstones` table and indexes exist in Postgres
+   * without requiring a manual migration step.
+   */
+  public static async ensureRecipeTombstonesTable(): Promise<void> {
+    if (SyncService.tombstonesTableEnsured) return;
+    await ensureRecipeTombstonesTable();
+    SyncService.tombstonesTableEnsured = true;
+  }
+
+  /**
+   * Returns all active deletion tombstones for a user.
+   */
+  public static async getTombstones(userId: string): Promise<RecipeTombstone[]> {
+    const db = getDb();
+    if (!db) {
+      const map = SyncService.inMemoryTombstones.get(userId);
+      return map
+        ? Array.from(map.values()).map((t) => ({ ...t, id: t.recipeId }))
+        : [];
+    }
+
+    try {
+      await this.ensureRecipeTombstonesTable();
+      const rows = await db
+        .select()
+        .from(schema.recipeTombstones)
+        .where(eq(schema.recipeTombstones.userId, userId));
+      return rows.map((r) => ({
+        id: r.recipeId,
+        recipeId: r.recipeId,
+        sourceUrlHash: r.sourceUrlHash || null,
+        deletedAt: r.deletedAt.toISOString(),
+      }));
+    } catch (err) {
+      console.error('[SYNC] Failed to load tombstones from Neon DB:', err);
+      const map = SyncService.inMemoryTombstones.get(userId);
+      return map
+        ? Array.from(map.values()).map((t) => ({ ...t, id: t.recipeId }))
+        : [];
+    }
+  }
+
+  /**
+   * Alias returning `{ id, recipeId, deletedAt, sourceUrlHash }` for API consumers.
+   */
+  public static async getUserTombstones(
+    userId: string
+  ): Promise<Array<{ id: string; recipeId: string; deletedAt: string; sourceUrlHash: string | null }>> {
+    const list = await this.getTombstones(userId);
+    return list.map((t) => ({
+      id: t.recipeId,
+      recipeId: t.recipeId,
+      deletedAt: t.deletedAt,
+      sourceUrlHash: t.sourceUrlHash ?? null,
+    }));
+  }
+
+  /**
+   * Explicitly restores a tombstoned recipe (e.g., user clicked Undo or Restore),
+   * clearing any tombstone matching `recipeId` or `sourceUrl`'s hash.
+   */
+  public static async restoreTombstonedRecipe(
+    userId: string,
+    recipeId: string,
+    sourceUrl?: string | null
+  ): Promise<{ restored: boolean }> {
+    const cleanId = String(recipeId || '').trim();
+    const urlHash = sourceUrl ? hashSourceUrl(sourceUrl) : null;
+    if (!cleanId && !urlHash) {
+      return { restored: false };
+    }
+
+    const db = getDb();
+    if (!db) {
+      const map = SyncService.inMemoryTombstones.get(userId);
+      if (!map || map.size === 0) return { restored: false };
+      let removed = false;
+      if (cleanId && map.delete(cleanId)) {
+        removed = true;
+      }
+      if (urlHash) {
+        for (const [key, t] of Array.from(map.entries())) {
+          if (t.sourceUrlHash && t.sourceUrlHash === urlHash) {
+            map.delete(key);
+            removed = true;
+          }
+        }
+      }
+      return { restored: removed };
+    }
+
+    try {
+      await this.ensureRecipeTombstonesTable();
+      const conditions = [];
+      if (cleanId) {
+        conditions.push(eq(schema.recipeTombstones.recipeId, cleanId));
+      }
+      if (urlHash) {
+        conditions.push(eq(schema.recipeTombstones.sourceUrlHash, urlHash));
+      }
+      const matchClause = conditions.length > 1 ? or(...conditions) : conditions[0];
+      const deletedRows = await db
+        .delete(schema.recipeTombstones)
+        .where(and(eq(schema.recipeTombstones.userId, userId), matchClause))
+        .returning({ id: schema.recipeTombstones.id });
+      return { restored: deletedRows.length > 0 };
+    } catch (err) {
+      console.error('[SYNC] Failed to restore tombstoned recipe in Neon DB:', err);
+      return { restored: false };
+    }
+  }
+
+  /**
+   * Filters `recipes` against `tombstones` using the conflict rule:
+   * - Delete wins over a stale copy (matching `id` OR `sourceUrlHash`)
+   *   UNLESS `recipe.explicitlyRestored === true && Date.parse(recipe.updatedAt) > Date.parse(tombstone.deletedAt)`.
+   * - If explicitly restored & edited after deletion, clears that tombstone so it persists.
+   */
+  public static async filterRecipesByTombstones(
+    userId: string,
+    recipes: any[],
+    tombstones?: RecipeTombstone[]
+  ): Promise<any[]> {
+    if (!Array.isArray(recipes) || recipes.length === 0) {
+      return [];
+    }
+    let activeTombstones = tombstones ?? (await this.getTombstones(userId));
+    if (activeTombstones.length === 0) {
+      return recipes;
+    }
+    activeTombstones = await this.clearTombstonesForRestoredRecipes(userId, recipes, activeTombstones);
+    if (activeTombstones.length === 0) {
+      return recipes;
+    }
+    return recipes.filter((r) => !this.isRecipeTombstoned(r, activeTombstones));
+  }
+
+  /**
+   * Records client-originated tombstones and removes matching recipes unless explicitly restored after deletion.
+   */
+  public static async recordTombstones(
+    userId: string,
+    tombstones: Array<
+      | string
+      | {
+          recipeId?: string;
+          id?: string;
+          sourceUrl?: string | null;
+          sourceUrlHash?: string | null;
+          deletedAt?: string | Date;
+        }
+    >
+  ): Promise<RecipeTombstone[]> {
+    if (!Array.isArray(tombstones) || tombstones.length === 0) {
+      return await this.getTombstones(userId);
+    }
+    const normalizedInput = tombstones
+      .map((t) => (typeof t === 'string' ? { recipeId: t } : t))
+      .filter((t) => Boolean(t && (t.recipeId || t.id)));
+
+    // Enrich missing sourceUrlHash from existing stored recipes before deleting them
+    const existingRecipes = await this.pullRecipes(userId);
+    const byId = new Map<string, any>(existingRecipes.map((r) => [r.id, r]));
+    const enriched = normalizedInput.map((t) => {
+      const rid = String(t.recipeId || t.id || '').trim();
+      const existing = byId.get(rid);
+      const sourceUrl = t.sourceUrl ?? existing?.sourceUrl ?? null;
+      return {
+        ...t,
+        recipeId: rid,
+        sourceUrl,
+        sourceUrlHash: t.sourceUrlHash ?? (sourceUrl ? hashSourceUrl(sourceUrl) : null),
+      };
+    });
+
+    return await this.mergeTombstones(userId, enriched);
+  }
+
+  /**
+   * Checks whether a recipe is suppressed by any active tombstone.
+   * A recipe is NOT tombstoned if `explicitlyRestored === true` AND its
+   * `updatedAt` timestamp is strictly newer than the matching tombstone's `deletedAt`.
+   */
+  public static isRecipeTombstoned(recipe: any, tombstones: RecipeTombstone[]): boolean {
+    if (!recipe || !Array.isArray(tombstones) || tombstones.length === 0) {
+      return false;
+    }
+
+    const recipeId = typeof recipe.id === 'string' ? recipe.id.trim() : '';
+    const sourceUrlHash = recipe.sourceUrl ? hashRecipeSourceUrl(recipe.sourceUrl) : null;
+    const isExplicitlyRestored = Boolean(
+      recipe.explicitlyRestored || recipe?.nutrition?.__meta?.explicitlyRestored
+    );
+    const updatedAtMs = recipe.updatedAt ? new Date(recipe.updatedAt).getTime() : 0;
+
+    for (const t of tombstones) {
+      if (!t) continue;
+      const matchesId = Boolean(recipeId && t.recipeId === recipeId);
+      const matchesUrl = Boolean(sourceUrlHash && t.sourceUrlHash && sourceUrlHash === t.sourceUrlHash);
+      if (!matchesId && !matchesUrl) continue;
+
+      const deletedAtMs = t.deletedAt ? new Date(t.deletedAt).getTime() : 0;
+      const restoredAfterDelete =
+        isExplicitlyRestored &&
+        !Number.isNaN(updatedAtMs) &&
+        !Number.isNaN(deletedAtMs) &&
+        updatedAtMs > deletedAtMs;
+
+      if (!restoredAfterDelete) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * Clears matching tombstones for recipes that were explicitly restored
+   * (`explicitlyRestored === true` with `updatedAt > deletedAt`) so they remain
+   * in the user's library on subsequent syncs.
+   */
+  public static async clearTombstonesForRestoredRecipes(
+    userId: string,
+    recipes: any[],
+    currentTombstones?: RecipeTombstone[]
+  ): Promise<RecipeTombstone[]> {
+    const tombstones = currentTombstones ?? (await this.getTombstones(userId));
+    if (!Array.isArray(recipes) || recipes.length === 0 || tombstones.length === 0) {
+      return tombstones;
+    }
+
+    const recipeIdsToClear = new Set<string>();
+    for (const recipe of recipes) {
+      if (!recipe) continue;
+      const isExplicitlyRestored = Boolean(
+        recipe.explicitlyRestored || recipe?.nutrition?.__meta?.explicitlyRestored
+      );
+      if (!isExplicitlyRestored) continue;
+
+      const updatedAtMs = recipe.updatedAt ? new Date(recipe.updatedAt).getTime() : 0;
+      if (Number.isNaN(updatedAtMs)) continue;
+
+      const recipeId = typeof recipe.id === 'string' ? recipe.id.trim() : '';
+      const sourceUrlHash = recipe.sourceUrl ? hashRecipeSourceUrl(recipe.sourceUrl) : null;
+
+      for (const t of tombstones) {
+        const matchesId = Boolean(recipeId && t.recipeId === recipeId);
+        const matchesUrl = Boolean(sourceUrlHash && t.sourceUrlHash && sourceUrlHash === t.sourceUrlHash);
+        if (!matchesId && !matchesUrl) continue;
+
+        const deletedAtMs = t.deletedAt ? new Date(t.deletedAt).getTime() : 0;
+        if (!Number.isNaN(deletedAtMs) && updatedAtMs > deletedAtMs) {
+          recipeIdsToClear.add(t.recipeId);
+        }
+      }
+    }
+
+    if (recipeIdsToClear.size === 0) {
+      return tombstones;
+    }
+
+    const db = getDb();
+    if (!db) {
+      const map = SyncService.inMemoryTombstones.get(userId);
+      if (map) {
+        for (const id of recipeIdsToClear) {
+          map.delete(id);
+        }
+      }
+    } else {
+      try {
+        await this.ensureRecipeTombstonesTable();
+        await db
+          .delete(schema.recipeTombstones)
+          .where(
+            and(
+              eq(schema.recipeTombstones.userId, userId),
+              inArray(schema.recipeTombstones.recipeId, Array.from(recipeIdsToClear))
+            )
+          );
+      } catch (err) {
+        console.error('[SYNC] Failed to clear restored tombstones in Neon DB:', err);
+      }
+    }
+
+    return tombstones.filter((t) => !recipeIdsToClear.has(t.recipeId));
+  }
+
+  /**
+   * Upserts incoming tombstones (keeping the latest `deletedAt` per `recipeId`)
+   * and purges any matching recipes from storage unless explicitly restored after `deletedAt`.
+   */
+  public static async mergeTombstones(
+    userId: string,
+    incomingTombstones: Array<{
+      recipeId?: string;
+      id?: string;
+      sourceUrl?: string | null;
+      sourceUrlHash?: string | null;
+      deletedAt?: string | Date;
+    }>
+  ): Promise<RecipeTombstone[]> {
+    const normalized: RecipeTombstone[] = [];
+    if (Array.isArray(incomingTombstones)) {
+      for (const raw of incomingTombstones) {
+        if (!raw) continue;
+        const recipeId = String(raw.recipeId || raw.id || '').trim();
+        if (!recipeId) continue;
+
+        let sourceUrlHash = typeof raw.sourceUrlHash === 'string' && raw.sourceUrlHash.trim()
+          ? raw.sourceUrlHash.trim()
+          : null;
+        if (!sourceUrlHash && typeof raw.sourceUrl === 'string' && raw.sourceUrl.trim()) {
+          sourceUrlHash = hashRecipeSourceUrl(raw.sourceUrl);
+        }
+
+        const parsedDate = raw.deletedAt ? new Date(raw.deletedAt) : new Date();
+        const deletedAt = Number.isNaN(parsedDate.getTime())
+          ? new Date().toISOString()
+          : parsedDate.toISOString();
+
+        normalized.push({ recipeId, sourceUrlHash, deletedAt });
+      }
+    }
+
+    const db = getDb();
+    if (!db) {
+      let map = SyncService.inMemoryTombstones.get(userId);
+      if (!map) {
+        map = new Map<string, RecipeTombstone>();
+        SyncService.inMemoryTombstones.set(userId, map);
+      }
+
+      for (const item of normalized) {
+        const existing = map.get(item.recipeId);
+        if (!existing) {
+          map.set(item.recipeId, item);
+        } else {
+          const existingMs = new Date(existing.deletedAt).getTime();
+          const incomingMs = new Date(item.deletedAt).getTime();
+          const latestDeletedAt = incomingMs >= existingMs ? item.deletedAt : existing.deletedAt;
+          map.set(item.recipeId, {
+            recipeId: item.recipeId,
+            sourceUrlHash: item.sourceUrlHash || existing.sourceUrlHash || null,
+            deletedAt: latestDeletedAt,
+          });
+        }
+      }
+
+      const allTombstones = Array.from(map.values()).map((t) => ({ ...t, id: t.recipeId }));
+      if (allTombstones.length > 0) {
+        const existingRecipes = SyncService.inMemoryUserRecipes.get(userId) || [];
+        const remainingRecipes = existingRecipes.filter(
+          (r) => !this.isRecipeTombstoned(r, allTombstones)
+        );
+        if (remainingRecipes.length !== existingRecipes.length) {
+          SyncService.inMemoryUserRecipes.set(userId, remainingRecipes);
+        }
+      }
+
+      return allTombstones;
+    }
+
+    try {
+      await this.ensureRecipeTombstonesTable();
+      if (normalized.length > 0) {
+        await EntitlementService.ensureUserExists(userId);
+      }
+
+      for (const item of normalized) {
+        const deletedDate = new Date(item.deletedAt);
+        const tombstoneRowId = `tmb_${userId}_${item.recipeId}`.slice(0, 128);
+        await db
+          .insert(schema.recipeTombstones)
+          .values({
+            id: tombstoneRowId,
+            userId,
+            recipeId: item.recipeId,
+            sourceUrlHash: item.sourceUrlHash,
+            deletedAt: deletedDate,
+          })
+          .onConflictDoUpdate({
+            target: [schema.recipeTombstones.userId, schema.recipeTombstones.recipeId],
+            set: {
+              deletedAt: sql`GREATEST(${schema.recipeTombstones.deletedAt}, ${deletedDate})`,
+              sourceUrlHash: sql`COALESCE(${item.sourceUrlHash}, ${schema.recipeTombstones.sourceUrlHash})`,
+            },
+          });
+      }
+
+      const allTombstones = await this.getTombstones(userId);
+      if (allTombstones.length > 0) {
+        const existingRows = await db
+          .select({
+            id: schema.recipes.id,
+            sourceUrl: schema.recipes.sourceUrl,
+            nutrition: schema.recipes.nutrition,
+            updatedAt: schema.recipes.updatedAt,
+          })
+          .from(schema.recipes)
+          .where(eq(schema.recipes.userId, userId));
+
+        const idsToDelete = existingRows
+          .filter((row) => this.isRecipeTombstoned(row, allTombstones))
+          .map((row) => row.id);
+
+        if (idsToDelete.length > 0) {
+          await db
+            .delete(schema.recipes)
+            .where(and(eq(schema.recipes.userId, userId), inArray(schema.recipes.id, idsToDelete)));
+        }
+      }
+
+      return allTombstones;
+    } catch (err) {
+      console.error('[SYNC] Failed to merge tombstones in Neon DB:', err);
+      return await this.getTombstones(userId);
+    }
+  }
+
+  /**
+   * Deletes a synced recipe from a user's book, records a durable tombstone
+   * (including its normalized `sourceUrlHash`), immediately revokes any active
    * single-recipe share link referencing that recipe (leaving book snapshots and
    * recipient saved copies intact per deletion policy), and removes the recipe ID
    * from every personal cloud collection owned by the user.
    */
   public static async deleteUserRecipe(
     userId: string,
-    recipeId: string
-  ): Promise<{ deleted: boolean; revokedShares: number; cleanedCollections: number }> {
+    recipeId: string,
+    opts?: { sourceUrl?: string | null; deletedAt?: string | Date }
+  ): Promise<{ deleted: boolean; revokedShares: number; cleanedCollections: number; tombstone: RecipeTombstone }> {
     const db = getDb();
     let deleted = false;
+    let sourceUrl: string | null = opts?.sourceUrl ?? null;
+
     if (!db) {
       const existing = SyncService.inMemoryUserRecipes.get(userId) || [];
+      const found = existing.find((r) => r.id === recipeId);
+      if (!sourceUrl && found?.sourceUrl) {
+        sourceUrl = found.sourceUrl;
+      }
       const next = existing.filter((r) => r.id !== recipeId);
       deleted = next.length < existing.length;
       SyncService.inMemoryUserRecipes.set(userId, next);
     } else {
+      if (!sourceUrl) {
+        try {
+          const rows = await db
+            .select({ sourceUrl: schema.recipes.sourceUrl })
+            .from(schema.recipes)
+            .where(and(eq(schema.recipes.userId, userId), eq(schema.recipes.id, recipeId)))
+            .limit(1);
+          if (rows.length > 0 && rows[0].sourceUrl) {
+            sourceUrl = rows[0].sourceUrl;
+          }
+        } catch (err) {
+          console.error('[SYNC] Failed to look up sourceUrl before delete:', err);
+        }
+      }
       await db.delete(schema.recipes).where(and(eq(schema.recipes.userId, userId), eq(schema.recipes.id, recipeId)));
       deleted = true;
     }
+
+    const sourceUrlHash = sourceUrl ? hashRecipeSourceUrl(sourceUrl) : null;
+    const deletedAtIso = opts?.deletedAt
+      ? (() => {
+          const d = new Date(opts.deletedAt);
+          return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+        })()
+      : new Date().toISOString();
+
+    const tombstone: RecipeTombstone = {
+      recipeId,
+      sourceUrlHash,
+      deletedAt: deletedAtIso,
+    };
+
+    await this.mergeTombstones(userId, [tombstone]);
+
     const revokedShares = await GrowthStoreService.revokeSharesForDeletedRecipe(userId, recipeId);
     const cleanedCollections = await CuratedCollectionsService.removeRecipeFromUserCollections(userId, recipeId);
-    return { deleted, revokedShares, cleanedCollections };
+    return { deleted, revokedShares, cleanedCollections, tombstone };
   }
 }
 
