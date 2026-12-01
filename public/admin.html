@@ -1020,6 +1020,12 @@
       overflow: hidden;
     }
 
+    .dark-theme .discover-thumb[data-placeholder="1"],
+    .dark-theme .curated-row-thumb[data-placeholder="1"] {
+      background: var(--adm-surface-2);
+      border-color: var(--adm-border);
+    }
+
     .discover-meta {
       min-width: 0;
       flex: 1;
@@ -1490,7 +1496,7 @@
         </button>
       </nav>
       <div class="sidebar-footer">
-        גרסה v2.5.1 (Build 65)<br>
+        גרסה v2.5.2 (Build 66)<br>
         סביבת ייצור ענן
       </div>
     </aside>
@@ -2136,6 +2142,64 @@
     let usersFilter = 'all';
     let usersSearchTimer = null;
 
+    // Canonical neutral cooking-icon placeholder SVG (matches public/neutral-placeholder.js)
+    const ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
+      "<defs>" +
+      "<linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'>" +
+      "<stop offset='0%' stop-color='#f4f7f5'/>" +
+      "<stop offset='100%' stop-color='#e6ede9'/>" +
+      "</linearGradient>" +
+      "</defs>" +
+      "<rect width='400' height='300' fill='url(#npBg)'/>" +
+      "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
+      "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+      "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
+      "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
+      "<line x1='174' y1='162' x2='226' y2='162'/>" +
+      "<line x1='190' y1='134' x2='190' y2='148'/>" +
+      "<line x1='200' y1='130' x2='200' y2='148'/>" +
+      "<line x1='210' y1='134' x2='210' y2='148'/>" +
+      "</g>" +
+      "</svg>";
+
+    const ADMIN_NEUTRAL_PLACEHOLDER_SVG =
+      'data:image/svg+xml;utf8,' + encodeURIComponent(ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG);
+    window.ADMIN_NEUTRAL_PLACEHOLDER_SVG = ADMIN_NEUTRAL_PLACEHOLDER_SVG;
+
+    // Dark-mode neutral cooking-icon placeholder SVG (driven strictly by .dark-theme)
+    const ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG_DARK =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
+      "<defs>" +
+      "<linearGradient id='npBgDark' x1='0%' y1='0%' x2='100%' y2='100%'>" +
+      "<stop offset='0%' stop-color='#1e293b'/>" +
+      "<stop offset='100%' stop-color='#0f172a'/>" +
+      "</linearGradient>" +
+      "</defs>" +
+      "<rect width='400' height='300' fill='url(#npBgDark)'/>" +
+      "<circle cx='200' cy='144' r='58' fill='#334155' fill-opacity='0.64' stroke='#475569' stroke-width='2'/>" +
+      "<g fill='none' stroke='#94a3b8' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+      "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
+      "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
+      "<line x1='174' y1='162' x2='226' y2='162'/>" +
+      "<line x1='190' y1='134' x2='190' y2='148'/>" +
+      "<line x1='200' y1='130' x2='200' y2='148'/>" +
+      "<line x1='210' y1='134' x2='210' y2='148'/>" +
+      "</g>" +
+      "</svg>";
+
+    const ADMIN_NEUTRAL_PLACEHOLDER_SVG_DARK =
+      'data:image/svg+xml;utf8,' + encodeURIComponent(ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG_DARK);
+    window.ADMIN_NEUTRAL_PLACEHOLDER_SVG_DARK = ADMIN_NEUTRAL_PLACEHOLDER_SVG_DARK;
+
+    function getAdminNeutralPlaceholderSvg() {
+      const isDark =
+        (document.documentElement && document.documentElement.classList.contains('dark-theme')) ||
+        (document.body && document.body.classList.contains('dark-theme'));
+      return isDark ? ADMIN_NEUTRAL_PLACEHOLDER_SVG_DARK : ADMIN_NEUTRAL_PLACEHOLDER_SVG;
+    }
+    window.getAdminNeutralPlaceholderSvg = getAdminNeutralPlaceholderSvg;
+
     // Theme System Following App's my_recipes_theme
     function applyAdminThemeFromStorage() {
       let pref = 'light';
@@ -2164,6 +2228,14 @@
       if (meta) {
         meta.setAttribute('content', isDark ? '#0f172a' : '#064e3b');
       }
+
+      const placeholderSrc = getAdminNeutralPlaceholderSvg();
+      document.querySelectorAll('img[data-placeholder="1"]').forEach(function (img) {
+        if (img.getAttribute('src') !== placeholderSrc) {
+          img.setAttribute('src', placeholderSrc);
+        }
+      });
+
       return resolved;
     }
 
@@ -2189,31 +2261,6 @@
       return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
 
-    // Canonical neutral cooking-icon placeholder SVG (matches public/neutral-placeholder.js)
-    const ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG =
-      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
-      "<defs>" +
-      "<linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'>" +
-      "<stop offset='0%' stop-color='#f4f7f5'/>" +
-      "<stop offset='100%' stop-color='#e6ede9'/>" +
-      "</linearGradient>" +
-      "</defs>" +
-      "<rect width='400' height='300' fill='url(#npBg)'/>" +
-      "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
-      "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
-      "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
-      "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
-      "<line x1='174' y1='162' x2='226' y2='162'/>" +
-      "<line x1='190' y1='134' x2='190' y2='148'/>" +
-      "<line x1='200' y1='130' x2='200' y2='148'/>" +
-      "<line x1='210' y1='134' x2='210' y2='148'/>" +
-      "</g>" +
-      "</svg>";
-
-    const ADMIN_NEUTRAL_PLACEHOLDER_SVG =
-      'data:image/svg+xml;utf8,' + encodeURIComponent(ADMIN_RAW_NEUTRAL_PLACEHOLDER_SVG);
-    window.ADMIN_NEUTRAL_PLACEHOLDER_SVG = ADMIN_NEUTRAL_PLACEHOLDER_SVG;
-
     const ADMIN_STOCK_IMAGE_HOST_PATTERNS = [
       /(^|\.)images\.unsplash\.com$/i,
       /(^|\.)unsplash\.com$/i,
@@ -2236,7 +2283,7 @@
       if (typeof url !== 'string') return true;
       const trimmed = url.trim();
       if (!trimmed) return true;
-      if (trimmed === ADMIN_NEUTRAL_PLACEHOLDER_SVG) return false;
+      if (trimmed === ADMIN_NEUTRAL_PLACEHOLDER_SVG || trimmed === ADMIN_NEUTRAL_PLACEHOLDER_SVG_DARK) return false;
       if (/^data:image\/(?:jpeg|jpg|png|webp|gif|avif);/i.test(trimmed)) return false;
 
       if (/^data:image\/svg\+xml/i.test(trimmed)) {
@@ -2271,16 +2318,24 @@
       return false;
     }
 
+    function isAdminNeutralPlaceholderUrl(url) {
+      if (isAdminStockOrLegacyPlaceholderUrl(url)) return true;
+      const trimmed = String(url || '').trim();
+      return trimmed === ADMIN_NEUTRAL_PLACEHOLDER_SVG || trimmed === ADMIN_NEUTRAL_PLACEHOLDER_SVG_DARK;
+    }
+
     function resolveAdminRecipeThumb(url) {
-      if (isAdminStockOrLegacyPlaceholderUrl(url)) {
-        return ADMIN_NEUTRAL_PLACEHOLDER_SVG;
+      if (isAdminNeutralPlaceholderUrl(url)) {
+        return getAdminNeutralPlaceholderSvg();
       }
       return String(url).trim();
     }
 
     function renderAdminRecipeThumb(url, className, altText) {
-      const src = resolveAdminRecipeThumb(url);
-      return '<img class="' + esc(className || 'discover-thumb') + '" src="' + esc(src) + '" alt="' + esc(altText || '') + '" loading="lazy" onerror="this.onerror=null;this.src=ADMIN_NEUTRAL_PLACEHOLDER_SVG;" />';
+      const isPlaceholder = isAdminNeutralPlaceholderUrl(url);
+      const src = isPlaceholder ? getAdminNeutralPlaceholderSvg() : String(url).trim();
+      const placeholderAttr = isPlaceholder ? ' data-placeholder="1"' : '';
+      return '<img class="' + esc(className || 'discover-thumb') + '" src="' + esc(src) + '" alt="' + esc(altText || '') + '"' + placeholderAttr + ' loading="lazy" onerror="this.onerror=null;this.dataset.placeholder=\'1\';this.src=getAdminNeutralPlaceholderSvg();" />';
     }
 
     function renderTechValue(value, extraClass) {

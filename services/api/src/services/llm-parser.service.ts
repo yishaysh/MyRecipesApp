@@ -24,6 +24,16 @@ export interface DiscoveredDish {
   aiCompleted: boolean;
   cropBox?: NormalizedCropBox | null;
   sharedSlideCount?: number;
+  isRecipe?: boolean;
+  nonRecipeReason?: string;
+}
+
+export interface CarouselFilterResult {
+  kept: DiscoveredDish[];
+  dropped: Array<{ dish: DiscoveredDish; reasonCode: NonRecipeReasonCode; reason: string }>;
+  allRejected: boolean;
+  primaryReasonCode?: NonRecipeReasonCode;
+  primaryReason?: string;
 }
 
 export interface MultiDishDiscoveryResult {
@@ -55,6 +65,7 @@ export interface ParseRecipeOptions {
 }
 
 export const NOT_A_RECIPE_PRIMARY_MESSAGE = 'לא נמצא מתכון בתוכן הזה';
+export const NOT_A_RECIPE_LINK_MESSAGE = 'לא נמצא מתכון בקישור הזה. נראה שהתוכן אינו קשור לבישול.';
 export const UNCERTAIN_RECIPE_PRIMARY_MESSAGE = 'לא בטוח שזה מתכון - לשמור בכל זאת?';
 
 export class NonRecipeContentError extends Error {
@@ -112,28 +123,28 @@ const PRODUCT_URL_REGEX =
   /\/(?:product|products|shop|store|item|dp|cart|checkout)\b|peterthomasroth\./i;
 
 const PRODUCT_PROMO_REGEX =
-  /\b(add\s+to\s+cart|buy\s+now|shop\s+now|discount\s+code|promo\s+code|use\s+code|affiliate\s+link|limited\s+offer|free\s+shipping|sku:|firmx|eye_easy)\b|הוסף\s+לסל|קוד\s+קופון|קוד\s+הנחה|קישור\s+לרכישה|מחיר\s+מבצע|משלוח\s+חינם|לרכישה\s+באתר/i;
+  /\b(add\s+to\s+cart|buy\s+now|shop\s+now|discount\s+code|promo\s+code|use\s+code|affiliate\s+link|limited\s+offer|free\s+shipping|sku:|firmx|eye_easy|giveaway|sponsored|flash\s+sale)\b|הוסף\s+לסל|קוד\s+קופון|קוד\s+הנחה|קישור\s+לרכישה|מחיר\s+מבצע|משלוח\s+חינם|לרכישה\s+באתר|מבצע\s+(?:מטורף|בלעדי|מוגבל|חם|היום)|הנחה\s+של|מוצר\s+(?:חובה|מומלץ|חדש)/i;
 
 const FITNESS_WORKOUT_REGEX =
-  /\b(workout|fitness|stretching|stretches|mobility\s+routine|pilates|cardio|abs\s+workout|gym\s+routine|yoga\s+flow|qi\s*-?\s*gong|qigong|exercise\s+mat|yoga\s+mat|neck\s+rolls?|hip\s+circles?|knee\s+lifts?|push-?ups?|squats?|warm-?up\s+routine|cool-?down)\b|סיבובי\s+צוואר|סיבובי\s+אגן|סיבובי\s+כתפיים|הרמות\s+ברכיים|נשימות\s+(?:סדירות|עמוקות|מודרכות)|מתיחות|צ['׳]י[-\s]?קונג|אימון(?:\s+(?:בוקר|כושר|ביתי|יומי|קצר|מלא))?|תרגילי\s+(?:כושר|מוביליטי|גמישות|מתיחות|נשימה|בוקר|בטן|גב)|כושר(?:\s+גופני)?|פילאטיס|יוגה|מזרן\s+(?:התעמלות|יוגה|אימון)|מזרון\s+(?:התעמלות|יוגה|אימון)|נעלי\s+(?:התעמלות|ספורט|ריצה)|פרקי\s+כף\s+יד|חימום\s+מפרקים|שחרור\s+שרירים|כפיפות\s+בטן|שכיבות\s+סמיכה|סקוואטים|מוביליטי/i;
+  /\b(workout|workouts|fitness|exercise|exercises|stretching|stretches|side\s+stretch(?:es|ing)?|mobility(?:\s+routine)?|pilates|cardio|abs\s+workout|gym\s+routine|yoga(?:\s+flow)?|qi\s*-?\s*gong|qigong|exercise\s+mat|yoga\s+mat|neck\s+(?:rolls?|circles?|stretch(?:es)?)|pelvic\s+circles?|hip\s+circles?|shoulder\s+(?:rolls?|circles?)|knee\s+lifts?|lower\s+back|upper\s+back|push-?ups?|squats?|lunges?|plank|warm-?up(?:\s+routine)?|cool-?down|breathing\s+exercise|posture)\b|סיבובי\s+צוואר|מתיח(?:ה|ות)\s+צד|מתיח(?:ה|ות)|סיבובי\s+אגן|סיבובי\s+כתפיים|הרמות\s+ברכיים|נשימות(?:\s+(?:סדירות|עמוקות|מודרכות))?|גב\s+תחתון|גב\s+עליון|כתפיים|צ['׳]י[-\s]?קונג|אימון(?:\s+(?:בוקר|כושר|ביתי|יומי|קצר|מלא))?|תרגיל(?:י|ים)?(?:\s+(?:כושר|מוביליטי|גמישות|מתיחות|נשימה|בוקר|בטן|גב|שחרור))?|כושר(?:\s+גופני)?|פילאטיס|יוגה|מזרן\s+(?:התעמלות|יוגה|אימון)|מזרון\s+(?:התעמלות|יוגה|אימון)|נעלי\s+(?:התעמלות|ספורט|ריצה)|פרקי\s+כף\s+יד|חימום\s+מפרקים|שחרור\s+(?:שרירים|מפרקים|גב|צוואר|כתפיים)|כפיפות\s+בטן|שכיבות\s+סמיכה|סקוואטים|לאנג['׳]?ים|פלאנק|מוביליטי|גמישות|עמוד\s+שדרה|יציבה/i;
 
 const SKINCARE_COSMETICS_REGEX =
-  /\b(skincare|skin\s*care|eye\s+cream|face\s+cream|anti-?aging|serum|wrinkles|retinol|hyaluronic|scalp|hair\s+oil|hair\s+mask|hair\s+growth|hair\s+loss|moisturizer|cleanser|sunscreen|spf\s*\d+|exfoliat|cosmetics|makeup\s+routine)\b|קרם\s+(?:עיניים|פנים|לחות|לילה|יום|הגנה)|טיפוח\s+(?:העור|הפנים|השיער)|סרום(?:\s+(?:לפנים|לעיניים|לשיער))?|קמטים|קרקפת|נשירת\s+שיער|צמיחת\s+שיער|מסיכ(?:ה|ת)\s+(?:פנים|לפנים|שיער|לשיער)|מסכ(?:ה|ת)\s+(?:פנים|לפנים|שיער|לשיער)|שמן\s+לשיער|גלעין\s+אבוקדו\s+לשיער|לשיער\s+(?:בריא|מלא|חזק|רך)|רטינול|חומצה\s+היאלורונית|מקדם\s+הגנה|פילינג\s+לפנים|איפור|קוסמטיקה/i;
+  /\b(skincare|skin\s*care|eye\s+cream|face\s+cream|anti-?aging|serum|wrinkles|retinol|hyaluronic|scalp|hair\s+oil|hair\s+mask|hair\s+growth|hair\s+loss|hair\s+care|moisturizer|cleanser|sunscreen|spf\s*\d+|exfoliat|cosmetics|makeup(?:\s+routine)?)\b|קרם\s+(?:עיניים|פנים|לחות|לילה|יום|הגנה)|טיפוח\s+(?:העור|הפנים|השיער)|סרום(?:\s+(?:לפנים|לעיניים|לשיער))?|קמטים|קרקפת|נשירת\s+שיער|צמיחת\s+שיער|מסיכ(?:ה|ת)\s+(?:פנים|לפנים|שיער|לשיער)|מסכ(?:ה|ת)\s+(?:פנים|לפנים|שיער|לשיער)|שמן\s+לשיער|גלעין\s+אבוקדו\s+לשיער|לשיער\s+(?:בריא|מלא|חזק|רך)|רטינול|חומצה\s+היאלורונית|מקדם\s+הגנה|פילינג\s+לפנים|איפור|קוסמטיקה/i;
 
 const GARDENING_PLANTS_REGEX =
   /\b(gardening|houseplant|houseplants|potting\s+soil|repotting|fertilizer|succulent|monstera|pruning|seedlings)\b|גינון|צמחי\s+בית|עציץ|עציצים|שתילה|השקיית\s+צמחים|דשן\s+לצמחים|אדמת\s+שתילה|ייחורים|השרשת\s+צמחים/i;
 
 const MOTIVATION_ARTICLE_REGEX =
-  /\b(motivation|mindset|self[- ]improvement|affirmations|life\s+lesson|productivity\s+hack|morning\s+affirmation)\b|התפתחות\s+אישית|העצמה\s+אישית|מוטיבציה|ציטוט\s+השראה|טיפים\s+להצלחה|ניהול\s+זמן/i;
+  /\b(motivation|mindset|self[- ]improvement|affirmations|life\s+lesson|productivity\s+hack|morning\s+affirmation|meme|funny\s+video|outfit\s+of\s+the\s+day|ootd|lifestyle\s+vlog)\b|התפתחות\s+אישית|העצמה\s+אישית|מוטיבציה|ציטוט\s+השראה|טיפים\s+להצלחה|ניהול\s+זמן|לייף\s*סטייל|מם\s+מצחיק|לוק\s+היום/i;
 
 const NON_FOOD_INGREDIENT_REGEX =
-  /^(?:מזרן|מזרון|נעלי|נעליים|בגדי|חולצת|מכנסי|משקולות|גומיית\s+כושר|נשימות|נשימה|פרקי\s+כף\s+יד|מפרקים|צוואר|אגן|ברכיים|כתפיים|גב|שרירים|קרם\s+(?:עיניים|פנים|לחות)|סרום|שמפו|מרכך\s+שיער|מברשת\s+שיער|עציץ|אדמה|אדמת\s+שתילה|דשן|מגבת|סבון\s+פנים|פילינג|exercise\s+mat|yoga\s+mat|sneakers|running\s+shoes|dumbbells?|resistance\s+band|breathing|wrists?|neck|hips?|knees?|shoulders?|eye\s+cream|face\s+cream|serum|shampoo|conditioner|potting\s+soil|fertilizer)(?:\s|$|[.,!?:;])/i;
+  /^(?:מזרן|מזרון|נעלי|נעליים|בגדי|חולצת|מכנסי|משקולת|משקולות|גומייה|גומיית|כסא|כיסא|קיר|מגבת|טיימר|שעון\s+עצר|נשימות|נשימה|שאיפה|נשיפה|תרגיל|מתיחה|תנוחה|יציבה|שיווי\s+משקל|פרקי\s+כף\s+יד|מפרקים|צוואר|אגן|ברכיים|כתפיים|גב|עמוד\s+שדרה|שרירים|קרם(?:\s+(?:עיניים|פנים|לחות|הגנה))?|סרום|שמפו|מרכך(?:\s+שיער)?|מברשת(?:\s+שיער)?|עציץ|אדמה|אדמת\s+שתילה|דשן|סבון\s+פנים|פילינג|בושם|מייקאפ|מסקרה|שפתון|מוצר|קופון|הנחה|מבצע|זמן\s+פנוי|רצון\s+טוב|מוזיקה|אפליקציה|טלפון|אין|ללא|כלום|exercise\s+mat|yoga\s+mat|mat|sneakers|running\s+shoes|dumbbells?|resistance\s+band|band|chair|wall|towel|timer|breathing|breath|stretch|posture|balance|wrists?|neck|hips?|pelvis|knees?|shoulders?|back|spine|muscles?|eye\s+cream|face\s+cream|cream|serum|shampoo|conditioner|makeup|skincare|potting\s+soil|fertilizer|product|coupon|discount|music|phone|app|n\/a|none|nothing)(?:\s|$|[.,!?:;])/i;
 
 const CULINARY_STRONG_SIGNAL_REGEX =
-  /\b(recipe|bake|boil|simmer|fry|saute|roast|grill|whisk|knead|chop|dice|slice|oven|skillet|pan|pot|dough|flour|sugar|salt|pepper|garlic|onion|olive\s+oil|butter|sauce|salad|soup|cake|pasta|chicken|beef|salmon|egg|eggs|cheese|cream\s+cheese|tea|mint|lemon|honey|coffee|smoothie|infusion|tbsp|tsp|cup|cups|grams?|preheat)\b|מתכון|מצרכים|הוראות\s+הכנה|אופן\s+ההכנה|אפייה|לאפות|אופים|לבשל|מבשלים|לטגן|מטגנים|לצלות|צולים|לערבב|מערבבים|ללוש|להקציף|בצק|קמח|סוכר|מלח|פלפל|שום|בצל|שמן\s+זית|חמאה|תנור|מחבת|סיר|תבנית|רוטב|סלט|מרק|עוגה|עוגיות|פסטה|ספגטי|עוף|בשר|אסאדו|סלמון|דג|ביצים|ביצה|חלמונים|גבינה|שקשוקה|תה|חליטה|נענע|לימון|דבש|קפה|שייק|משקה|כפות|כפית|כפיות|כוסות|גרם|ק"ג|מ"ל/i;
+  /\b(recipe|bake|boil|simmer|fry|saute|roast|grill|whisk|knead|chop|dice|slice|oven|skillet|pan|pot|dough|flour|sugar|salt|pepper|garlic|onion|olive\s+oil|butter|sauce|salad|soup|cake|cookies|pasta|spaghetti|chicken|beef|salmon|fish|tuna|egg|eggs|cheese|cream\s+cheese|yogurt|milk|cream|chocolate|vanilla|cinnamon|tomato|tomatoes|cucumber|potato|potatoes|avocado|rice|bread|tofu|chickpeas|lentils|tea|mint|lemon|honey|coffee|smoothie|infusion|tbsp|tsp|cup|cups|grams?|preheat|hummus|shakshuka|pizza|taco|burger|steak|risotto|lasagna|pancake|brownies|tiramisu|sushi|ramen|curry)\b|מתכון|מצרכים|הוראות\s+הכנה|אופן\s+ההכנה|אפייה|לאפות|אופים|לבשל|מבשלים|לטגן|מטגנים|לצלות|צולים|לערבב|מערבבים|ללוש|להקציף|בצק|קמח|סוכר|מלח|פלפל|שום|בצל|שמן\s+זית|שמן|חמאה|תנור|מחבת|סיר|תבנית|רוטב|סלט|מרק|עוגה|עוגת|עוגיות|פסטה|ספגטי|עוף|בשר|אסאדו|סלמון|דג|דגים|טונה|ביצים|ביצה|חלמונים|גבינה|יוגורט|חלב|שמנת|שוקולד|וניל|קינמון|עגבני(?:ה|ות)|מלפפון|תפוחי\s+אדמה|בטטה|אבוקדו|אורז|לחם|חלה|פוקאצ['׳]?ה|פיצה|בורקס|שניצל|קציצות|קבב|טופו|חומוס|עדשים|קוסקוס|חמין|פנקייק|שקשוקה|טאקו|המבורגר|סטייק|ריזוטו|לזניה|טירמיסו|סושי|ראמן|קארי|בראוניז|מוס|תה|חליטה|נענע|לימון|דבש|קפה|שייק|משקה|כפות|כף|כפית|כפיות|כוס|כוסות|גרם|ק"ג|מ"ל|תבשיל|מנה|מנות|קדירה|מוקפץ|צלי|מאפה|קינוח/i;
 
 const COOKING_ACTION_VERB_REGEX =
-  /\b(bake|boil|simmer|fry|saute|roast|grill|whisk|mix|stir|blend|chop|dice|slice|marinate|season|serve|cook|heat|preheat|pour|fold|knead|spread|simmer|melt|steep|brew)\b|אופים|לאפות|מבשלים|לבשל|מטגנים|לטגן|צולים|לצלות|מערבבים|לערבב|טורפים|לטרוף|מקציפים|להקציף|קוצצים|לקצוץ|חותכים|לחתוך|מחממים|לחמם|מרתיחים|להרתיח|יוצקים|לצקת|מוסיפים|להוסיף|מתבלים|לתבל|מגישים|להגיש|מורחים|למרוח|לשים|ללוש|ממיסים|להמיס|מניחים|מבשל|אופה|טוחנים|לטחון|סוחטים|לסחוט/i;
+  /\b(bake|boil|simmer|fry|saute|roast|grill|whisk|mix|stir|blend|chop|dice|slice|marinate|season|serve|cook|heat|preheat|pour|fold|knead|spread|melt|steep|brew)\b|אופים|לאפות|מבשלים|לבשל|מטגנים|לטגן|צולים|לצלות|מערבבים|לערבב|טורפים|לטרוף|מקציפים|להקציף|קוצצים|לקצוץ|חותכים|לחתוך|מחממים|לחמם|מרתיחים|להרתיח|יוצקים|לצקת|מוסיפים|להוסיף|מתבלים|לתבל|מגישים|להגיש|מורחים|למרוח|לשים|ללוש|ממיסים|להמיס|מבשל|אופה|טוחנים|לטחון|סוחטים|לסחוט|צורבים|לצרוב|מקפיצים|להקפיץ/i;
 
 const SHOPPING_LIST_HEADER_REGEX =
   /(?:^|\n)\s*(?:רשימת\s+קניות|לקנות\s+בסופר|קניות\s+לסופר|shopping\s+list|grocery\s+list|groceries)\s*[:：]?/i;
@@ -364,12 +375,19 @@ export function classifyRecipePlausibility(recipeOrRaw: any): RecipePlausibility
     }
   }
 
-  // 6. Structured recipe safety net checks
+  // 6. Structured recipe safety net checks (enforced even when LLM returned isRecipe: true)
   if (recipe) {
-    // Reject if non-food "ingredients" were hallucinated (e.g. exercise mat, sneakers, breathing, wrists)
+    const validFoodIngredients = ingredientNames.filter((name) => isPlausibleFoodIngredient(name));
+    const nonFoodHits = ingredientNames.filter((name) => !isPlausibleFoodIngredient(name));
+
+    // Reject if non-food or garbage "ingredients" were hallucinated (e.g. exercise mat, sneakers, breathing, wrists, "---")
     if (ingredientNames.length > 0) {
-      const nonFoodHits = ingredientNames.filter((name) => NON_FOOD_INGREDIENT_REGEX.test(name));
-      if (nonFoodHits.length >= 2 || nonFoodHits.length / ingredientNames.length >= 0.25) {
+      if (
+        validFoodIngredients.length === 0 ||
+        nonFoodHits.length >= 2 ||
+        nonFoodHits.length / ingredientNames.length >= 0.25 ||
+        (nonFoodHits.length >= 1 && !hasCulinarySignals)
+      ) {
         const inferred = inferReasonCodeFromText(`${nonFoodHits.join(' ')} ${allText}`, sourceUrl);
         return {
           verdict: 'not_a_recipe',
@@ -381,7 +399,7 @@ export function classifyRecipePlausibility(recipeOrRaw: any): RecipePlausibility
     }
 
     // Shopping list turned into recipe with no instructions
-    if (ingredientNames.length >= 2 && instructionTexts.length === 0) {
+    if (validFoodIngredients.length >= 2 && instructionTexts.length === 0) {
       return {
         verdict: 'not_a_recipe',
         reasonCode: 'shopping_list_only',
@@ -390,8 +408,8 @@ export function classifyRecipePlausibility(recipeOrRaw: any): RecipePlausibility
       };
     }
 
-    // Missing core recipe structure (< 2 ingredients or < 1 instruction)
-    if (ingredientNames.length === 0 || instructionTexts.length < 1) {
+    // Missing core recipe structure (0 plausible food ingredients or < 1 instruction)
+    if (validFoodIngredients.length === 0 || instructionTexts.length < 1) {
       return {
         verdict: 'not_a_recipe',
         reasonCode: 'missing_recipe_structure',
@@ -400,10 +418,24 @@ export function classifyRecipePlausibility(recipeOrRaw: any): RecipePlausibility
       };
     }
 
-    if (ingredientNames.length < 2) {
+    const instructionsCombined = instructionTexts.join(' ');
+    const hasCookingAction = COOKING_ACTION_VERB_REGEX.test(instructionsCombined);
+
+    // Reject hallucinated non-food recipes that lack BOTH culinary terms AND cooking verbs
+    if (!hasCulinarySignals && !hasCookingAction) {
+      const inferred = inferReasonCodeFromText(allText, sourceUrl);
+      return {
+        verdict: 'not_a_recipe',
+        reasonCode: inferred,
+        message: NOT_A_RECIPE_PRIMARY_MESSAGE,
+        subMessage: mapNonRecipeReasonToHebrew(inferred),
+      };
+    }
+
+    if (validFoodIngredients.length < 2) {
       // Single-ingredient preparation with a culinary action is borderline ("unsure") rather than hard crash,
       // unless it lacks culinary signals altogether
-      if (hasCulinarySignals && COOKING_ACTION_VERB_REGEX.test(instructionTexts.join(' '))) {
+      if (hasCulinarySignals && hasCookingAction) {
         return {
           verdict: 'unsure',
           message: UNCERTAIN_RECIPE_PRIMARY_MESSAGE,
@@ -437,6 +469,155 @@ export function classifyRecipePlausibility(recipeOrRaw: any): RecipePlausibility
   }
 
   return { verdict: 'recipe' };
+}
+
+const GARBAGE_INGREDIENT_REGEX =
+  /^(?:[\s\d.,\-–—_•*+/:;!?()[\]{}]+|(.)\1{2,}|test|foo|bar|baz|asdf|qwerty|xxx+|placeholder|item\s*\d*|מצרך\s*\d*|דוגמה|סתם|בדיקה)$/i;
+
+/**
+ * Deterministic server-side check verifying that an ingredient name looks like
+ * plausible edible food rather than exercise equipment, body parts, cosmetics, or garbage.
+ */
+export function isPlausibleFoodIngredient(rawName: unknown): boolean {
+  if (typeof rawName !== 'string') return false;
+  const trimmed = rawName.trim();
+  if (trimmed.length < 2) return false;
+  // Require at least 2 Hebrew or Latin letters
+  const letters = trimmed.match(/[\p{L}]/gu);
+  if (!letters || letters.length < 2) return false;
+  if (GARBAGE_INGREDIENT_REGEX.test(trimmed)) return false;
+  if (NON_FOOD_INGREDIENT_REGEX.test(trimmed)) return false;
+  if (FITNESS_WORKOUT_REGEX.test(trimmed)) return false;
+  if (SKINCARE_COSMETICS_REGEX.test(trimmed)) return false;
+  if (GARDENING_PLANTS_REGEX.test(trimmed)) return false;
+  if (PRODUCT_PROMO_REGEX.test(trimmed)) return false;
+  return true;
+}
+
+/**
+ * Filters discovered carousel dishes deterministically, dropping any slide/dish
+ * that is flagged non-recipe by the model OR matches non-food/fitness/promo patterns
+ * OR lacks any plausible culinary/food signal.
+ */
+export function filterCarouselDishesForRecipes(
+  dishes: DiscoveredDish[],
+  context?: { groupLabel?: string; captionText?: string; sourceUrl?: string }
+): CarouselFilterResult {
+  if (!Array.isArray(dishes) || dishes.length === 0) {
+    return { kept: [], dropped: [], allRejected: false };
+  }
+
+  const keptRaw: DiscoveredDish[] = [];
+  const dropped: Array<{ dish: DiscoveredDish; reasonCode: NonRecipeReasonCode; reason: string }> = [];
+  const sourceUrl = context?.sourceUrl || '';
+  const postContextText = [context?.groupLabel || '', context?.captionText || ''].filter(Boolean).join('\n');
+  const postContextIsNonFood =
+    FITNESS_WORKOUT_REGEX.test(postContextText) ||
+    SKINCARE_COSMETICS_REGEX.test(postContextText) ||
+    GARDENING_PLANTS_REGEX.test(postContextText) ||
+    PRODUCT_PROMO_REGEX.test(postContextText);
+
+  for (const dish of dishes) {
+    if (!dish || typeof dish.title !== 'string' || !dish.title.trim()) {
+      continue;
+    }
+
+    // 1. Respect explicit model non-recipe classification
+    if (dish.isRecipe === false) {
+      const reasonText = (dish.nonRecipeReason || '').trim();
+      const reasonCode = inferReasonCodeFromText(`${reasonText}\n${dish.title}\n${dish.summary || ''}`, sourceUrl);
+      dropped.push({
+        dish,
+        reasonCode,
+        reason: reasonText || mapNonRecipeReasonToHebrew(reasonCode),
+      });
+      continue;
+    }
+
+    const titleText = dish.title.trim();
+    const dishText = [titleText, dish.summary || '', dish.slideText || ''].filter(Boolean).join('\n').trim();
+    const hasFoodSignal =
+      CULINARY_STRONG_SIGNAL_REGEX.test(dishText) ||
+      COOKING_ACTION_VERB_REGEX.test(dishText);
+
+    // 2. Hard topical non-recipe rejection on slide/dish content
+    if (FITNESS_WORKOUT_REGEX.test(titleText) || (FITNESS_WORKOUT_REGEX.test(dishText) && !hasFoodSignal)) {
+      dropped.push({
+        dish,
+        reasonCode: 'fitness_workout',
+        reason: mapNonRecipeReasonToHebrew('fitness_workout'),
+      });
+      continue;
+    }
+
+    if (SKINCARE_COSMETICS_REGEX.test(dishText)) {
+      dropped.push({
+        dish,
+        reasonCode: 'skincare_cosmetics',
+        reason: mapNonRecipeReasonToHebrew('skincare_cosmetics'),
+      });
+      continue;
+    }
+
+    if (GARDENING_PLANTS_REGEX.test(titleText) || (GARDENING_PLANTS_REGEX.test(dishText) && !hasFoodSignal)) {
+      dropped.push({
+        dish,
+        reasonCode: 'gardening_plants',
+        reason: mapNonRecipeReasonToHebrew('gardening_plants'),
+      });
+      continue;
+    }
+
+    if (PRODUCT_PROMO_REGEX.test(titleText) || (PRODUCT_PROMO_REGEX.test(dishText) && !hasFoodSignal)) {
+      dropped.push({
+        dish,
+        reasonCode: 'product_page',
+        reason: mapNonRecipeReasonToHebrew('product_page'),
+      });
+      continue;
+    }
+
+    if (MOTIVATION_ARTICLE_REGEX.test(titleText) || (MOTIVATION_ARTICLE_REGEX.test(dishText) && !hasFoodSignal)) {
+      dropped.push({
+        dish,
+        reasonCode: 'non_culinary_content',
+        reason: mapNonRecipeReasonToHebrew('non_culinary_content'),
+      });
+      continue;
+    }
+
+    // 3. Require at least one food/cooking signal on the slide stub so generic non-food slides
+    // (especially AI-completed stubs with no recipe text) cannot masquerade as recipes
+    if (!hasFoodSignal) {
+      const reasonCode = postContextIsNonFood
+        ? inferReasonCodeFromText(postContextText, sourceUrl)
+        : 'non_culinary_content';
+      dropped.push({
+        dish,
+        reasonCode,
+        reason: mapNonRecipeReasonToHebrew(reasonCode),
+      });
+      continue;
+    }
+
+    keptRaw.push(dish);
+  }
+
+  // Re-index surviving dishes cleanly
+  const kept = keptRaw.map((d, idx) => ({
+    ...d,
+    dishId: `dish_${idx + 1}`,
+    isRecipe: true,
+  }));
+
+  const allRejected = kept.length === 0 && dropped.length > 0;
+  return {
+    kept,
+    dropped,
+    allRejected,
+    primaryReasonCode: allRejected ? dropped[0].reasonCode : undefined,
+    primaryReason: allRejected ? dropped[0].reason : undefined,
+  };
 }
 
 export class LlmParserService {
@@ -755,13 +936,15 @@ export class LlmParserService {
   public async discoverMultiDishes(raw: RawMediaContent): Promise<MultiDishDiscoveryResult> {
     const defaultGroupLabel = this.deriveCarouselGroupLabel(raw);
 
+    const notRecipePrimaryMsg = raw.sourceUrl ? NOT_A_RECIPE_LINK_MESSAGE : NOT_A_RECIPE_PRIMARY_MESSAGE;
+
     // Pre-LLM plausibility gate for carousel / multi-dish discovery
     const preCheck = classifyRecipePlausibility(raw);
     if (preCheck.verdict === 'not_a_recipe') {
       throw new NonRecipeContentError(
         preCheck.reasonCode || 'non_culinary_content',
         preCheck.subMessage || mapNonRecipeReasonToHebrew('non_culinary_content'),
-        preCheck.message || NOT_A_RECIPE_PRIMARY_MESSAGE
+        notRecipePrimaryMsg
       );
     }
 
@@ -794,9 +977,22 @@ export class LlmParserService {
             videoUrl: slide?.videoUrl,
             slideText: `${title}\nמצרכים: 1.5 ק"ג אסאדו, 2 בצלים, 4 שיני שום, 2 כפות שמן זית, מלח ופלפל.\nהכנה: 1. צורבים את הבשר. 2. מוסיפים תבלינים ונוזלים. 3. אופים 3 שעות עד שמתפרק.`,
             aiCompleted: false,
+            isRecipe: true,
           };
         });
-        return { isMultiDish: dishes.length > 1, groupLabel: defaultGroupLabel, dishes };
+        const filteredTest = filterCarouselDishesForRecipes(dishes, {
+          groupLabel: defaultGroupLabel,
+          captionText: raw.captionText,
+          sourceUrl: raw.sourceUrl,
+        });
+        if (filteredTest.allRejected) {
+          throw new NonRecipeContentError(
+            filteredTest.primaryReasonCode || 'non_culinary_content',
+            filteredTest.primaryReason || mapNonRecipeReasonToHebrew('non_culinary_content'),
+            notRecipePrimaryMsg
+          );
+        }
+        return { isMultiDish: filteredTest.kept.length > 1, groupLabel: defaultGroupLabel, dishes: filteredTest.kept };
       }
       return { isMultiDish: false, groupLabel: defaultGroupLabel, dishes: [] };
     }
@@ -831,31 +1027,36 @@ export class LlmParserService {
 
         const batchResults = await Promise.all(
           batches.map(async (batch) => {
-            const prompt = `You are SousChef AI inspecting slides from a social media recipe carousel.
+            const prompt = `You are SousChef AI inspecting slides from a social media carousel.
 Post caption context: ${raw.captionText.slice(0, 600)}
 
 TASK:
 Examine EACH attached slide image carefully and read ALL overlaid text (dish title, ingredients, quantities, instructions).
-Identify EVERY DISTINCT dish/recipe shown across these slides.
-RULES:
-1. FIRST check whether these slides actually show edible food/drink recipes. If the slides are NOT food recipes (e.g. fitness/stretches/workout, skincare/cosmetics/hair care, gardening/plants, product promo, motivational quotes), return {"isRecipe": false, "nonRecipeReason": "short Hebrew explanation", "singleRecipe": false, "groupLabel": "", "dishes": []}.
-2. If a slide is a pure cover/title/outro/CTA slide with NO specific dish recipe, skip it (do not create a dish for a generic cover).
-3. If all slides together show only ONE single recipe (e.g., slide 1 = dish photo, slide 2 = ingredients, slide 3 = steps), return {"singleRecipe": true, "groupLabel": "...", "dishes": []}.
-4. If each slide (or multiple slides) presents DIFFERENT dishes (e.g., "12 ways to make asado"), return an entry for EACH distinct dish with:
+Identify EVERY DISTINCT edible food/drink dish/recipe shown across these slides.
+STRICT NON-RECIPE RULES:
+1. FIRST check whether these slides actually show edible food/drink recipes. If the slides are NOT food recipes — including fitness/exercise/stretches/mobility/yoga/pilates/neck circles/pelvic circles, skincare/cosmetics/hair care, gardening/plants, product promos, memes, or motivational quotes — return {"isRecipe": false, "nonRecipeReason": "short Hebrew explanation", "singleRecipe": false, "groupLabel": "", "dishes": []}. NEVER convert exercises, stretches, products, or lifestyle tips into dishes!
+2. Classify EACH individual slide item with "isRecipe": true | false and "nonRecipeReason": "..." when false. If a slide is a non-food slide (exercise, promo, skincare, cover/outro/CTA), set "isRecipe": false or omit it.
+3. If all slides together show only ONE single food recipe (e.g., slide 1 = dish photo, slide 2 = ingredients, slide 3 = steps), return {"isRecipe": true, "singleRecipe": true, "groupLabel": "...", "dishes": []}.
+4. If each slide (or multiple slides) presents DIFFERENT food dishes (e.g., "12 ways to make asado"), return an entry for EACH distinct food dish with:
+   - "isRecipe": true
    - "slideIndex": exact slide number where this dish appears
-   - "title": exact dish name in fluent Hebrew (from the slide's overlaid title)
+   - "title": exact food dish name in fluent Hebrew (from the slide's overlaid title)
    - "summary": concise 1-line Hebrew summary (max 12 words)
    - "slideText": ALL ingredients, quantities, and steps readable from that slide's overlaid text (keep faithful to the slide!)
    - "hasFullRecipe": true if both ingredients and steps are visible on the slide, false if quantities/steps are missing and will need AI completion.
    - "imageBox": when MORE THAN ONE dish appears on the SAME slide, provide the tight normalized bounding box {"x": 0..1, "y": 0..1, "w": 0..1, "h": 0..1} around ONLY THIS dish's photo/visual panel (excluding the other dish and the other dish's title!). If only ONE dish is on that slide, or no clean photo box exists for this dish, set "imageBox": null.
-4. If ONE slide contains 2 or more distinct dishes, output a SEPARATE object for each dish using the same slideIndex and each dish's own non-overlapping "imageBox".
+5. If ONE slide contains 2 or more distinct food dishes, output a SEPARATE object for each dish using the same slideIndex and each dish's own non-overlapping "imageBox".
 
 Return strict JSON:
 {
+  "isRecipe": true,
+  "nonRecipeReason": "",
   "singleRecipe": false,
   "groupLabel": "כותרת קצרה של הפוסט בעברית (למשל: 12 דרכים להכין אסאדו)",
   "dishes": [
     {
+      "isRecipe": true,
+      "nonRecipeReason": "",
       "slideIndex": 2,
       "title": "שם המנה בעברית",
       "summary": "תיאור קצר בעברית",
@@ -917,6 +1118,8 @@ Return strict JSON:
               slideText: typeof d.slideText === 'string' ? d.slideText.trim() : '',
               aiCompleted: d.hasFullRecipe === false,
               cropBox: validBox,
+              isRecipe: d.isRecipe === false ? false : true,
+              nonRecipeReason: typeof d.nonRecipeReason === 'string' ? d.nonRecipeReason.trim() : undefined,
             });
           }
         }
@@ -925,7 +1128,7 @@ Return strict JSON:
           throw new NonRecipeContentError(
             reasonCode,
             lastNonRecipeReason || mapNonRecipeReasonToHebrew(reasonCode),
-            NOT_A_RECIPE_PRIMARY_MESSAGE
+            notRecipePrimaryMsg
           );
         }
       }
@@ -942,17 +1145,22 @@ Return strict JSON:
       try {
         const existingTitles = discovered.map((d) => d.title);
         const remainingNeeded = targetListCount > 0 ? Math.max(0, targetListCount - discovered.length) : 0;
-        const captionPrompt = `You are SousChef AI analyzing a social media multi-dish list post.
+        const captionPrompt = `You are SousChef AI analyzing a social media multi-item post.
 Post title/hint: ${raw.titleHint}
 Post caption: ${raw.captionText}
 ${existingTitles.length > 0 ? `Dishes ALREADY extracted from available slides (${existingTitles.length}):\n- ${existingTitles.join('\n- ')}\n` : ''}
-${remainingNeeded > 0 ? `The post advertises ${targetListCount} dishes, and ${remainingNeeded} additional distinct dishes were not visible in the fetched slides. List those ${remainingNeeded} remaining distinct dishes that fit the exact theme of this post.` : 'Identify ALL distinct dishes enumerated or advertised in this post (return empty dishes array if this post is actually just ONE single recipe).'}
+CRITICAL NON-RECIPE GATE:
+FIRST check if this post is actually about edible FOOD/DRINK RECIPES. If it is about fitness, exercises, stretches, mobility, yoga, skincare, hair care, products, promos, motivation, or any non-cooking topic, return {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית", "groupLabel": "", "dishes": []}. NEVER list exercises or non-food items as dishes!
+
+${remainingNeeded > 0 ? `If and ONLY if this is a genuine food recipe post advertising ${targetListCount} dishes, list the ${remainingNeeded} remaining distinct food dishes.` : 'If and ONLY if this is a genuine multi-dish food post, identify ALL distinct food dishes enumerated or advertised in this post (return empty dishes array if it is just ONE single recipe).'}
 
 Return strict JSON in fluent Hebrew:
 {
+  "isRecipe": true,
+  "nonRecipeReason": "",
   "groupLabel": "כותרת קצרה של הפוסט בעברית",
   "dishes": [
-    { "title": "שם המנה בעברית", "summary": "תיאור קצר בעברית (עד 10 מילים)" }
+    { "isRecipe": true, "nonRecipeReason": "", "title": "שם המנה בעברית", "summary": "תיאור קצר בעברית (עד 10 מילים)" }
   ]
 }`;
         const parts: any[] = [{ text: captionPrompt }];
@@ -961,6 +1169,15 @@ Return strict JSON in fluent Hebrew:
           if (thumbInline) parts.push({ inlineData: thumbInline });
         }
         const parsed = await this.callGeminiJson(geminiKey, parts, 20000);
+        if (parsed?.isRecipe === false && discovered.length === 0) {
+          const reasonText = typeof parsed.nonRecipeReason === 'string' ? parsed.nonRecipeReason.trim() : '';
+          const reasonCode = inferReasonCodeFromText(`${reasonText}\n${raw.captionText || ''}`, raw.sourceUrl || '');
+          throw new NonRecipeContentError(
+            reasonCode,
+            reasonText || mapNonRecipeReasonToHebrew(reasonCode),
+            notRecipePrimaryMsg
+          );
+        }
         if (typeof parsed?.groupLabel === 'string' && parsed.groupLabel.trim().length > 2) {
           groupLabel = parsed.groupLabel.trim();
         }
@@ -980,12 +1197,35 @@ Return strict JSON in fluent Hebrew:
             imageUrl: raw.thumbnailUrl,
             slideText: '',
             aiCompleted: true,
+            isRecipe: d.isRecipe === false ? false : true,
+            nonRecipeReason: typeof d.nonRecipeReason === 'string' ? d.nonRecipeReason.trim() : undefined,
           });
           if (targetListCount > 0 && discovered.length >= targetListCount) break;
         }
       } catch (err: any) {
+        if (err instanceof NonRecipeContentError) {
+          throw err;
+        }
         console.warn(`[LLM_PARSER] Caption multi-dish fallback warning: ${err.message}`);
       }
+    }
+
+    // Step 3: Strict deterministic + LLM-assisted filtering of every discovered slide/dish
+    if (discovered.length > 0) {
+      const filtered = filterCarouselDishesForRecipes(discovered, {
+        groupLabel,
+        captionText: raw.captionText,
+        sourceUrl: raw.sourceUrl,
+      });
+      if (filtered.allRejected) {
+        const reasonCode = filtered.primaryReasonCode || 'non_culinary_content';
+        throw new NonRecipeContentError(
+          reasonCode,
+          filtered.primaryReason || mapNonRecipeReasonToHebrew(reasonCode),
+          notRecipePrimaryMsg
+        );
+      }
+      discovered = filtered.kept;
     }
 
     // Compute per-slide dish counts so multi-dish slides never reuse the full slide image (FIX 2)
@@ -1098,6 +1338,7 @@ ${dish.slideText ? `Text read from this slide:\n${dish.slideText}\n` : ''}
 ${captionText ? `General post caption:\n${captionText.slice(0, 500)}\n` : ''}
 
 CRITICAL RULES:
+0. NON-RECIPE GATE: First verify that "${dish.title}" is actually an edible food/drink recipe. If it is NOT a food/drink recipe (e.g. fitness, exercise, stretches, mobility, yoga, skincare, hair care, product promo, meme, or non-cooking content), return ONLY {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית"}. NEVER fabricate food ingredients for a non-food item!
 1. Extract ONLY the recipe for "${dish.title}". Do NOT merge other dishes from the post.
 2. Read the attached slide image (if provided) carefully: take the dish name from the slide's overlaid title, and ingredients/quantities/steps from the slide's overlaid text.
 3. If the slide lacks exact quantities or full instructions (or no slide image is available), complete the missing quantities/steps accurately using your culinary expertise, set "aiCompleted": true, and include the exact phrase "הושלם ע\"י SousChef AI" in "description".
@@ -1107,6 +1348,7 @@ CRITICAL RULES:
 
 Return strict JSON:
 {
+  "isRecipe": true,
   "title": "שם המנה בעברית",
   "description": "תיאור קצר בעברית",
   "aiCompleted": ${dish.aiCompleted ? 'true' : 'false'},
@@ -1133,6 +1375,15 @@ Return strict JSON:
     }
 
     const parsed = await this.callGeminiJson(geminiKey, parts, 24000);
+    if (parsed?.isRecipe === false) {
+      const reasonText = typeof parsed.nonRecipeReason === 'string' ? parsed.nonRecipeReason.trim() : '';
+      const reasonCode = inferReasonCodeFromText(`${reasonText}\n${dish.title}\n${dish.slideText || ''}`, sourceUrl);
+      throw new NonRecipeContentError(
+        reasonCode,
+        reasonText || mapNonRecipeReasonToHebrew(reasonCode),
+        sourceUrl ? NOT_A_RECIPE_LINK_MESSAGE : NOT_A_RECIPE_PRIMARY_MESSAGE
+      );
+    }
     if (parsed?.error) {
       throw new Error(parsed.error);
     }
@@ -1226,10 +1477,12 @@ CRITICAL RULES:
 3. If cooking or prep duration is not specified, set to null/undefined.
 4. Group ingredients under sub-headers ("group"): If the recipe divides ingredients into sections/parts (e.g. "לרוטב", "לקרסט", "לבצק", "למילוי", "לציפוי", "להגשה"), set the "group" field on each ingredient to that Hebrew section title (without trailing colon). If there are no sub-sections, set "group": null.
 5. If the images are NOT edible food/drink recipes (e.g. fitness/stretches/workout, skincare/cosmetics/hair care, gardening, product promo, motivational quotes, or no ingredients/steps at all), return a JSON object: {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית"}
+6. For mixed carousels, include ONLY genuine edible food/drink recipes and set "isRecipe": true on each recipe object (set "isRecipe": false and omit any non-food/promo/fitness slide).
 
 Return a JSON array of recipes in the following format:
 [
   {
+    "isRecipe": true,
     "title": "שם המתכון בעברית",
     "description": "תיאור קצר בעברית",
     "servings": 4,
@@ -1309,7 +1562,7 @@ Return a JSON array of recipes in the following format:
 
         for (let idx = 0; idx < recipeArray.length; idx++) {
           const item = recipeArray[idx];
-          if (!item || !item.title) continue;
+          if (!item || item.isRecipe === false || !item.title) continue;
           const canonical = this.buildCanonicalRecipe(item, raw);
           canonical.id = `rec_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
           if (downloaded[idx]?.url && !isStockPhotoUrl(downloaded[idx].url)) {

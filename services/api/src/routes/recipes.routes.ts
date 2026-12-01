@@ -6,8 +6,10 @@ import { RecipeStorageService } from '../services/recipe-storage.service.js';
 import { ExtractorService } from '../services/extractor.service.js';
 import {
   classifyRecipePlausibility,
+  filterCarouselDishesForRecipes,
   LlmParserService,
   NonRecipeContentError,
+  NOT_A_RECIPE_LINK_MESSAGE,
   NOT_A_RECIPE_PRIMARY_MESSAGE,
   UncertainRecipeError,
 } from '../services/llm-parser.service.js';
@@ -260,25 +262,66 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           const isInstagramPostUrl = /instagram\.com\/p\//i.test(sourceUrl);
           const cachedData = forceRefresh ? null : await SyncService.getFromGlobalCache(sourceUrl);
           if (cachedData) {
-            if (cachedData.multiDish === true && Array.isArray(cachedData.dishes) && cachedData.dishes.length > 1) {
-              const batchId = `batch_${crypto.randomBytes(6).toString('hex')}`;
-              const multiPayload = {
-                multiDish: true,
-                batchId,
+            if (cachedData.multiDish === true && Array.isArray(cachedData.dishes) && cachedData.dishes.length > 0) {
+              const filteredCached = filterCarouselDishesForRecipes(cachedData.dishes, {
+                groupLabel: cachedData.groupLabel,
+                captionText: cachedData.captionText,
                 sourceUrl,
-                platform: cachedData.platform || 'instagram',
-                groupLabel: cachedData.groupLabel || 'מתכוני קרוסלה',
-                captionText: cachedData.captionText || '',
-                dishes: cachedData.dishes,
-                quotaCost: 1,
-              };
-              await ExtractionJobService.saveJob({
-                ...trackedJob,
-                status: 'completed',
-                multiDish: true,
-                multiDishPayload: multiPayload,
               });
-              return { ...multiPayload, primary: null, recipes: [], persistedToCloud: false };
+              if (filteredCached.allRejected) {
+                throw new NonRecipeContentError(
+                  filteredCached.primaryReasonCode || 'non_culinary_content',
+                  filteredCached.primaryReason || 'התוכן אינו מתאר מתכון אוכל או הוראות בישול',
+                  NOT_A_RECIPE_LINK_MESSAGE
+                );
+              }
+              if (filteredCached.kept.length > 1) {
+                const batchId = `batch_${crypto.randomBytes(6).toString('hex')}`;
+                const multiPayload = {
+                  multiDish: true,
+                  batchId,
+                  sourceUrl,
+                  platform: cachedData.platform || 'instagram',
+                  groupLabel: cachedData.groupLabel || 'מתכוני קרוסלה',
+                  captionText: cachedData.captionText || '',
+                  dishes: filteredCached.kept,
+                  quotaCost: 1,
+                };
+                await ExtractionJobService.saveJob({
+                  ...trackedJob,
+                  status: 'completed',
+                  multiDish: true,
+                  multiDishPayload: multiPayload,
+                });
+                return { ...multiPayload, primary: null, recipes: [], persistedToCloud: false };
+              }
+              if (filteredCached.kept.length === 1) {
+                const singleDish = filteredCached.kept[0];
+                const singleRecipe = await parser.extractSingleDishFromMultiPost({
+                  sourceUrl,
+                  platform: cachedData.platform || ExtractorService.detectPlatform(sourceUrl),
+                  groupLabel: cachedData.groupLabel || 'מתכוני קרוסלה',
+                  captionText: cachedData.captionText || '',
+                  totalDishes: 1,
+                  confirmSaveAnyway,
+                  dish: singleDish,
+                });
+                storage.save(singleRecipe);
+                const persistedToCloud = await persistRecipesForAuthenticatedUser(effectiveUserId, [singleRecipe]);
+                let quotaCharged = trackedJob.quotaCharged;
+                if (effectiveUserId && !quotaCharged) {
+                  await SyncService.incrementUsage(effectiveUserId);
+                  quotaCharged = true;
+                }
+                await ExtractionJobService.saveJob({
+                  ...trackedJob,
+                  status: 'completed',
+                  recipes: [singleRecipe],
+                  quotaCharged,
+                  persistedToCloud,
+                });
+                return { primary: singleRecipe, recipes: [singleRecipe], persistedToCloud };
+              }
             }
 
             const shouldBypassLegacyIgPost = isInstagramPostUrl && !cachedData.carouselCheckedV199;
@@ -335,29 +378,75 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
 
           if (maybeMultiDish) {
             const discovery = await parser.discoverMultiDishes(raw);
-            if (discovery.isMultiDish && discovery.dishes.length > 1) {
-              const batchId = `batch_${crypto.randomBytes(6).toString('hex')}`;
-              const multiPayload = {
-                multiDish: true,
-                batchId,
-                sourceUrl: raw.sourceUrl,
-                platform: raw.platform,
+            if (Array.isArray(discovery.dishes) && discovery.dishes.length > 0) {
+              const filteredDiscovery = filterCarouselDishesForRecipes(discovery.dishes, {
                 groupLabel: discovery.groupLabel,
                 captionText: raw.captionText,
-                dishes: discovery.dishes,
-                quotaCost: 1,
-              };
-              await SyncService.saveToGlobalCache(sourceUrl, {
-                ...multiPayload,
-                carouselCheckedV199: true,
+                sourceUrl: raw.sourceUrl,
               });
-              await ExtractionJobService.saveJob({
-                ...trackedJob,
-                status: 'completed',
-                multiDish: true,
-                multiDishPayload: multiPayload,
-              });
-              return { ...multiPayload, primary: null, recipes: [], persistedToCloud: false };
+              if (filteredDiscovery.allRejected) {
+                throw new NonRecipeContentError(
+                  filteredDiscovery.primaryReasonCode || 'non_culinary_content',
+                  filteredDiscovery.primaryReason || 'התוכן אינו מתאר מתכון אוכל או הוראות בישול',
+                  NOT_A_RECIPE_LINK_MESSAGE
+                );
+              }
+              if (filteredDiscovery.kept.length > 1) {
+                const batchId = `batch_${crypto.randomBytes(6).toString('hex')}`;
+                const multiPayload = {
+                  multiDish: true,
+                  batchId,
+                  sourceUrl: raw.sourceUrl,
+                  platform: raw.platform,
+                  groupLabel: discovery.groupLabel,
+                  captionText: raw.captionText,
+                  dishes: filteredDiscovery.kept,
+                  quotaCost: 1,
+                };
+                await SyncService.saveToGlobalCache(sourceUrl, {
+                  ...multiPayload,
+                  carouselCheckedV199: true,
+                });
+                await ExtractionJobService.saveJob({
+                  ...trackedJob,
+                  status: 'completed',
+                  multiDish: true,
+                  multiDishPayload: multiPayload,
+                });
+                return { ...multiPayload, primary: null, recipes: [], persistedToCloud: false };
+              }
+              if (filteredDiscovery.kept.length === 1) {
+                const singleDish = filteredDiscovery.kept[0];
+                const singleRecipe = await parser.extractSingleDishFromMultiPost({
+                  sourceUrl: raw.sourceUrl,
+                  platform: raw.platform,
+                  groupLabel: discovery.groupLabel,
+                  captionText: raw.captionText,
+                  totalDishes: 1,
+                  confirmSaveAnyway,
+                  dish: singleDish,
+                });
+                storage.save(singleRecipe);
+                await SyncService.saveToGlobalCache(sourceUrl, {
+                  recipes: [singleRecipe],
+                  primary: singleRecipe,
+                  carouselCheckedV199: true,
+                });
+                const persistedToCloud = await persistRecipesForAuthenticatedUser(effectiveUserId, [singleRecipe]);
+                let quotaCharged = trackedJob.quotaCharged;
+                if (effectiveUserId && !quotaCharged) {
+                  await SyncService.incrementUsage(effectiveUserId);
+                  quotaCharged = true;
+                }
+                await ExtractionJobService.saveJob({
+                  ...trackedJob,
+                  status: 'completed',
+                  recipes: [singleRecipe],
+                  quotaCharged,
+                  persistedToCloud,
+                });
+                return { primary: singleRecipe, recipes: [singleRecipe], persistedToCloud };
+              }
             }
           }
 
@@ -460,7 +549,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           error: 'NOT_A_RECIPE',
           code: 'NOT_A_RECIPE',
           reasonCode: err.reasonCode,
-          message: err.message,
+          message: NOT_A_RECIPE_LINK_MESSAGE,
           subMessage: err.subMessage,
           jobId: trackedJob.jobId,
         });
