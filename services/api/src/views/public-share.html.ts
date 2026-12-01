@@ -386,6 +386,7 @@ export function renderPublicShareHtml(params: {
 
   <div id="toast" class="toast"></div>
 
+  <script type="module" src="/recipe-ratings-ui.js"></script>
   <script>
     const SHARE_DATA = ${safeJsonForInlineScript(clientPayload)};
     let activeRecipeIndex = 0;
@@ -1071,6 +1072,7 @@ export function renderPublicShareHtml(params: {
               <button class="btn btn-primary" data-save-recipe-idx="\${SHARE_DATA.recipes.indexOf(recipe)}">📥 שמירה לספר שלי</button>
               <button class="btn btn-secondary" onclick="openBasketModal([\${SHARE_DATA.recipes.indexOf(recipe)}])">🛍️ קניית המצרכים</button>
             </div>
+            <div id="share-rating-mount" style="margin-top:14px;"></div>
             <h2>מצרכים (\${(recipe.ingredients || []).length})</h2>
             <ul class="ing-list">\${ings}</ul>
             <h2>שלבי הכנה (\${(recipe.instructions || []).length})</h2>
@@ -1117,7 +1119,9 @@ export function renderPublicShareHtml(params: {
 
     function openSingleFromBook(idx) {
       activeRecipeIndex = idx;
-      document.getElementById('main-content').innerHTML = renderRecipeDetail(SHARE_DATA.recipes[idx], true);
+      const rec = SHARE_DATA.recipes[idx];
+      document.getElementById('main-content').innerHTML = renderRecipeDetail(rec, true);
+      if (rec && rec.id) initShareRatingWidget(rec.id);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1131,9 +1135,14 @@ export function renderPublicShareHtml(params: {
 
     function getRegisteredAuthToken() {
       try {
-        const tok = localStorage.getItem('my_recipes_token');
+        const tok =
+          localStorage.getItem('my_recipes_saas_token') ||
+          localStorage.getItem('my_recipes_auth_token') ||
+          localStorage.getItem('my_recipes_token');
         if (!tok) return null;
-        const userRaw = localStorage.getItem('my_recipes_user');
+        const userRaw =
+          localStorage.getItem('my_recipes_saas_user') ||
+          localStorage.getItem('my_recipes_user');
         if (userRaw && isGuestTokenOrUser(JSON.parse(userRaw))) {
           return null;
         }
@@ -1143,10 +1152,105 @@ export function renderPublicShareHtml(params: {
           const padded = b64 + '==='.slice((b64.length + 3) % 4);
           const payload = JSON.parse(atob(padded));
           if (isGuestTokenOrUser(payload)) return null;
+          if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now()) return null;
         }
         return tok;
       } catch (_e) {
         return null;
+      }
+    }
+
+    let __activeShareRatingWidget = null;
+    function loadRatingsUiModule() {
+      if (!window.__ratingsUiModPromise) {
+        window.__ratingsUiModPromise = import('/recipe-ratings-ui.js');
+      }
+      return window.__ratingsUiModPromise;
+    }
+
+    function normalizeApiRatingSummary(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      return {
+        ...raw,
+        userRating: raw.myRating !== undefined ? raw.myRating : (raw.userRating ?? null),
+      };
+    }
+
+    async function initShareRatingWidget(recipeId) {
+      const mountEl = document.getElementById('share-rating-mount');
+      if (!mountEl || !recipeId) return;
+      if (__activeShareRatingWidget && typeof __activeShareRatingWidget.destroy === 'function') {
+        try { __activeShareRatingWidget.destroy(); } catch (_e) {}
+        __activeShareRatingWidget = null;
+      }
+
+      const token = getRegisteredAuthToken();
+      const isLoggedIn = Boolean(token);
+      const goToSignIn = () => {
+        window.location.href = '/app?signin=1&next=' + encodeURIComponent(window.location.pathname);
+      };
+
+      try {
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        const [mod, res] = await Promise.all([
+          loadRatingsUiModule(),
+          fetch('/api/v1/recipes/' + encodeURIComponent(recipeId) + '/rating', { headers })
+        ]);
+        if (!res.ok) return;
+        const rawSummary = await res.json();
+        const summary = normalizeApiRatingSummary(rawSummary);
+        if (!summary || !summary.eligible) return;
+
+        const isOwner = Boolean(summary.isOwner);
+        const currentMount = document.getElementById('share-rating-mount');
+        if (!currentMount) return;
+
+        __activeShareRatingWidget = mod.mountRecipeRatingWidget(currentMount, {
+          recipeId,
+          ratingSummary: summary,
+          isLoggedIn,
+          isOwner,
+          onPromptLogin: goToSignIn,
+          onToast: (msg) => showToast(msg),
+          onRate: isLoggedIn && !isOwner ? async (stars) => {
+            const r = await fetch('/api/v1/recipes/' + encodeURIComponent(recipeId) + '/rating', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + token
+              },
+              body: JSON.stringify({ stars })
+            });
+            if (!r.ok) throw new Error('RATE_FAILED');
+            const data = await r.json();
+            return normalizeApiRatingSummary(data.rating);
+          } : undefined,
+          onRemove: isLoggedIn && !isOwner ? async () => {
+            const r = await fetch('/api/v1/recipes/' + encodeURIComponent(recipeId) + '/rating', {
+              method: 'DELETE',
+              headers: { Authorization: 'Bearer ' + token }
+            });
+            if (!r.ok) throw new Error('REMOVE_FAILED');
+            const data = await r.json();
+            return normalizeApiRatingSummary(data.rating);
+          } : undefined
+        });
+
+        if (!isLoggedIn && !isOwner) {
+          const statusEl = currentMount.querySelector('.rr-status-text');
+          if (statusEl) {
+            statusEl.style.cursor = 'pointer';
+            statusEl.style.textDecoration = 'underline';
+            statusEl.setAttribute('role', 'link');
+            statusEl.setAttribute('tabindex', '0');
+            statusEl.addEventListener('click', goToSignIn);
+            statusEl.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); goToSignIn(); }
+            });
+          }
+        }
+      } catch (_err) {
+        // Ignore non-fatal widget load errors on public share page
       }
     }
 
@@ -2040,6 +2144,7 @@ export function renderPublicShareHtml(params: {
       renderBookOverview('');
     } else if (SHARE_DATA.recipes[0]) {
       document.getElementById('main-content').innerHTML = renderRecipeDetail(SHARE_DATA.recipes[0], false);
+      if (SHARE_DATA.recipes[0].id) initShareRatingWidget(SHARE_DATA.recipes[0].id);
     }
   </script>
 </body>

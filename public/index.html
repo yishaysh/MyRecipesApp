@@ -2975,7 +2975,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.5.3 (Build 67)</span>
+        <span class="top-nav-badge">v2.5.4 (Build 68)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3578,7 +3578,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.5.3 (Build 67)</div>
+          <div>ספר המתכונים שלי • v2.5.4 (Build 68)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -4969,6 +4969,12 @@
         return;
       }
 
+      if (window.__skipNextLibraryRatingsRefresh) {
+        window.__skipNextLibraryRatingsRefresh = false;
+      } else if (typeof refreshLibraryRatingsBatch === 'function') {
+        void refreshLibraryRatingsBatch(false);
+      }
+
       // Render Upright Vertical Recipe Cards
       container.innerHTML = filtered.map(r => {
         const originalIdx = savedRecipes.indexOf(r);
@@ -4977,6 +4983,17 @@
         const timeText = r.totalTimeMinutes ? ((r.timeEstimated ? '~' : '') + r.totalTimeMinutes + ' דק׳') : (r.prepTimeMinutes || r.cookTimeMinutes ? ((r.timeEstimated ? '~' : '') + ((r.prepTimeMinutes || 0) + (r.cookTimeMinutes || 0)) + ' דק׳') : '--');
         const recipeTags = (Array.isArray(r.tags) ? r.tags : []).filter(t => t !== r.category);
         const matchedIn = matchLabels.get(r);
+        const libRatingKey = (r.savedFromShare && r.savedFromShare.sourceRecipeId) ? r.savedFromShare.sourceRecipeId : r.id;
+        const libRatingSummary = (window.__libraryRatingsById && (window.__libraryRatingsById[r.id] || window.__libraryRatingsById[libRatingKey])) || r.rating || null;
+        const libraryRatingBadgeHtml = (
+          libRatingSummary &&
+          libRatingSummary.eligible &&
+          libRatingSummary.hasRatings &&
+          window.__v250RatingsUi &&
+          typeof window.__v250RatingsUi.renderCardRatingBadge === 'function'
+        )
+          ? window.__v250RatingsUi.renderCardRatingBadge(libRatingSummary)
+          : '';
 
         return `
           <div class="recipe-card" onclick="openSavedRecipe(${originalIdx})" title="לחיצה לצפייה במתכון המלא">
@@ -5003,6 +5020,7 @@
               <div class="recipe-card-footer">
                 <div class="recipe-card-stats">
                   <span>⏱️ ${timeText}</span>
+                  ${libraryRatingBadgeHtml}
                 </div>
 
                 <div class="recipe-card-actions">
@@ -5151,17 +5169,18 @@
       if (discoverSortMode === 'top_rated') {
         const scorer = (window.__v250RatingsUi && typeof window.__v250RatingsUi.computeBayesianSortScore === 'function')
           ? window.__v250RatingsUi.computeBayesianSortScore
-          : (r) => { const avg = r && r.average; const cnt = r && (r.count || (r.average ? 1 : 0));
-              const a = Number(avg) || 0;
-              const n = Number(cnt) || 0;
-              if (a <= 0) return 0;
+          : (r) => {
+              if (!r || r.eligible === false || !r.hasRatings || r.average == null) return -1;
+              const a = Number(r.average) || 0;
+              const n = Number(r.count) || 1;
+              if (a <= 0) return -1;
               return ((n / (n + 10)) * a) + ((10 / (n + 10)) * 3.8);
             };
         indexed.sort((a, b) => {
-          const ra = a.t && a.t.rating ? a.t.rating : {};
-          const rb = b.t && b.t.rating ? b.t.rating : {};
-          const sa = typeof ra.bayesianScore === 'number' ? ra.bayesianScore : scorer(ra);
-          const sb = typeof rb.bayesianScore === 'number' ? rb.bayesianScore : scorer(rb);
+          const ra = (a.t && (a.t.rating || (a.t.recipe && a.t.recipe.rating))) || {};
+          const rb = (b.t && (b.t.rating || (b.t.recipe && b.t.recipe.rating))) || {};
+          const sa = (typeof ra.bayesianScore === 'number' && ra.bayesianScore > 0) ? ra.bayesianScore : scorer(ra);
+          const sb = (typeof rb.bayesianScore === 'number' && rb.bayesianScore > 0) ? rb.bayesianScore : scorer(rb);
           if (sb !== sa) return sb - sa;
           return a.origIdx - b.origIdx;
         });
@@ -5552,6 +5571,9 @@
             runOneTimeRecipeImagePlaceholderMigration();
           }
           updateLibraryUI();
+          if (typeof batchFetchLibraryRatings === 'function') {
+            void batchFetchLibraryRatings(true);
+          }
         }
 
         if (currentAuthToken && typeof syncUserCollectionsWithCloud === 'function') {
@@ -10723,7 +10745,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.5.3 (Build 67)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.5.4 (Build 68)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -14433,7 +14455,7 @@
       const item = (showcaseState.curatedRecipes || []).find((r) => r.slug === slug || r.id === slug);
       if (!item || !item.recipePayload) return;
       activeCuratedMeta = item;
-      currentRecipe = { ...item.recipePayload, __isCuratedReadOnly: true, __curatedSlug: item.slug };
+      currentRecipe = { ...item.recipePayload, __isCuratedReadOnly: true, __curatedSlug: item.slug, rating: item.rating || item.recipePayload.rating || null };
       servingMultiplier = 1;
       renderRecipe();
       injectCuratedOwnerBannerOnRecipeView();
@@ -15484,18 +15506,148 @@
 
     function isRecipeEligibleForRatingUI(recipe) {
       if (!recipe || !recipe.id) return false;
-      return Boolean(
+      if (
         recipe.__isCuratedReadOnly ||
         recipe.__isDiscoverShared ||
         recipe.__isSharedPublic ||
-        recipe.savedFromShare
+        recipe.savedFromShare ||
+        (recipe.rating && recipe.rating.eligible)
+      ) {
+        return true;
+      }
+      return Boolean(
+        window.__libraryRatingsById &&
+        window.__libraryRatingsById[recipe.id] &&
+        window.__libraryRatingsById[recipe.id].eligible === true
       );
+    }
+
+    function applyUpdatedRatingSummary(targetRecipeId, summary) {
+      if (!window.__libraryRatingsById) window.__libraryRatingsById = {};
+      if (targetRecipeId && summary && typeof summary === 'object') {
+        window.__libraryRatingsById[targetRecipeId] = summary;
+      }
+      if (typeof currentRecipe !== 'undefined' && currentRecipe && (
+        currentRecipe.id === targetRecipeId ||
+        (currentRecipe.savedFromShare && currentRecipe.savedFromShare.sourceRecipeId === targetRecipeId) ||
+        (typeof activeCuratedMeta !== 'undefined' && activeCuratedMeta && activeCuratedMeta.id === targetRecipeId && currentRecipe.__curatedSlug)
+      )) {
+        currentRecipe.rating = summary;
+      }
+      if (typeof savedRecipes !== 'undefined' && Array.isArray(savedRecipes)) {
+        let changedSaved = false;
+        savedRecipes.forEach((r) => {
+          if (r && (r.id === targetRecipeId || (r.savedFromShare && r.savedFromShare.sourceRecipeId === targetRecipeId))) {
+            r.rating = summary;
+            changedSaved = true;
+          }
+        });
+        if (changedSaved && typeof updateLibraryUI === 'function') {
+          window.__skipNextLibraryRatingsRefresh = true;
+          updateLibraryUI();
+        }
+      }
+      if (typeof cachedDiscoverTrends !== 'undefined' && Array.isArray(cachedDiscoverTrends)) {
+        let changedDiscover = false;
+        cachedDiscoverTrends.forEach((t) => {
+          if (t && t.recipe && t.recipe.id === targetRecipeId) {
+            t.rating = summary;
+            t.recipe.rating = summary;
+            changedDiscover = true;
+          }
+        });
+        if (changedDiscover && typeof isDiscoverLoaded !== 'undefined' && isDiscoverLoaded && typeof renderDiscoverTrends === 'function') {
+          renderDiscoverTrends();
+        }
+      }
+    }
+
+    let __libraryRatingsBatchDone = false;
+    let __libraryRatingsBatchInFlight = false;
+    let __libraryRatingsBatchLastIdsKey = '';
+    let __libraryRatingsBatchLastAt = 0;
+
+    async function refreshLibraryRatingsBatch(force = false) {
+      if (!window.__libraryRatingsById) window.__libraryRatingsById = {};
+      if (typeof currentAuthToken === 'undefined' || !currentAuthToken) return;
+      if (typeof savedRecipes === 'undefined' || !Array.isArray(savedRecipes) || savedRecipes.length === 0) return;
+
+      const idSet = new Set();
+      savedRecipes.forEach((r) => {
+        if (!r) return;
+        if (r.id) idSet.add(String(r.id));
+        if (r.savedFromShare && r.savedFromShare.sourceRecipeId) {
+          idSet.add(String(r.savedFromShare.sourceRecipeId));
+        }
+      });
+      const ids = Array.from(idSet).slice(0, 100);
+      if (ids.length === 0) return;
+
+      const idsKey = ids.join(',');
+      const now = Date.now();
+      if (!force && (__libraryRatingsBatchInFlight || (__libraryRatingsBatchDone && __libraryRatingsBatchLastIdsKey === idsKey && (now - __libraryRatingsBatchLastAt) < 30000))) {
+        return;
+      }
+      __libraryRatingsBatchInFlight = true;
+      try {
+        if (!window.__v250RatingsUi) {
+          try {
+            window.__v250RatingsUi = await import('/recipe-ratings-ui.js');
+            if (window.__v250RatingsUi && typeof window.__v250RatingsUi.injectRecipeRatingsStyles === 'function') {
+              window.__v250RatingsUi.injectRecipeRatingsStyles();
+            }
+          } catch (_e) { /* ignore module load error */ }
+        }
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + currentAuthToken
+        };
+        const res = await fetch('/api/v1/recipes/ratings/batch', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ recipeIds: ids })
+        });
+        __libraryRatingsBatchDone = true;
+        __libraryRatingsBatchLastIdsKey = idsKey;
+        __libraryRatingsBatchLastAt = Date.now();
+        if (!res.ok) return;
+        const data = await res.json();
+        const ratingsMap = (data && data.ratings) || {};
+        let updatedAny = false;
+        savedRecipes.forEach((r) => {
+          if (!r) return;
+          const rid = (r.savedFromShare && r.savedFromShare.sourceRecipeId) ? String(r.savedFromShare.sourceRecipeId) : String(r.id || '');
+          const summary = ratingsMap[r.id] || ratingsMap[rid] || null;
+          if (summary) {
+            window.__libraryRatingsById[r.id] = summary;
+            if (rid) window.__libraryRatingsById[rid] = summary;
+            r.rating = summary;
+            updatedAny = true;
+          }
+        });
+        if (updatedAny && typeof updateLibraryUI === 'function') {
+          window.__skipNextLibraryRatingsRefresh = true;
+          updateLibraryUI();
+        }
+      } catch (_err) {
+        // Non-fatal: keep existing card rendering
+      } finally {
+        __libraryRatingsBatchInFlight = false;
+      }
+    }
+
+    async function batchFetchLibraryRatings(force = false) {
+      return refreshLibraryRatingsBatch(force);
     }
 
     async function mountRecipeRatingIfEligible(recipe) {
       const mountEl = document.getElementById('recipe-rating-mount');
       if (!mountEl) return;
       if (!isRecipeEligibleForRatingUI(recipe)) {
+        if (window.__activeRecipeRatingWidget && typeof window.__activeRecipeRatingWidget.destroy === 'function') {
+          try { window.__activeRecipeRatingWidget.destroy(); } catch (_e) {}
+          window.__activeRecipeRatingWidget = null;
+        }
         mountEl.innerHTML = '';
         return;
       }
@@ -15508,29 +15660,137 @@
         } catch (_e) { return; }
       }
       if (!window.__v250RatingsUi || typeof window.__v250RatingsUi.mountRecipeRatingWidget !== 'function') return;
-      const recipeId = String((recipe.__curatedSlug && activeCuratedMeta && activeCuratedMeta.id) || recipe.id || '');
-      if (!recipeId) return;
-      window.__v250RatingsUi.mountRecipeRatingWidget(mountEl, {
-        recipeId,
-        isShared: true,
-        isLoggedIn: !isCurrentUserGuestOrLoggedOut(),
-        authToken: currentAuthToken,
-        initialSummary: recipe.rating || null,
-        onRequireLogin: openGoogleSignInPromptForRating,
-        onRated: (summary) => {
-          if (currentRecipe && (currentRecipe.id === recipe.id)) {
-            currentRecipe.rating = summary;
+
+      const curatedId = (recipe.__curatedSlug && typeof activeCuratedMeta !== 'undefined' && activeCuratedMeta && activeCuratedMeta.id)
+        ? activeCuratedMeta.id
+        : '';
+      const ratingRecipeId = String(
+        (recipe.savedFromShare && recipe.savedFromShare.sourceRecipeId)
+          ? recipe.savedFromShare.sourceRecipeId
+          : (curatedId || recipe.id || '')
+      );
+      if (!ratingRecipeId) return;
+
+      const isGuest = isCurrentUserGuestOrLoggedOut();
+      const isLoggedIn = !isGuest;
+      const activeUser = (typeof currentUserProfile !== 'undefined' && currentUserProfile)
+        ? currentUserProfile
+        : ((typeof currentAuthUser !== 'undefined' && currentAuthUser) ? currentAuthUser : null);
+      const currentUid = (isLoggedIn && activeUser)
+        ? String(activeUser.userId || activeUser.id || '')
+        : '';
+
+      let isOwner = true;
+      if (recipe.__isCuratedReadOnly || recipe.__isDiscoverShared || recipe.__isSharedPublic) {
+        isOwner = Boolean(recipe.ownerUserId && currentUid && String(recipe.ownerUserId) === currentUid);
+      } else if (recipe.savedFromShare) {
+        isOwner = Boolean(recipe.savedFromShare.sharerUserId && currentUid && String(recipe.savedFromShare.sharerUserId) === currentUid);
+      }
+
+      const cachedSummary = (window.__libraryRatingsById && window.__libraryRatingsById[ratingRecipeId]) || null;
+      const isExternalOrShared = Boolean(
+        recipe.__isCuratedReadOnly ||
+        recipe.__isDiscoverShared ||
+        recipe.__isSharedPublic ||
+        recipe.savedFromShare
+      );
+      const ratingSummary = isExternalOrShared
+        ? (recipe.rating || cachedSummary || {
+            recipeId: ratingRecipeId,
+            eligible: true,
+            average: null,
+            hasRatings: false,
+            hasEnoughRaters: false,
+            myRating: null,
+            userRating: null
+          })
+        : (cachedSummary || recipe.rating || null);
+
+      if (window.__activeRecipeRatingWidget && typeof window.__activeRecipeRatingWidget.destroy === 'function') {
+        try { window.__activeRecipeRatingWidget.destroy(); } catch (_e) {}
+        window.__activeRecipeRatingWidget = null;
+      }
+
+      const widgetHandle = window.__v250RatingsUi.mountRecipeRatingWidget(mountEl, {
+        recipeId: ratingRecipeId,
+        ratingSummary,
+        isLoggedIn,
+        isOwner,
+        onPromptLogin: openGoogleSignInPromptForRating,
+        onToast: (msg, type) => {
+          if (typeof showToast === 'function') {
+            showToast(msg, type || 'info', type === 'error' ? '⚠️' : '⭐');
           }
-          if (Array.isArray(cachedDiscoverTrends)) {
-            cachedDiscoverTrends.forEach((t) => {
-              if (t && t.recipe && t.recipe.id === recipeId) {
-                t.rating = summary;
-                t.recipe.rating = summary;
-              }
+        },
+        onRate: async (stars) => {
+          const headers = { 'Content-Type': 'application/json' };
+          if (currentAuthToken) headers['Authorization'] = 'Bearer ' + currentAuthToken;
+          const res = await fetch('/api/v1/recipes/' + encodeURIComponent(ratingRecipeId) + '/rating', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ stars })
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.message || 'Failed to save rating');
+          }
+          const data = await res.json();
+          const summary = (data && data.rating) ? data.rating : data;
+          recipe.rating = summary;
+          applyUpdatedRatingSummary(ratingRecipeId, summary);
+          return summary;
+        },
+        onRemove: async () => {
+          const headers = {};
+          if (currentAuthToken) headers['Authorization'] = 'Bearer ' + currentAuthToken;
+          const res = await fetch('/api/v1/recipes/' + encodeURIComponent(ratingRecipeId) + '/rating', {
+            method: 'DELETE',
+            headers
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.message || 'Failed to remove rating');
+          }
+          const data = await res.json();
+          const summary = (data && data.rating) ? data.rating : data;
+          recipe.rating = summary;
+          applyUpdatedRatingSummary(ratingRecipeId, summary);
+          return summary;
+        }
+      });
+      window.__activeRecipeRatingWidget = widgetHandle;
+
+      try {
+        const headers = {};
+        if (currentAuthToken) headers['Authorization'] = 'Bearer ' + currentAuthToken;
+        const res = await fetch('/api/v1/recipes/' + encodeURIComponent(ratingRecipeId) + '/rating', {
+          method: 'GET',
+          headers
+        });
+        if (res.status === 403) {
+          if (typeof currentRecipe === 'undefined' || !currentRecipe || currentRecipe.id === recipe.id) {
+            if (widgetHandle && typeof widgetHandle.destroy === 'function') widgetHandle.destroy();
+            if (window.__activeRecipeRatingWidget === widgetHandle) window.__activeRecipeRatingWidget = null;
+            mountEl.innerHTML = '';
+          }
+          return;
+        }
+        if (!res.ok) return;
+        const fresh = await res.json();
+        const freshSummary = (fresh && fresh.rating) ? fresh.rating : fresh;
+        if (freshSummary && typeof freshSummary === 'object') {
+          recipe.rating = freshSummary;
+          applyUpdatedRatingSummary(ratingRecipeId, freshSummary);
+          if (typeof currentRecipe !== 'undefined' && currentRecipe && currentRecipe.id === recipe.id) {
+            widgetHandle.update(freshSummary, {
+              isLoggedIn,
+              isOwner: typeof freshSummary.isOwner === 'boolean' ? freshSummary.isOwner : isOwner
             });
           }
         }
-      });
+      } catch (_fetchErr) {
+        // Keep initial summary if offline or transient network error
+      }
     }
 
     function promptUncertainRecipeConfirmation(data) {

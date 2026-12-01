@@ -170,6 +170,15 @@ export const sharesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         bookTitle: body.bookTitle ?? null,
       });
 
+      for (const r of recipesList) {
+        if (r && typeof r.id === 'string' && r.id.trim()) {
+          RatingsService.registerSharedRecipeForTests(r.id.trim(), {
+            ownerUserId: session.userId,
+            active: true,
+          });
+        }
+      }
+
       await GrowthStoreService.recordAnalyticsEvent({
         eventName: result.updated ? 'share_updated' : 'share_created',
         opaqueUserId: opaqueAnalyticsId(session.userId),
@@ -236,6 +245,9 @@ export const sharesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
       const revoked = await GrowthStoreService.revokeShare(shareId, session.userId);
       if (!revoked) {
         return reply.status(404).send({ error: 'SHARE_NOT_FOUND', message: 'השיתוף לא נמצא' });
+      }
+      if (revoked.sourceRecipeId) {
+        RatingsService.revokeSharedRecipeForTests(revoked.sourceRecipeId);
       }
       await GrowthStoreService.recordAnalyticsEvent({
         eventName: 'share_revoked',
@@ -528,6 +540,11 @@ export const sharesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
               idempotencyKey,
             });
             originsByRecipeId.set(srcRecipe.id, recordedOrigin);
+            RatingsService.registerSavedOriginMemory(savedCopy.id, {
+              sourceRecipeId: srcRecipe.id,
+              sourceShareId: found.share.id,
+              ownerUserId: found.share.ownerUserId,
+            });
           } catch (originErr) {
             if (!savedCopy.reusedExisting) {
               await SyncService.rollbackSharedRecipeCopy(session.userId, savedCopy.id).catch(() => {});

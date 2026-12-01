@@ -401,7 +401,7 @@ export function computeBayesianSortScore(rating) {
 /**
  * Renders a compact HTML rating badge for Discover and shared recipe cards.
  * Returns empty string for private/ineligible recipes or recipes with 0 ratings.
- * Never exposes rater counts below MIN_RATERS_FOR_COUNT (10).
+ * Shows both average and rater count (N) whenever count > 0.
  *
  * @param {object|null|undefined} ratingSummary
  * @returns {string}
@@ -419,8 +419,9 @@ export function renderCardRatingBadge(ratingSummary) {
   }
 
   const formattedAvg = formatAverage(avg);
-  const showCount = canShowRaterCount(s);
-  const countVal = showCount ? Math.trunc(s.count) : null;
+  const rawCount = Number(s.count);
+  const showCount = Number.isFinite(rawCount) && rawCount > 0;
+  const countVal = showCount ? Math.trunc(rawCount) : null;
 
   const ariaLabel = showCount
     ? `דירוג ${formattedAvg} מתוך 5, ${countVal} מדרגים`
@@ -667,13 +668,42 @@ export function mountRecipeRatingWidget(containerEl, opts = {}) {
 
     const hasRatings = Boolean(s.hasRatings) && s.average != null && Number.isFinite(Number(s.average)) && Number(s.average) > 0;
     const avgNum = hasRatings ? Number(s.average) : 0;
-    const showCount = hasRatings && canShowRaterCount(s);
+    const rawCount = Number(s.count);
+    const countNum = Number.isFinite(rawCount) && rawCount > 0 ? Math.trunc(rawCount) : 0;
+    const showCount = hasRatings && countNum > 0;
     const userRating = state.isLoggedIn ? getUserRating() : null;
 
     let summaryHtml = '';
-    if (hasRatings) {
+    let ownerNoteHtml = '';
+    if (state.isOwner) {
+      if (hasRatings && countNum > 0) {
+        const formattedAvg = formatAverage(avgNum);
+        const ratingsWord = countNum === 1 ? 'דירוג' : 'דירוגים';
+        summaryHtml = `
+          <div class="rr-average-group" aria-label="${escapeHtml(`דירוג ממוצע ${formattedAvg} מתוך 5, ${countNum} ${ratingsWord}`)}">
+            ${renderAverageHalfStarsSvg(avgNum, gradPrefix)}
+            <span class="rr-owner-note">★ ${escapeHtml(formattedAvg)} (${escapeHtml(countNum)} ${escapeHtml(ratingsWord)}) • המתכון שפרסמת</span>
+          </div>
+        `;
+      } else if (hasRatings) {
+        const formattedAvg = formatAverage(avgNum);
+        summaryHtml = `
+          <div class="rr-average-group" aria-label="${escapeHtml(`דירוג ממוצע ${formattedAvg} מתוך 5`)}">
+            ${renderAverageHalfStarsSvg(avgNum, gradPrefix)}
+            <span class="rr-owner-note">★ ${escapeHtml(formattedAvg)} • המתכון שפרסמת</span>
+          </div>
+        `;
+      } else {
+        summaryHtml = `
+          <div class="rr-average-group">
+            ${renderAverageHalfStarsSvg(0, gradPrefix)}
+            <span class="rr-owner-note">המתכון שפרסמת • עדיין אין דירוגים</span>
+          </div>
+        `;
+      }
+    } else if (hasRatings) {
       const formattedAvg = formatAverage(avgNum);
-      const countVal = showCount ? Math.trunc(s.count) : null;
+      const countVal = showCount ? countNum : null;
       const ariaLabel = showCount
         ? `דירוג ממוצע ${formattedAvg} מתוך 5, ${countVal} מדרגים`
         : `דירוג ממוצע ${formattedAvg} מתוך 5`;
@@ -684,18 +714,7 @@ export function mountRecipeRatingWidget(containerEl, opts = {}) {
           ${showCount ? `<span class="rr-avg-count" dir="ltr">(${escapeHtml(countVal)})</span>` : ''}
         </div>
       `;
-    } else if (state.isOwner) {
-      summaryHtml = `
-        <div class="rr-average-group">
-          ${renderAverageHalfStarsSvg(0, gradPrefix)}
-          <span class="rr-status-text">עדיין אין דירוגים</span>
-        </div>
-      `;
     }
-
-    const ownerNoteHtml = state.isOwner
-      ? '<span class="rr-owner-note">המתכון שפרסמת</span>'
-      : '';
 
     let interactiveHtml = '';
     let metaHtml = '';

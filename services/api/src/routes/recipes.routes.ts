@@ -14,6 +14,7 @@ import {
   UncertainRecipeError,
 } from '../services/llm-parser.service.js';
 import { TrendDiscoveryService } from '../services/trend-discovery.service.js';
+import { RatingsService } from '../services/ratings.service.js';
 import { AuthService } from '../services/auth.service.js';
 import { SyncService } from '../services/sync.service.js';
 import { EntitlementService } from '../services/entitlement.service.js';
@@ -927,14 +928,62 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
 
   // GET /api/v1/recipes/trends (Live Culinary Social Media Trends)
   fastify.get('/trends', async (request, reply) => {
-    const { category, platform, search } = request.query as {
+    const { category, platform, search, sort } = request.query as {
       category?: string;
       platform?: string;
       search?: string;
+      sort?: string;
     };
     const trendService = TrendDiscoveryService.getInstance();
-    const trends = await trendService.getTrends(category, platform, search);
-    return reply.send(trends);
+    const trendsResponse = await trendService.getTrends(category, platform, search);
+
+    let viewerUserId: string | null = null;
+    const authHeader = request.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const session = AuthService.verifySessionToken(authHeader.substring(7));
+      if (
+        session &&
+        session.userId &&
+        !session.userId.startsWith('guest_') &&
+        !session.userId.startsWith('usr_guest_') &&
+        !session.userId.startsWith('anon_')
+      ) {
+        viewerUserId = session.userId;
+      }
+    }
+
+    const trendIds = trendsResponse.trends
+      .map((t) => t.recipe?.id || t.id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    const ratingsById =
+      trendIds.length > 0
+        ? await RatingsService.getBatchRatingSummaries(trendIds, viewerUserId)
+        : {};
+
+    let enrichedTrends = trendsResponse.trends.map((t) => {
+      const ratingKey = t.recipe?.id || t.id;
+      const rating = ratingsById[ratingKey];
+      return {
+        ...t,
+        rating,
+        ...(t.recipe ? { recipe: { ...t.recipe, rating } } : {}),
+      };
+    });
+
+    if (sort === 'top_rated') {
+      enrichedTrends = [...enrichedTrends]
+        .sort((a, b) => {
+          const scoreDiff = (b.rating?.bayesianScore ?? -1) - (a.rating?.bayesianScore ?? -1);
+          if (scoreDiff !== 0) return scoreDiff;
+          return (a.rank ?? 0) - (b.rank ?? 0);
+        })
+        .map((t, idx) => ({ ...t, rank: idx + 1 }));
+    }
+
+    return reply.send({
+      ...trendsResponse,
+      trends: enrichedTrends,
+    });
   });
 
   // GET /api/v1/recipes (List all stored recipes)

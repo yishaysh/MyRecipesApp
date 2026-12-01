@@ -181,15 +181,15 @@ describe('v2.3.9 (Build 58) Library Top Controls, Segmented Tablist, Action Row 
     console.log(`[TEST END]: Passive RTL Swipe Logic & Exclusion Guards PASSED (${Date.now() - t0}ms)`);
   });
 
-  test('4. Version v2.5.3 (Build 67) across web surfaces', () => {
+  test('4. Version v2.5.4 (Build 68) across web surfaces', () => {
     const t0 = Date.now();
-    console.log(`\n[TEST START]: Version v2.5.3 (Build 67) Across Web Surfaces | ${new Date().toISOString()}`);
+    console.log(`\n[TEST START]: Version v2.5.4 (Build 68) Across Web Surfaces | ${new Date().toISOString()}`);
 
-    assert.ok(appHtml.includes('v2.5.3 (Build 67)'), 'public/app.html must contain v2.5.3 (Build 67)');
-    assert.ok(swJs.includes('v2.5.3 (Build 67)'), 'public/sw.js must contain v2.5.3 (Build 67)');
-    assert.ok(adminHtml.includes('v2.5.3 (Build 67)'), 'public/admin.html must contain v2.5.3 (Build 67)');
-    console.log('[ASSERT]: v2.5.3 (Build 67) verified in public/app.html, public/sw.js, and public/admin.html');
+    assert.ok(appHtml.includes('v2.5.4 (Build 68)'), 'public/app.html must contain v2.5.4 (Build 68)');
+    assert.ok(swJs.includes('v2.5.4 (Build 68)'), 'public/sw.js must contain v2.5.4 (Build 68)');
+    assert.ok(adminHtml.includes('v2.5.4 (Build 68)'), 'public/admin.html must contain v2.5.4 (Build 68)');
+    console.log('[ASSERT]: v2.5.4 (Build 68) verified in public/app.html, public/sw.js, and public/admin.html');
 
-    console.log(`[TEST END]: Version v2.5.3 (Build 67) Across Web Surfaces PASSED (${Date.now() - t0}ms)`);
+    console.log(`[TEST END]: Version v2.5.4 (Build 68) Across Web Surfaces PASSED (${Date.now() - t0}ms)`);
   });
 });
