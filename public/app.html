@@ -1627,6 +1627,15 @@
       }
     }
 
+    .library-swipe-viewport {
+      width: 100%;
+      overflow-x: hidden;
+      overflow-y: visible;
+      position: relative;
+      direction: ltr;
+      touch-action: pan-y;
+    }
+
     @media (prefers-reduced-motion: reduce) {
 
       .segmented-indicator,
@@ -13272,7 +13281,7 @@
       checkCollectionsHydrationComplete();
       // Never flip activeLibraryViewMode asynchronously after first paint (prevents list->groups flicker).
       renderOwnerShowcaseSection();
-      if (activeLibraryViewMode === 'collections') {
+      if (typeof renderCollectionsView === 'function') {
         renderCollectionsView();
       }
 
@@ -13355,8 +13364,14 @@
         if (colWrap) colWrap.style.display = 'block';
         if (pillsEl) pillsEl.style.display = '';
         if (listEl) listEl.style.display = '';
-        if (isCollections) renderCollectionsView();
-        window.__v250SwipeController.setTab(activeLibraryViewMode, { animate: true });
+        if (isCollections) {
+          const sec = document.getElementById('collections-carousel-section');
+          if (sec && !sec.children.length) renderCollectionsView();
+        }
+        if (typeof window.__v250SwipeController.getMode !== 'function' ||
+            window.__v250SwipeController.getMode() !== activeLibraryViewMode) {
+          window.__v250SwipeController.setTab(activeLibraryViewMode, { animate: true });
+        }
       } else {
         if (isCollections) {
           if (colWrap) colWrap.style.display = 'block';
@@ -15178,9 +15193,13 @@
                 }
               },
               onBeforeDrag: () => {
-                if (typeof renderCollectionsView === 'function') renderCollectionsView();
+                const sec = document.getElementById('collections-carousel-section');
+                if (sec && !sec.children.length && typeof renderCollectionsView === 'function') {
+                  renderCollectionsView();
+                }
               }
             });
+            if (typeof renderCollectionsView === 'function') renderCollectionsView();
             window.__v250SwipeController.setTab(activeLibraryViewMode, { animate: false });
           }
         }

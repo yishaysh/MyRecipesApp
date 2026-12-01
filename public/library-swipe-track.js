@@ -1,18 +1,25 @@
 /**
- * Library Page-Flip Swipe Track Controller (v2.5.0)
- * Standalone ES module providing a horizontal paged track for the Library view
- * ("קבוצות" on the right <-> "רשימה" on the left) with live finger-following
- * drag, subtle scale/opacity depth, segmented indicator synchronization,
- * velocity-aware snap physics, and animated tab-tap transitions.
+ * Library Card-Stack Swipe Controller (v2.5.2)
+ * Standalone ES module providing a Google flashcard-style horizontal card-stack
+ * transition for the Library view ("קבוצות" on the right <-> "רשימה" on the left)
+ * in RTL:
+ * - Outgoing view acts as the top card: follows finger (translate3d + subtle
+ *   5-7deg rotation from bottom-center origin + soft pre-rendered shadow) and
+ *   flies off-screen on release.
+ * - Incoming view is pre-rendered underneath, scaling from 0.95 -> 1.0 and
+ *   fading from 0.65 -> 1.0 proportionally as the top card leaves.
+ * - Active tab indicator, aria state, and pane content stay synchronized.
+ * - Respects prefers-reduced-motion: reduce with instant switching.
  */
 
 const STYLE_ELEMENT_ID = 'library-swipe-track-styles';
 const DIRECTION_LOCK_PX = 9;
-const SNAP_PROGRESS_THRESHOLD = 0.30;
-const SNAP_VELOCITY_THRESHOLD = 0.35; // px/ms
+const SNAP_PROGRESS_THRESHOLD = 0.25;
+const SNAP_VELOCITY_THRESHOLD = 0.45; // px/ms
 const TRANSITION_DURATION_MS = 270;
-const TRANSITION_EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const TRANSITION_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const TRANSITION_CURVE = `${TRANSITION_DURATION_MS}ms ${TRANSITION_EASING}`;
+const MAX_CARD_ROTATE_DEG = 6.5;
 
 const BLOCKED_START_SELECTOR = [
   'input',
@@ -22,6 +29,7 @@ const BLOCKED_START_SELECTOR = [
   '.search-section',
   '.collection-detail-header',
   '.collections-carousel',
+  '#owner-showcase-section',
   '#library-filter-pills',
   '[role="dialog"]',
   '.modal',
@@ -45,14 +53,149 @@ const DEFAULT_BLOCKING_MODAL_IDS = [
  * @param {number} max
  * @returns {number}
  */
-function clamp(val, min, max) {
+export function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
 /**
- * Checks whether the user prefers reduced motion.
+ * Pure RTL swipe resolution helper (exported for unit tests).
+ *
+ * RTL layout:
+ * - 'collections' ("קבוצות") is on the right (progress = 0)
+ * - 'grid' ("רשימה") is on the left (progress = 1)
+ *
+ * @param {object} params
+ * @param {'collections'|'grid'} params.startMode
+ * @param {number} params.dx
+ * @param {number} [params.dy]
+ * @param {number} [params.vx]
+ * @param {number} [params.dt]
+ * @param {number} params.viewportWidth
+ * @param {boolean} [params.cancelled]
+ * @param {number} [params.threshold]
+ * @param {number} [params.velocityThreshold]
+ * @returns {{ targetMode: 'collections'|'grid', commit: boolean, fraction: number, directionalVelocity: number, validDirection: boolean }}
+ */
+export function resolveSwipeTarget({
+  startMode,
+  dx,
+  dy = 0,
+  vx = 0,
+  dt = 200,
+  viewportWidth = 390,
+  cancelled = false,
+  threshold = SNAP_PROGRESS_THRESHOLD,
+  velocityThreshold = SNAP_VELOCITY_THRESHOLD
+}) {
+  const mode = startMode === 'collections' ? 'collections' : 'grid';
+  const oppositeMode = mode === 'collections' ? 'grid' : 'collections';
+  const width = Math.max(1, Number(viewportWidth) || 390);
+  const absDx = Math.abs(dx || 0);
+  const absDy = Math.abs(dy || 0);
+
+  // Vertical-dominant gesture never switches tabs.
+  if (absDy > absDx && absDy >= DIRECTION_LOCK_PX) {
+    return {
+      targetMode: mode,
+      commit: false,
+      fraction: 0,
+      directionalVelocity: 0,
+      validDirection: false
+    };
+  }
+
+  // RTL: collections -> grid requires dx < 0; grid -> collections requires dx > 0.
+  const validDirection = mode === 'collections' ? dx < 0 : dx > 0;
+  if (!validDirection) {
+    return {
+      targetMode: mode,
+      commit: false,
+      fraction: 0,
+      directionalVelocity: 0,
+      validDirection: false
+    };
+  }
+
+  const directionalDx = mode === 'collections' ? -dx : dx;
+  const fraction = clamp(directionalDx / width, 0, 1);
+
+  let directionalVelocity = 0;
+  if (!cancelled) {
+    directionalVelocity = mode === 'collections' ? -vx : vx;
+    const safeDt = Math.max(1, Number(dt) || 1);
+    const avgVel = directionalDx / safeDt;
+    if (avgVel > directionalVelocity) {
+      directionalVelocity = avgVel;
+    }
+  }
+
+  const commit = !cancelled && (fraction >= threshold || directionalVelocity >= velocityThreshold);
+  return {
+    targetMode: commit ? oppositeMode : mode,
+    commit,
+    fraction,
+    directionalVelocity,
+    validDirection: true
+  };
+}
+
+/**
+ * Pure card-stack visual math helper (exported for unit tests).
+ *
+ * @param {object} params
+ * @param {'collections'|'grid'} params.fromMode
+ * @param {number} params.progress Normalized global progress in [0, 1] (0 = collections, 1 = grid)
+ * @param {boolean} [params.flyOff] True when animating the top card fully off-screen on commit
+ * @returns {{
+ *   t: number,
+ *   outgoingTranslatePercent: number,
+ *   outgoingRotateDeg: number,
+ *   outgoingShadowOpacity: number,
+ *   incomingScale: number,
+ *   incomingOpacity: number,
+ *   indicatorPercent: number
+ * }}
+ */
+export function computeDragVisuals({ fromMode, progress, flyOff = false }) {
+  const p = clamp(Number(progress) || 0, 0, 1);
+  const t = fromMode === 'collections' ? p : 1 - p;
+  const dirSign = fromMode === 'collections' ? -1 : 1;
+  const travelPercent = flyOff && t >= 0.999 ? 112 : t * 100;
+
+  return {
+    t,
+    outgoingTranslatePercent: dirSign * travelPercent,
+    outgoingRotateDeg: dirSign * t * MAX_CARD_ROTATE_DEG,
+    outgoingShadowOpacity: clamp(0.14 + 0.16 * (1 - t * 0.5), 0, 0.3),
+    incomingScale: 0.95 + 0.05 * t,
+    incomingOpacity: 0.65 + 0.35 * t,
+    indicatorPercent: -p * 100
+  };
+}
+
+/**
+ * Pure guard helper to check whether a touchstart should be ignored.
+ *
+ * @param {object} params
  * @returns {boolean}
  */
+export function shouldIgnoreSwipeStart({
+  isLibraryTabActive = true,
+  isCollectionOpen = false,
+  isModalOpen = false,
+  touchCount = 1,
+  isBlockedTarget = false,
+  hasHorizontalScrollAncestor = false
+}) {
+  if (touchCount !== 1) return true;
+  if (!isLibraryTabActive) return true;
+  if (isCollectionOpen) return true;
+  if (isModalOpen) return true;
+  if (isBlockedTarget) return true;
+  if (hasHorizontalScrollAncestor) return true;
+  return false;
+}
+
 function prefersReducedMotion() {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
@@ -64,9 +207,6 @@ function prefersReducedMotion() {
   }
 }
 
-/**
- * Triggers a light 10ms haptic tap where supported (safely guarded for iOS / desktop).
- */
 function triggerSnapHaptic() {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
   try {
@@ -76,10 +216,6 @@ function triggerSnapHaptic() {
   }
 }
 
-/**
- * Default check for open blocking modals using known app modal IDs.
- * @returns {boolean}
- */
 function defaultIsModalOpen() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return false;
   for (let i = 0; i < DEFAULT_BLOCKING_MODAL_IDS.length; i++) {
@@ -90,7 +226,7 @@ function defaultIsModalOpen() {
 }
 
 /**
- * Injects scoped layout styles for the paged viewport and track once into document.head.
+ * Injects scoped card-stack layout styles once into document.head.
  */
 export function injectLibrarySwipeStyles() {
   if (typeof document === 'undefined' || !document.head) return;
@@ -99,7 +235,7 @@ export function injectLibrarySwipeStyles() {
   const style = document.createElement('style');
   style.id = STYLE_ELEMENT_ID;
   style.textContent = `
-    .lib-swipe-viewport {
+    .library-swipe-viewport {
       width: 100%;
       overflow-x: hidden;
       overflow-y: visible;
@@ -108,68 +244,104 @@ export function injectLibrarySwipeStyles() {
       touch-action: pan-y;
     }
 
-    .lib-swipe-track {
-      display: flex;
-      flex-direction: row;
-      align-items: flex-start;
-      width: 200%;
-      direction: ltr;
-      transform: translate3d(0%, 0, 0);
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
+    .library-swipe-viewport.is-gesturing {
+      overflow: hidden;
     }
 
-    .lib-swipe-pane {
-      flex: 0 0 50%;
-      width: 50%;
+    .library-swipe-track {
+      position: relative;
+      width: 100%;
+      direction: ltr;
+    }
+
+    .library-swipe-page {
+      width: 100%;
       min-width: 0;
       direction: rtl;
       box-sizing: border-box;
-      transform-origin: center top;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
+      transform-origin: 50% 100%;
     }
 
-    .lib-swipe-pane.is-collapsed {
-      height: 0 !important;
-      overflow: hidden !important;
+    .library-swipe-page::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
       pointer-events: none;
+      opacity: var(--lib-card-shadow-opacity, 0);
+      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.18), 0 6px 14px rgba(15, 23, 42, 0.10);
+      transition: none;
+    }
+
+    .library-swipe-page.is-resting-active {
+      position: relative;
+      z-index: 2;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+      opacity: 1;
+      --lib-card-shadow-opacity: 0;
+    }
+
+    .library-swipe-page.is-resting-inactive {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1;
+      height: 0;
+      overflow: hidden;
       visibility: hidden;
+      pointer-events: none;
+      transform: none;
+      opacity: 1;
+      --lib-card-shadow-opacity: 0;
+    }
+
+    .library-swipe-page.is-card-outgoing {
+      position: relative;
+      z-index: 3;
+      visibility: visible;
+      pointer-events: none;
+      transform-origin: 50% 100%;
+      background: var(--bg, #f8fafc);
+      border-radius: 18px;
+    }
+
+    .library-swipe-page.is-card-incoming {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1;
+      visibility: visible;
+      pointer-events: none;
+      transform-origin: 50% 50%;
+      max-height: 100%;
+      overflow: hidden;
+      --lib-card-shadow-opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .library-swipe-page,
+      .library-swipe-page::after {
+        transition: none !important;
+      }
     }
   `;
   document.head.appendChild(style);
 }
 
 /**
- * Creates and binds the Library Page-Flip Swipe Controller.
- *
- * Track geometry (direction: ltr for cross-browser transform consistency, RTL inside each pane):
- * - Child 0 (left, 0..50%): grid pane ("רשימה")
- * - Child 1 (right, 50..100%): collections pane ("קבוצות")
- *
- * Normalized progress p in [0, 1]:
- * - p = 0 -> collections ("קבוצות", right pane visible, track at translate3d(-50%, 0, 0))
- * - p = 1 -> grid ("רשימה", left pane visible, track at translate3d(0%, 0, 0))
- * - Track transform: translate3d((p - 1) * 50%, 0, 0)
- * - Segmented indicator transform: translate3d(-p * 100%, 0, 0)
- *
- * @param {object} [opts]
- * @param {HTMLElement} [opts.panelEl]
- * @param {HTMLElement} [opts.toggleEl]
- * @param {HTMLElement} [opts.collectionsEl]
- * @param {HTMLElement} [opts.filterPillsEl]
- * @param {HTMLElement} [opts.listEl]
- * @param {'collections'|'grid'} [opts.initialMode]
- * @param {() => 'collections'|'grid'} [opts.getMode]
- * @param {(mode: 'collections'|'grid', meta: { fromSwipe: boolean, persist: boolean }) => void} [opts.onModeChange]
- * @param {(targetMode: 'collections'|'grid') => void} [opts.onBeforeModeEnter]
- * @param {() => boolean} [opts.isLibraryTabActive]
- * @param {() => boolean} [opts.isCollectionOpen]
- * @param {() => boolean} [opts.isModalOpen]
- * @returns {{ goToMode: (mode: 'collections'|'grid', options?: { animate?: boolean }) => void, syncMode: (mode: 'collections'|'grid') => void, getMode: () => 'collections'|'grid', destroy: () => void }}
+ * Creates and binds the Library Card-Stack Swipe Controller.
+ * Supports both host option conventions (getActiveTab/onTabChange/isSwipeAllowed/onBeforeDrag
+ * and getMode/onModeChange/isLibraryTabActive/onBeforeModeEnter).
  */
 export function createLibrarySwipeController(opts = {}) {
   const noopApi = {
+    setTab() {},
     goToMode() {},
     syncMode() {},
     getMode() {
@@ -192,76 +364,59 @@ export function createLibrarySwipeController(opts = {}) {
 
   injectLibrarySwipeStyles();
 
-  // Build or reuse the paged viewport + track + panes around existing DOM nodes.
-  let viewportEl = panelEl.querySelector('.lib-swipe-viewport');
-  let trackEl;
-  let gridPaneEl;
-  let collectionsPaneEl;
+  const viewportEl = opts.viewportEl || document.getElementById('library-swipe-viewport');
+  const trackEl = opts.trackEl || document.getElementById('library-swipe-track');
+  let collectionsPaneEl = trackEl ? trackEl.querySelector('.library-swipe-page[data-page="collections"]') : null;
+  let gridPaneEl = trackEl ? trackEl.querySelector('.library-swipe-page[data-page="grid"]') : null;
 
-  if (viewportEl) {
-    trackEl = viewportEl.querySelector('.lib-swipe-track');
-    gridPaneEl = viewportEl.querySelector('.lib-swipe-pane--grid');
-    collectionsPaneEl = viewportEl.querySelector('.lib-swipe-pane--collections');
+  if (!viewportEl || !trackEl || !collectionsPaneEl || !gridPaneEl) {
+    return noopApi;
   }
 
-  if (!viewportEl || !trackEl || !gridPaneEl || !collectionsPaneEl) {
-    viewportEl = document.createElement('div');
-    viewportEl.className = 'lib-swipe-viewport';
-
-    trackEl = document.createElement('div');
-    trackEl.className = 'lib-swipe-track';
-
-    gridPaneEl = document.createElement('div');
-    gridPaneEl.className = 'lib-swipe-pane lib-swipe-pane--grid';
-    gridPaneEl.setAttribute('data-pane', 'grid');
-
-    collectionsPaneEl = document.createElement('div');
-    collectionsPaneEl.className = 'lib-swipe-pane lib-swipe-pane--collections';
-    collectionsPaneEl.setAttribute('data-pane', 'collections');
-
-    // Insert viewport at collectionsEl's original position in the DOM.
-    const parent = collectionsEl.parentNode;
-    parent.insertBefore(viewportEl, collectionsEl);
-
-    // Move existing nodes into their panes without losing IDs or listeners.
-    if (filterPillsEl) {
-      gridPaneEl.appendChild(filterPillsEl);
-    }
-    gridPaneEl.appendChild(listEl);
-    collectionsPaneEl.appendChild(collectionsEl);
-
-    // Order in LTR track: [grid (left), collections (right)].
-    trackEl.appendChild(gridPaneEl);
-    trackEl.appendChild(collectionsPaneEl);
-    viewportEl.appendChild(trackEl);
-  }
-
-  // Ensure inner nodes are never hidden by legacy display:none styles.
   function ensureInnerVisible() {
-    if (collectionsEl.style.display === 'none') collectionsEl.style.display = '';
+    if (collectionsEl.style.display === 'none') collectionsEl.style.display = 'block';
     if (filterPillsEl && filterPillsEl.style.display === 'none') filterPillsEl.style.display = '';
     if (listEl.style.display === 'none') listEl.style.display = '';
   }
   ensureInnerVisible();
 
-  const isLibraryTabActive =
-    typeof opts.isLibraryTabActive === 'function' ? opts.isLibraryTabActive : () => true;
-  const isCollectionOpen =
-    typeof opts.isCollectionOpen === 'function' ? opts.isCollectionOpen : () => false;
-  const isModalOpen =
-    typeof opts.isModalOpen === 'function'
-      ? () => Boolean(opts.isModalOpen() || defaultIsModalOpen())
-      : defaultIsModalOpen;
-  const onModeChange = typeof opts.onModeChange === 'function' ? opts.onModeChange : null;
-  const onBeforeModeEnter =
-    typeof opts.onBeforeModeEnter === 'function' ? opts.onBeforeModeEnter : null;
+  const getHostMode =
+    typeof opts.getActiveTab === 'function'
+      ? opts.getActiveTab
+      : typeof opts.getMode === 'function'
+        ? opts.getMode
+        : null;
+
+  const isSwipeAllowedFn =
+    typeof opts.isSwipeAllowed === 'function'
+      ? opts.isSwipeAllowed
+      : () => {
+          const tabOk = typeof opts.isLibraryTabActive === 'function' ? opts.isLibraryTabActive() : true;
+          const colOk = typeof opts.isCollectionOpen === 'function' ? !opts.isCollectionOpen() : true;
+          const modOk = typeof opts.isModalOpen === 'function' ? !opts.isModalOpen() : !defaultIsModalOpen();
+          return tabOk && colOk && modOk;
+        };
+
+  const onTabChange =
+    typeof opts.onTabChange === 'function'
+      ? opts.onTabChange
+      : typeof opts.onModeChange === 'function'
+        ? opts.onModeChange
+        : null;
+
+  const onBeforeDrag =
+    typeof opts.onBeforeDrag === 'function'
+      ? opts.onBeforeDrag
+      : typeof opts.onBeforeModeEnter === 'function'
+        ? opts.onBeforeModeEnter
+        : null;
 
   function readInitialMode() {
     if (opts.initialMode === 'collections' || opts.initialMode === 'grid') {
       return opts.initialMode;
     }
-    if (typeof opts.getMode === 'function') {
-      return opts.getMode() === 'collections' ? 'collections' : 'grid';
+    if (getHostMode) {
+      return getHostMode() === 'collections' ? 'collections' : 'grid';
     }
     const attr = toggleEl ? toggleEl.getAttribute('data-active-tab') : null;
     return attr === 'collections' ? 'collections' : 'grid';
@@ -273,7 +428,6 @@ export function createLibrarySwipeController(opts = {}) {
   let settleTimer = 0;
   let isAnimating = false;
 
-  // Touch tracking state.
   let tracking = false;
   let lock = 'none'; // 'none' | 'horizontal' | 'vertical'
   let startX = 0;
@@ -287,13 +441,19 @@ export function createLibrarySwipeController(opts = {}) {
   let pendingProgress = currentMode === 'grid' ? 1 : 0;
 
   function getIndicatorEl() {
-    return toggleEl ? toggleEl.querySelector('.segmented-indicator') : null;
+    return opts.indicatorEl || (toggleEl ? toggleEl.querySelector('.segmented-indicator') : null);
   }
 
   function hasHorizontalScrollAncestor(target) {
     let el = target && target.nodeType === 1 ? target : target ? target.parentElement : null;
     while (el && el !== panelEl && el !== document.body) {
-      if (el !== viewportEl && el !== trackEl && el.scrollWidth > el.clientWidth + 2) {
+      if (
+        el !== viewportEl &&
+        el !== trackEl &&
+        el !== collectionsPaneEl &&
+        el !== gridPaneEl &&
+        el.scrollWidth > el.clientWidth + 2
+      ) {
         const ox = window.getComputedStyle(el).overflowX;
         if (ox === 'auto' || ox === 'scroll') return true;
       }
@@ -316,75 +476,74 @@ export function createLibrarySwipeController(opts = {}) {
     }
   }
 
-  function setPaneCollapsedState(activeMode) {
-    const isGrid = activeMode === 'grid';
-    gridPaneEl.classList.toggle('is-collapsed', !isGrid);
-    collectionsPaneEl.classList.toggle('is-collapsed', isGrid);
-    gridPaneEl.setAttribute('aria-hidden', isGrid ? 'false' : 'true');
-    collectionsPaneEl.setAttribute('aria-hidden', isGrid ? 'true' : 'false');
-  }
-
-  function expandBothPanes() {
-    ensureInnerVisible();
-    gridPaneEl.classList.remove('is-collapsed');
-    collectionsPaneEl.classList.remove('is-collapsed');
-    gridPaneEl.setAttribute('aria-hidden', 'false');
-    collectionsPaneEl.setAttribute('aria-hidden', 'false');
+  function syncToggleUI(mode) {
+    const isCollections = mode === 'collections';
+    if (toggleEl) toggleEl.setAttribute('data-active-tab', mode);
+    const btnCol = document.getElementById('view-btn-collections');
+    const btnGrid = document.getElementById('view-btn-grid');
+    if (btnCol) {
+      btnCol.classList.toggle('active', isCollections);
+      btnCol.setAttribute('aria-selected', isCollections ? 'true' : 'false');
+      btnCol.setAttribute('tabindex', isCollections ? '0' : '-1');
+    }
+    if (btnGrid) {
+      btnGrid.classList.toggle('active', !isCollections);
+      btnGrid.setAttribute('aria-selected', !isCollections ? 'true' : 'false');
+      btnGrid.setAttribute('tabindex', !isCollections ? '0' : '-1');
+    }
   }
 
   function setWillChange(active) {
-    const val = active ? 'transform' : '';
     const paneVal = active ? 'transform, opacity' : '';
-    trackEl.style.willChange = val;
     gridPaneEl.style.willChange = paneVal;
     collectionsPaneEl.style.willChange = paneVal;
     const indicatorEl = getIndicatorEl();
-    if (indicatorEl) indicatorEl.style.willChange = val;
+    if (indicatorEl) indicatorEl.style.willChange = active ? 'transform' : '';
   }
 
   function setTransitions(enabled) {
-    const trackTransition = enabled ? `transform ${TRANSITION_CURVE}` : 'none';
     const paneTransition = enabled
       ? `transform ${TRANSITION_CURVE}, opacity ${TRANSITION_CURVE}`
       : 'none';
-    trackEl.style.transition = trackTransition;
     gridPaneEl.style.transition = paneTransition;
     collectionsPaneEl.style.transition = paneTransition;
-
     const indicatorEl = getIndicatorEl();
     if (indicatorEl) {
       indicatorEl.style.transition = enabled ? `transform ${TRANSITION_CURVE}` : 'none';
     }
   }
 
-  /**
-   * Applies track transform, depth scale/opacity on both panes, and segmented indicator position.
-   * @param {number} progress 0 = collections, 1 = grid
-   * @param {'collections'|'grid'} fromMode
-   */
-  function applyVisualProgress(progress, fromMode) {
-    const p = clamp(progress, 0, 1);
-    const trackPercent = (p - 1) * 50; // 0 -> -50%, 1 -> 0%
-    trackEl.style.transform = `translate3d(${trackPercent}%, 0, 0)`;
-
-    // Drag fraction t in [0, 1] moving away from fromMode toward the opposite pane.
-    const t = fromMode === 'collections' ? p : 1 - p;
-    const incomingScale = 0.96 + 0.04 * t;
-    const incomingOpacity = 0.6 + 0.4 * t;
-    const outgoingScale = 1 - 0.03 * t;
-    const outgoingOpacity = 1 - 0.15 * t;
-
-    const incomingPane = fromMode === 'collections' ? gridPaneEl : collectionsPaneEl;
+  function setupCardStackLayering(fromMode) {
+    ensureInnerVisible();
+    viewportEl.classList.add('is-gesturing');
     const outgoingPane = fromMode === 'collections' ? collectionsPaneEl : gridPaneEl;
+    const incomingPane = fromMode === 'collections' ? gridPaneEl : collectionsPaneEl;
 
-    incomingPane.style.transform = `scale(${incomingScale.toFixed(4)})`;
-    incomingPane.style.opacity = incomingOpacity.toFixed(4);
-    outgoingPane.style.transform = `scale(${outgoingScale.toFixed(4)})`;
-    outgoingPane.style.opacity = outgoingOpacity.toFixed(4);
+    outgoingPane.classList.remove('is-resting-active', 'is-resting-inactive', 'is-card-incoming');
+    outgoingPane.classList.add('is-card-outgoing');
+    outgoingPane.setAttribute('aria-hidden', 'false');
+
+    incomingPane.classList.remove('is-resting-active', 'is-resting-inactive', 'is-card-outgoing');
+    incomingPane.classList.add('is-card-incoming');
+    incomingPane.setAttribute('aria-hidden', 'false');
+  }
+
+  function applyCardStackVisuals(progress, fromMode, { flyOff = false } = {}) {
+    const visuals = computeDragVisuals({ fromMode, progress, flyOff });
+    const outgoingPane = fromMode === 'collections' ? collectionsPaneEl : gridPaneEl;
+    const incomingPane = fromMode === 'collections' ? gridPaneEl : collectionsPaneEl;
+
+    outgoingPane.style.transform = `translate3d(${visuals.outgoingTranslatePercent.toFixed(3)}%, 0, 0) rotate(${visuals.outgoingRotateDeg.toFixed(3)}deg)`;
+    outgoingPane.style.opacity = '1';
+    outgoingPane.style.setProperty('--lib-card-shadow-opacity', visuals.outgoingShadowOpacity.toFixed(3));
+
+    incomingPane.style.transform = `translate3d(0, 0, 0) scale(${visuals.incomingScale.toFixed(4)})`;
+    incomingPane.style.opacity = visuals.incomingOpacity.toFixed(4);
+    incomingPane.style.setProperty('--lib-card-shadow-opacity', '0');
 
     const indicatorEl = getIndicatorEl();
     if (indicatorEl) {
-      indicatorEl.style.transform = `translate3d(${(-p * 100).toFixed(3)}%, 0, 0)`;
+      indicatorEl.style.transform = `translate3d(${visuals.indicatorPercent.toFixed(3)}%, 0, 0)`;
     }
   }
 
@@ -392,18 +551,27 @@ export function createLibrarySwipeController(opts = {}) {
     clearSettleTimer();
     isAnimating = false;
     setTransitions(false);
+    viewportEl.classList.remove('is-gesturing');
+    trackEl.setAttribute('data-active-page', mode);
 
-    const targetProgress = mode === 'grid' ? 1 : 0;
-    trackEl.style.transform = `translate3d(${(targetProgress - 1) * 50}%, 0, 0)`;
+    const isGrid = mode === 'grid';
+    const activePane = isGrid ? gridPaneEl : collectionsPaneEl;
+    const inactivePane = isGrid ? collectionsPaneEl : gridPaneEl;
 
-    const activePane = mode === 'grid' ? gridPaneEl : collectionsPaneEl;
-    const inactivePane = mode === 'grid' ? collectionsPaneEl : gridPaneEl;
-    activePane.style.transform = 'scale(1)';
-    activePane.style.opacity = '1';
-    inactivePane.style.transform = 'scale(1)';
-    inactivePane.style.opacity = '1';
+    activePane.classList.remove('is-resting-inactive', 'is-card-outgoing', 'is-card-incoming');
+    activePane.classList.add('is-resting-active', 'is-active');
+    activePane.style.transform = '';
+    activePane.style.opacity = '';
+    activePane.style.removeProperty('--lib-card-shadow-opacity');
+    activePane.setAttribute('aria-hidden', 'false');
 
-    setPaneCollapsedState(mode);
+    inactivePane.classList.remove('is-resting-active', 'is-active', 'is-card-outgoing', 'is-card-incoming');
+    inactivePane.classList.add('is-resting-inactive');
+    inactivePane.style.transform = '';
+    inactivePane.style.opacity = '';
+    inactivePane.style.removeProperty('--lib-card-shadow-opacity');
+    inactivePane.setAttribute('aria-hidden', 'true');
+
     setWillChange(false);
 
     const indicatorEl = getIndicatorEl();
@@ -413,32 +581,30 @@ export function createLibrarySwipeController(opts = {}) {
     }
   }
 
-  function scheduleSettle(mode) {
+  function scheduleSettle(mode, watchedPane) {
     clearSettleTimer();
     let settled = false;
     const done = () => {
       if (settled || destroyed) return;
       settled = true;
-      trackEl.removeEventListener('transitionend', onEnd);
+      watchedPane.removeEventListener('transitionend', onEnd);
       finalizeRestState(mode);
     };
     const onEnd = (e) => {
-      if (e.target === trackEl && e.propertyName === 'transform') {
+      if (e.target === watchedPane && e.propertyName === 'transform') {
         done();
       }
     };
-    trackEl.addEventListener('transitionend', onEnd);
-    settleTimer = setTimeout(done, TRANSITION_DURATION_MS + 50);
+    watchedPane.addEventListener('transitionend', onEnd);
+    settleTimer = setTimeout(done, TRANSITION_DURATION_MS + 60);
   }
 
   /**
-   * Transitions to the requested mode, optionally playing the smooth page-flip animation.
-   * Respects prefers-reduced-motion: reduce.
-   *
+   * Transitions to the target mode with card-stack animation (unless animate:false or reduced-motion).
    * @param {'collections'|'grid'} mode
    * @param {{ animate?: boolean }} [options]
    */
-  function goToMode(mode, { animate = true } = {}) {
+  function setTab(mode, { animate = true } = {}) {
     if (destroyed) return;
     const target = mode === 'collections' ? 'collections' : 'grid';
     const shouldAnimate = Boolean(animate) && !prefersReducedMotion() && target !== currentMode;
@@ -449,6 +615,7 @@ export function createLibrarySwipeController(opts = {}) {
     if (!shouldAnimate) {
       currentMode = target;
       ensureInnerVisible();
+      syncToggleUI(target);
       finalizeRestState(target);
       return;
     }
@@ -457,29 +624,30 @@ export function createLibrarySwipeController(opts = {}) {
     currentMode = target;
     isAnimating = true;
 
-    if (onBeforeModeEnter) {
+    if (onBeforeDrag) {
       try {
-        onBeforeModeEnter(target);
+        onBeforeDrag(target);
       } catch (_err) {
         // Ignore hook errors.
       }
     }
 
-    expandBothPanes();
+    syncToggleUI(target);
+    setupCardStackLayering(fromMode);
     setWillChange(true);
     setTransitions(false);
 
-    // Set exact start frame (t = 0) before enabling transition.
     const startProgress = fromMode === 'grid' ? 1 : 0;
-    applyVisualProgress(startProgress, fromMode);
+    applyCardStackVisuals(startProgress, fromMode, { flyOff: false });
 
-    // Force layout reflow so the browser commits the start frame.
+    // Force layout reflow so the browser commits the start frame before animating.
     void trackEl.offsetWidth;
 
     setTransitions(true);
     const endProgress = target === 'grid' ? 1 : 0;
-    applyVisualProgress(endProgress, fromMode);
-    scheduleSettle(target);
+    applyCardStackVisuals(endProgress, fromMode, { flyOff: true });
+    const outgoingPane = fromMode === 'collections' ? collectionsPaneEl : gridPaneEl;
+    scheduleSettle(target, outgoingPane);
   }
 
   function onTouchStart(e) {
@@ -488,20 +656,28 @@ export function createLibrarySwipeController(opts = {}) {
     vx = 0;
 
     if (destroyed) return;
-    if (!e.touches || e.touches.length !== 1) return;
-    if (!isLibraryTabActive()) return;
-    if (isCollectionOpen()) return;
-    if (isModalOpen()) return;
 
     const target = e.target;
-    if (target && typeof target.closest === 'function' && target.closest(BLOCKED_START_SELECTOR)) {
+    const isBlocked = Boolean(
+      target && typeof target.closest === 'function' && target.closest(BLOCKED_START_SELECTOR)
+    );
+    const touchCount = e.touches ? e.touches.length : 0;
+
+    if (
+      shouldIgnoreSwipeStart({
+        isLibraryTabActive: isSwipeAllowedFn(),
+        isCollectionOpen: false,
+        isModalOpen: defaultIsModalOpen(),
+        touchCount,
+        isBlockedTarget: isBlocked,
+        hasHorizontalScrollAncestor: hasHorizontalScrollAncestor(target)
+      })
+    ) {
       return;
     }
-    if (hasHorizontalScrollAncestor(target)) return;
 
-    // Sync currentMode with host getter if provided.
-    if (typeof opts.getMode === 'function') {
-      currentMode = opts.getMode() === 'collections' ? 'collections' : 'grid';
+    if (getHostMode) {
+      currentMode = getHostMode() === 'collections' ? 'collections' : 'grid';
     }
 
     const t = e.touches[0];
@@ -534,16 +710,12 @@ export function createLibrarySwipeController(opts = {}) {
       const absDy = Math.abs(dy);
       if (Math.max(absDx, absDy) < DIRECTION_LOCK_PX) return;
 
-      // Vertical scroll wins immediately on tie or greater vertical delta.
       if (absDy >= absDx) {
         lock = 'vertical';
         tracking = false;
         return;
       }
 
-      // Guard invalid edge directions (no bounce past ends):
-      // RTL: collections (right) -> grid (left) requires dx < 0;
-      //      grid (left) -> collections (right) requires dx > 0.
       if ((dragStartMode === 'collections' && dx > 0) || (dragStartMode === 'grid' && dx < 0)) {
         lock = 'vertical';
         tracking = false;
@@ -554,20 +726,23 @@ export function createLibrarySwipeController(opts = {}) {
       clearSettleTimer();
       isAnimating = false;
 
-      if (onBeforeModeEnter) {
+      if (onBeforeDrag) {
         try {
-          onBeforeModeEnter(dragTargetMode);
+          onBeforeDrag(dragTargetMode);
         } catch (_err) {
           // Ignore hook errors.
         }
       }
 
-      expandBothPanes();
+      setupCardStackLayering(dragStartMode);
       setWillChange(true);
       setTransitions(false);
     }
 
-    // Horizontal drag active: compute instantaneous velocity and normalized progress.
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+
     const now = Date.now();
     const dt = now - lastTime;
     if (dt > 0) {
@@ -577,12 +752,10 @@ export function createLibrarySwipeController(opts = {}) {
       lastTime = now;
     }
 
-    const viewportWidth = Math.max(1, viewportEl.clientWidth || window.innerWidth || 360);
+    const viewportWidth = Math.max(1, viewportEl.clientWidth || window.innerWidth || 390);
     if (dragStartMode === 'collections') {
-      // Swipe left (dx < 0) moves progress 0 -> 1.
       pendingProgress = clamp(-dx / viewportWidth, 0, 1);
     } else {
-      // Swipe right (dx > 0) moves progress 1 -> 0.
       pendingProgress = clamp(1 - dx / viewportWidth, 0, 1);
     }
 
@@ -590,7 +763,7 @@ export function createLibrarySwipeController(opts = {}) {
       rafId = requestAnimationFrame(() => {
         rafId = 0;
         if (destroyed || lock !== 'horizontal') return;
-        applyVisualProgress(pendingProgress, dragStartMode);
+        applyCardStackVisuals(pendingProgress, dragStartMode, { flyOff: false });
       });
     }
   }
@@ -603,46 +776,45 @@ export function createLibrarySwipeController(opts = {}) {
 
     if (!wasHorizontal || destroyed) return;
 
-    const dragFraction =
-      dragStartMode === 'collections' ? pendingProgress : 1 - pendingProgress;
+    const viewportWidth = Math.max(1, viewportEl.clientWidth || window.innerWidth || 390);
+    const dx = changedTouch
+      ? changedTouch.clientX - startX
+      : dragStartMode === 'collections'
+        ? -pendingProgress * viewportWidth
+        : (1 - pendingProgress) * viewportWidth;
 
-    let directionalVelocity = 0;
-    if (!cancelled) {
-      directionalVelocity = dragStartMode === 'collections' ? -vx : vx;
-      if (changedTouch) {
-        const totalDt = Math.max(1, Date.now() - startTime);
-        const totalDx = changedTouch.clientX - startX;
-        const avgVel = (dragStartMode === 'collections' ? -totalDx : totalDx) / totalDt;
-        if (avgVel > directionalVelocity) {
-          directionalVelocity = avgVel;
-        }
-      }
-    }
+    const result = resolveSwipeTarget({
+      startMode: dragStartMode,
+      dx,
+      dy: 0,
+      vx,
+      dt: Date.now() - startTime,
+      viewportWidth,
+      cancelled
+    });
 
-    const shouldCommit =
-      !cancelled &&
-      (dragFraction >= SNAP_PROGRESS_THRESHOLD || directionalVelocity >= SNAP_VELOCITY_THRESHOLD);
-
-    const finalMode = shouldCommit ? dragTargetMode : dragStartMode;
+    const finalMode = result.targetMode;
     const finalProgress = finalMode === 'grid' ? 1 : 0;
     const reduced = prefersReducedMotion();
 
     currentMode = finalMode;
+    syncToggleUI(finalMode);
 
     if (reduced) {
       finalizeRestState(finalMode);
     } else {
       isAnimating = true;
       setTransitions(true);
-      applyVisualProgress(finalProgress, dragStartMode);
-      scheduleSettle(finalMode);
+      applyCardStackVisuals(finalProgress, dragStartMode, { flyOff: result.commit });
+      const outgoingPane = dragStartMode === 'collections' ? collectionsPaneEl : gridPaneEl;
+      scheduleSettle(finalMode, outgoingPane);
     }
 
-    if (shouldCommit) {
+    if (result.commit) {
       triggerSnapHaptic();
-      if (onModeChange) {
+      if (onTabChange) {
         try {
-          onModeChange(finalMode, { fromSwipe: true, persist: true });
+          onTabChange(finalMode, { fromSwipe: true, persist: true });
         } catch (_err) {
           // Ignore host callback errors.
         }
@@ -660,17 +832,17 @@ export function createLibrarySwipeController(opts = {}) {
   }
 
   panelEl.addEventListener('touchstart', onTouchStart, { passive: true });
-  panelEl.addEventListener('touchmove', onTouchMove, { passive: true });
+  panelEl.addEventListener('touchmove', onTouchMove, { passive: false });
   panelEl.addEventListener('touchend', onTouchEnd, { passive: true });
   panelEl.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
-  // Initialize resting state without animation.
   finalizeRestState(currentMode);
 
   return {
-    goToMode,
+    setTab,
+    goToMode: setTab,
     syncMode(mode) {
-      goToMode(mode, { animate: false });
+      setTab(mode, { animate: false });
     },
     getMode() {
       return currentMode;
