@@ -284,8 +284,8 @@ class LiveWelcomeTourController {
         border-radius: 50%;
         pointer-events: none;
         box-sizing: border-box;
-        border: 2.5px solid rgba(16, 185, 129, 0.9);
-        box-shadow: 0 0 22px rgba(16, 185, 129, 0.45), inset 0 0 10px rgba(110, 231, 183, 0.25);
+        border: 2.5px solid rgba(135, 151, 131, 0.9);
+        box-shadow: 0 0 22px rgba(135, 151, 131, 0.45), inset 0 0 10px rgba(168, 181, 160, 0.25);
         transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1), height 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
       }
       /* Frameless floating caption with soft local feathered scrim ONLY behind the text (NO box, NO border) */
@@ -326,7 +326,7 @@ class LiveWelcomeTourController {
       .wt-welcome-sub {
         font-size: 1.04rem;
         font-weight: 700;
-        color: #ecfdf5;
+        color: #F5F2EA;
         margin: 0 0 24px;
         max-width: 320px;
         line-height: 1.5;
@@ -349,7 +349,7 @@ class LiveWelcomeTourController {
         pointer-events: auto;
       }
       .wt-btn-pill {
-        background: linear-gradient(135deg, #10b981, #059669);
+        background: linear-gradient(135deg, #5E7259, #51644C);
         color: #ffffff;
         border: none;
         border-radius: 999px;
@@ -363,7 +363,7 @@ class LiveWelcomeTourController {
       }
       .wt-btn-pill:hover, .wt-btn-pill:focus-visible {
         filter: brightness(1.07);
-        outline: 2px solid #a7f3d0;
+        outline: 2px solid #A8B5A0;
         outline-offset: 3px;
       }
       .wt-btn-text {
@@ -381,7 +381,7 @@ class LiveWelcomeTourController {
       }
       .wt-btn-text:hover, .wt-btn-text:focus-visible {
         background: rgba(6, 16, 14, 0.68);
-        outline: 2px solid #a7f3d0;
+        outline: 2px solid #A8B5A0;
         outline-offset: 2px;
       }
       .wt-dots {
@@ -400,7 +400,7 @@ class LiveWelcomeTourController {
         transition: transform 220ms ease, background 220ms ease;
       }
       .wt-dot.active {
-        background: #34d399;
+        background: #879783;
         transform: scale(1.35);
       }
       .wt-pointer-svg {
@@ -420,7 +420,7 @@ class LiveWelcomeTourController {
         width: 248px;
         height: 248px;
         border-radius: 50%;
-        background: radial-gradient(circle at 30% 25%, rgba(16, 185, 129, 0.94), rgba(6, 78, 59, 0.95));
+        background: radial-gradient(circle at 30% 25%, rgba(94, 114, 89, 0.94), rgba(47, 51, 45, 0.95));
         padding: 24px 20px;
         box-sizing: border-box;
         display: flex;
@@ -710,7 +710,7 @@ class LiveWelcomeTourController {
         ${TOUR_STOPS.map((_, i) => `<span class="wt-dot ${i === idx ? 'active' : ''}"></span>`).join('')}
       </div>
       <svg class="wt-pointer-svg" viewBox="0 0 36 28" aria-hidden="true">
-        <path d="M18 2 C17 12, 18 18, 18 24 M11 18 L18 25 L25 18" fill="none" stroke="#6ee7b7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18 2 C17 12, 18 18, 18 24 M11 18 L18 25 L25 18" fill="none" stroke="#A8B5A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     `;
 
@@ -755,8 +755,8 @@ class LiveWelcomeTourController {
       <div class="wt-demo-orb">
         <span style="font-size:2.1rem;">🍳</span>
         <div style="font-size:1.05rem; font-weight:900; color:#fff;">${r.title}</div>
-        <div style="font-size:0.8rem; color:#d1fae5;">⏱️ ${r.totalTimeMinutes} דק׳ • 🍽️ ${r.servings} מנות</div>
-        <div style="font-size:0.78rem; color:#ecfdf5; line-height:1.4;">${r.ingredients.map((i) => i.name).join(' • ')}</div>
+        <div style="font-size:0.8rem; color:#DCE2D5;">⏱️ ${r.totalTimeMinutes} דק׳ • 🍽️ ${r.servings} מנות</div>
+        <div style="font-size:0.78rem; color:#F5F2EA; line-height:1.4;">${r.ingredients.map((i) => i.name).join(' • ')}</div>
       </div>
       <div class="wt-controls">
         <button type="button" class="wt-btn-pill" id="wt-demo-save-btn" ${this.demoSaved ? 'disabled' : ''}>${this.demoSaved ? '✓ נשמר בספר' : 'שמור לספר'}</button>

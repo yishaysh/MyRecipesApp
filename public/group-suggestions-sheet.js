@@ -124,14 +124,14 @@ function ensureStylesInjected() {
       width: 34px;
       height: 34px;
       border-radius: 12px;
-      background: color-mix(in srgb, var(--primary, #064e3b) 10%, var(--surface-card, #f8fafc));
+      background: color-mix(in srgb, var(--primary, #5E7259) 10%, var(--surface-card, #F5F2EA));
       font-size: 1.15rem;
       line-height: 1;
     }
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-sheet-icon,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-sheet-icon {
-      background: color-mix(in srgb, var(--primary, #34d399) 16%, var(--surface, #0f172a));
+      background: color-mix(in srgb, var(--primary, #879783) 16%, var(--surface, #0f172a));
     }
 
     #${SHEET_ELEMENT_ID} .gs-sheet-copy {
@@ -198,12 +198,12 @@ function ensureStylesInjected() {
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn:focus-visible {
-      outline: 2px solid var(--primary, #064e3b);
+      outline: 2px solid var(--primary, #5E7259);
       outline-offset: 2px;
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--primary {
-      background: var(--primary, #064e3b);
+      background: var(--primary, #5E7259);
       color: #ffffff;
       padding-inline: 20px;
     }
@@ -214,8 +214,8 @@ function ensureStylesInjected() {
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--primary,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--primary {
-      background: var(--primary, #34d399);
-      color: #052e22;
+      background: var(--primary, #879783);
+      color: #2F332D;
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--secondary {

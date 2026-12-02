@@ -39,20 +39,20 @@ export function renderPublicCuratedRecipeHtml(params: {
   <meta name="twitter:card" content="summary_large_image">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f9f5; color: #0f172a; direction: rtl; line-height: 1.6; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F2EA; color: #393A35; direction: rtl; line-height: 1.6; }
     .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
-    .brand-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(5,150,105,0.12); color: #065f46; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.84rem; margin-bottom: 12px; }
-    .hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: 18px; margin-bottom: 16px; border: 1px solid #d1fae5; }
-    h1 { font-size: 1.8rem; color: #064e3b; margin-bottom: 8px; }
+    .brand-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(135, 151, 131, 0.18); color: #2F332D; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.84rem; margin-bottom: 12px; }
+    .hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: 18px; margin-bottom: 16px; border: 1px solid #E5E1D8; }
+    h1 { font-size: 1.8rem; color: #6B5548; margin-bottom: 8px; }
     .desc { color: #475569; margin-bottom: 14px; font-size: 0.98rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
-    .chip { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; text-decoration: none; }
+    .chip { background: #DCE2D5; color: #2F332D; border: 1px solid #A8B5A0; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; text-decoration: none; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 24px; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 800; text-decoration: none; font-size: 0.95rem; }
-    .btn-primary { background: #059669; color: #fff; flex: 1; }
-    .btn-secondary { background: #fff; color: #065f46; border: 1.5px solid #059669; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
-    h2 { font-size: 1.15rem; color: #065f46; margin-bottom: 10px; }
+    .btn-primary { background: #5E7259; color: #fff; flex: 1; }
+    .btn-secondary { background: #fff; color: #5E7259; border: 1.5px solid #5E7259; }
+    .card { background: #fff; border: 1px solid #E5E1D8; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    h2 { font-size: 1.15rem; color: #6B5548; margin-bottom: 10px; }
     ul, ol { padding-right: 20px; }
     li { margin-bottom: 8px; }
   </style>
@@ -114,18 +114,18 @@ export function renderPublicCollectionHtml(params: {
   <meta name="twitter:card" content="summary_large_image">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f9f5; color: #0f172a; direction: rtl; line-height: 1.5; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F2EA; color: #393A35; direction: rtl; line-height: 1.5; }
     .wrap { max-width: 820px; margin: 0 auto; padding: 20px 16px 60px; }
     .hero-card { border-radius: 20px; padding: 26px 22px; color: #fff; background: ${esc(collection.colorGradient)}; margin-bottom: 20px; }
     .hero-icon { font-size: 2.6rem; margin-bottom: 8px; }
     .hero-card h1 { font-size: 1.85rem; margin-bottom: 4px; }
     .hero-sub { font-size: 1rem; opacity: 0.92; margin-bottom: 14px; }
-    .hero-btn { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #064e3b; padding: 10px 18px; border-radius: 12px; font-weight: 800; text-decoration: none; }
+    .hero-btn { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #5E7259; padding: 10px 18px; border-radius: 12px; font-weight: 800; text-decoration: none; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-    .rcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+    .rcard { background: #fff; border: 1px solid #E5E1D8; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
     .rcard img { width: 100%; height: 150px; object-fit: cover; }
     .rcard-body { padding: 12px; }
-    .rcard-title { font-weight: 800; font-size: 0.96rem; color: #064e3b; margin-bottom: 4px; }
+    .rcard-title { font-weight: 800; font-size: 0.96rem; color: #6B5548; margin-bottom: 4px; }
     .rcard-meta { font-size: 0.78rem; color: #64748b; }
   </style>
 </head>

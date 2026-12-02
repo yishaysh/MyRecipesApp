@@ -278,7 +278,7 @@ export function injectRecipeRatingsStyles() {
     }
 
     .rr-star-btn:focus-visible {
-      outline: 2px solid var(--primary, #064e3b);
+      outline: 2px solid var(--primary, #5E7259);
       outline-offset: 2px;
     }
 
@@ -322,7 +322,7 @@ export function injectRecipeRatingsStyles() {
     }
 
     .rr-status-text.is-own {
-      color: var(--primary, #064e3b);
+      color: var(--primary, #5E7259);
       font-weight: 700;
     }
 
@@ -349,7 +349,7 @@ export function injectRecipeRatingsStyles() {
     }
 
     .rr-remove-btn:focus-visible {
-      outline: 2px solid var(--primary, #064e3b);
+      outline: 2px solid var(--primary, #5E7259);
       outline-offset: 2px;
     }
 

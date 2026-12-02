@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ספר המתכונים שלי">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#F5F2EA" stroke="#E5E1D8" stroke-width="4"/>
+  <!-- Chef hat crown in sage #879783 with coffee #6B5548 outline -->
+  <path d="M40 72 C27 72 20 62 22 50 C24 39 34 33 44 36 C48 25 60 20 71 23 C81 25 87 33 88 37 C98 34 107 42 106 53 C105 64 96 72 86 72 Z" fill="#879783" stroke="#6B5548" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Chef hat band in coffee #6B5548 -->
+  <rect x="40" y="70" width="48" height="28" rx="8" fill="#6B5548"/>
+  <!-- Pleat lines in cream #F5F2EA -->
+  <line x1="54" y1="45" x2="54" y2="62" stroke="#F5F2EA" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="64" y1="41" x2="64" y2="62" stroke="#F5F2EA" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="74" y1="45" x2="74" y2="62" stroke="#F5F2EA" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Band highlight line in cream #F5F2EA -->
+  <line x1="48" y1="84" x2="80" y2="84" stroke="#F5F2EA" stroke-width="4" stroke-linecap="round"/>
+</svg>

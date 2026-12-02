@@ -348,9 +348,9 @@ function injectStyles() {
     }
 
     .ob-group-select:focus {
-      outline: 2px solid color-mix(in srgb, var(--primary, #e07a5f) 45%, transparent);
+      outline: 2px solid color-mix(in srgb, var(--primary, #5E7259) 45%, transparent);
       outline-offset: 1px;
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #5E7259);
     }
 
     .ob-sticky-bar {
@@ -376,7 +376,7 @@ function injectStyles() {
       padding: 10px 18px;
       border-radius: 12px;
       border: none;
-      background: var(--primary, #e07a5f);
+      background: var(--primary, #5E7259);
       color: #ffffff;
       font-family: inherit;
       font-size: 0.98rem;
@@ -432,7 +432,7 @@ function injectStyles() {
       padding-inline: 20px;
       border-radius: 12px;
       border: none;
-      background: var(--primary, #e07a5f);
+      background: var(--primary, #5E7259);
       color: #ffffff;
       font-family: inherit;
       font-size: 0.94rem;

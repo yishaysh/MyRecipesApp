@@ -70,7 +70,7 @@ export function renderRevokedShareHtml(options?: { notFound?: boolean; baseUrl?:
     p { font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px; }
     .btn {
       display: inline-block;
-      background: #059669;
+      background: #5E7259;
       color: #fff;
       text-decoration: none;
       padding: 12px 22px;
@@ -155,8 +155,8 @@ export function renderPublicShareHtml(params: {
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
+      background: #F5F2EA;
+      color: #393A35;
       direction: rtl;
       padding-bottom: 96px;
     }
@@ -166,19 +166,19 @@ export function renderPublicShareHtml(params: {
       z-index: 20;
       background: rgba(255,255,255,0.94);
       backdrop-filter: blur(8px);
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #E5E1D8;
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { font-weight: 800; font-size: 15px; color: #065f46; display: flex; align-items: center; gap: 6px; }
+    .brand { font-weight: 800; font-size: 15px; color: #6B5548; display: flex; align-items: center; gap: 6px; }
     .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .notice-bar {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
+      background: #DCE2D5;
+      border: 1px solid #A8B5A0;
+      color: #2F332D;
       border-radius: 12px;
       padding: 10px 14px;
       font-size: 13px;
@@ -222,8 +222,8 @@ export function renderPublicShareHtml(params: {
       justify-content: center;
       gap: 6px;
     }
-    .btn-primary { background: #059669; color: #fff; }
-    .btn-secondary { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .btn-primary { background: #5E7259; color: #fff; }
+    .btn-secondary { background: #DCE2D5; color: #2F332D; border: 1px solid #A8B5A0; }
     .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
     .btn-danger-text { background: transparent; color: #64748b; font-size: 12px; padding: 6px 10px; }
     .ing-list, .step-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -248,7 +248,7 @@ export function renderPublicShareHtml(params: {
       width: 26px;
       height: 26px;
       border-radius: 999px;
-      background: #059669;
+      background: #5E7259;
       color: #fff;
       display: flex;
       align-items: center;
@@ -310,8 +310,8 @@ export function renderPublicShareHtml(params: {
       text-align: center; box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28); border: 1px solid #e2e8f0;
     }
     .save-spinner {
-      width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid #d1fae5;
-      border-top-color: #059669; border-radius: 50%; animation: shareSpin 0.8s linear infinite;
+      width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid #DCE2D5;
+      border-top-color: #5E7259; border-radius: 50%; animation: shareSpin 0.8s linear infinite;
     }
     @keyframes shareSpin { to { transform: rotate(360deg); } }
   </style>
@@ -319,7 +319,7 @@ export function renderPublicShareHtml(params: {
 <body>
   <div class="topbar">
     <div class="brand">📖 ספר המתכונים שלי <span style="font-size:11px;font-weight:500;color:#64748b">(קריאה בלבד)</span></div>
-    <a href="/app" style="font-size:13px;font-weight:700;color:#059669;text-decoration:none">פתיחת האפליקציה</a>
+    <a href="/app" style="font-size:13px;font-weight:700;color:#5E7259;text-decoration:none">פתיחת האפליקציה</a>
   </div>
 
   <div class="container">
@@ -1050,7 +1050,7 @@ export function renderPublicShareHtml(params: {
       }
 
       const attribution = recipe.sourceUrl && isSafeShareHttpUrl(recipe.sourceUrl)
-        ? '<a href="' + esc(recipe.sourceUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#059669;text-decoration:none;">🔗 מקור המתכון המקורי</a>'
+        ? '<a href="' + esc(recipe.sourceUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#5E7259;text-decoration:none;">🔗 מקור המתכון המקורי</a>'
         : '';
 
       setTimeout(() => trackPublicEvent('ingredients_cta_viewed', { recipeId: recipe.id }), 150);
@@ -1359,7 +1359,7 @@ export function renderPublicShareHtml(params: {
         }
         showToast('✅ נשמר בהצלחה בספר המתכונים שלך!');
         document.getElementById('save-modal-body').innerHTML = \`
-          <p style="font-size:15px;font-weight:700;color:#059669;margin-top:0;">✅ נשמרו \${Number(data.savedCount || 0)} מתכונים לספר שלך בהצלחה!</p>
+          <p style="font-size:15px;font-weight:700;color:#5E7259;margin-top:0;">✅ נשמרו \${Number(data.savedCount || 0)} מתכונים לספר שלך בהצלחה!</p>
           <p style="font-size:13px;color:#475569;">המתכונים זמינים עכשיו בספר המתכונים שלך בחינם וללא ניצול מכסה.</p>
           <div class="cta-row">
             <a class="btn btn-primary" href="/app">📖 מעבר לספר המתכונים שלי</a>
@@ -1884,8 +1884,8 @@ export function renderPublicShareHtml(params: {
       const merchantCardsHtml = enabledMerchants.length > 0
         ? '<div style="margin:10px 0;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
-            '<div style="font-size:13px;font-weight:800;color:#064e3b;">1. בחירת רשת שיווק:</div>' +
-            '<button type="button" onclick="basketShowChainDetails=!basketShowChainDetails;renderBasketBody();" style="background:transparent;border:none;color:#047857;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' +
+            '<div style="font-size:13px;font-weight:800;color:#6B5548;">1. בחירת רשת שיווק:</div>' +
+            '<button type="button" onclick="basketShowChainDetails=!basketShowChainDetails;renderBasketBody();" style="background:transparent;border:none;color:#5E7259;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' +
               (basketShowChainDetails ? 'הסתר מידע נוסף ▴' : 'למידע נוסף ▾') +
             '</button>' +
           '</div>' +
@@ -1895,11 +1895,11 @@ export function renderPublicShareHtml(params: {
             const st = computeChainStats(m);
             const showCheapest = m.isCheapest && st.isCompleteBasket;
             const priceLine = st.matchedCount > 0
-              ? '<span style="font-size:13px;font-weight:900;color:' + (isSel ? '#6ee7b7' : '#059669') + ';">~₪' + st.purchasableTotal.toFixed(0) + '</span>' +
+              ? '<span style="font-size:13px;font-weight:900;color:' + (isSel ? '#DCE2D5' : '#5E7259') + ';">~₪' + st.purchasableTotal.toFixed(0) + '</span>' +
                 '<span style="font-size:10px;font-weight:700;opacity:0.88;">' + (showCheapest ? '🏆 הכי משתלם' : (st.isCompleteBasket ? (st.matchedCount + '/' + st.totalCount + ' זוהו') : ('חלקי ' + st.matchedCount + '/' + st.totalCount))) + '</span>'
               : '<span style="font-size:11px;opacity:0.82;">העברה מהירה</span>';
             return '<button type="button" data-select-merchant="' + esc(m.id) + '" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;width:100%;min-width:0;padding:8px 5px;border-radius:11px;cursor:pointer;' +
-              (isSel ? 'background:#064e3b;color:#fff;border:2px solid #059669;box-shadow:0 2px 6px rgba(5,150,105,0.22);' : 'background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;') + '">' +
+              (isSel ? 'background:#5E7259;color:#fff;border:2px solid #51644C;box-shadow:0 2px 6px rgba(94,114,89,0.22);' : 'background:#fff;color:#393A35;border:1.5px solid #E5E1D8;') + '">' +
               '<span style="font-size:13px;font-weight:900;line-height:1.2;">' + (isSel ? '✓ ' : '') + esc(m.displayName) + '</span>' +
               priceLine +
             '</button>';
@@ -1929,17 +1929,17 @@ export function renderPublicShareHtml(params: {
       }) : null;
 
       const handoffCardHtml = activeMerchant ? \`
-        <div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:14px;padding:11px 12px;margin-bottom:12px;">
+        <div style="background:#F5F2EA;border:1.5px solid #879783;border-radius:14px;padding:11px 12px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-            <div style="font-size:14px;font-weight:900;color:#065f46;">2. העברה ל-\${esc(activeMerchant.displayName)}</div>
-            \${guide ? '<button type="button" onclick="basketShowHandoffDetails=!basketShowHandoffDetails;renderBasketBody();" style="background:transparent;border:none;color:#047857;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' + (basketShowHandoffDetails ? 'הסתר הסבר מפורט ▴' : 'להסבר מפורט ▾') + '</button>' : ''}
+            <div style="font-size:14px;font-weight:900;color:#2F332D;">2. העברה ל-\${esc(activeMerchant.displayName)}</div>
+            \${guide ? '<button type="button" onclick="basketShowHandoffDetails=!basketShowHandoffDetails;renderBasketBody();" style="background:transparent;border:none;color:#5E7259;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' + (basketShowHandoffDetails ? 'הסתר הסבר מפורט ▴' : 'להסבר מפורט ▾') + '</button>' : ''}
           </div>
-          <div style="font-size:12px;color:#0f172a;line-height:1.4;margin-bottom:9px;">
+          <div style="font-size:12px;color:#393A35;line-height:1.4;margin-bottom:9px;">
             העתיקו את הרשימה הנקייה בלחיצה אחת והדביקו בכלי הקנייה המהירה של \${esc(activeMerchant.displayName)}.
           </div>
           \${(guide && basketShowHandoffDetails) ? \`
-            <div style="background:#fff;border:1px solid #a7f3d0;border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:12px;line-height:1.5;">
-              <div style="font-weight:900;color:#047857;margin-bottom:3px;">🧭 נתיב בחנות: \${esc(guide.menuPathHe)}</div>
+            <div style="background:#fff;border:1px solid #A8B5A0;border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:12px;line-height:1.5;">
+              <div style="font-weight:900;color:#5E7259;margin-bottom:3px;">🧭 נתיב בחנות: \${esc(guide.menuPathHe)}</div>
               <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">\${esc(guide.summaryHe)}</div>
               <ol style="margin:0 0 6px;padding-right:18px;color:#334155;font-size:11px;">
                 \${(guide.stepsHe || []).map(st => '<li>' + esc(st) + '</li>').join('')}
@@ -1967,7 +1967,7 @@ export function renderPublicShareHtml(params: {
           </div>
 
           \${scopedFeedback ? \`
-            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:12px;font-weight:700;background:\${scopedFeedback.tone === 'success' ? '#d1fae5' : (scopedFeedback.tone === 'warning' ? '#fef3c7' : '#fee2e2')};border:1px solid \${scopedFeedback.tone === 'success' ? '#059669' : (scopedFeedback.tone === 'warning' ? '#d97706' : '#dc2626')};color:#0f172a;">
+            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:12px;font-weight:700;background:\${scopedFeedback.tone === 'success' ? '#DCE2D5' : (scopedFeedback.tone === 'warning' ? '#fef3c7' : '#fee2e2')};border:1px solid \${scopedFeedback.tone === 'success' ? '#5E7259' : (scopedFeedback.tone === 'warning' ? '#d97706' : '#dc2626')};color:#393A35;">
               <div>\${esc(scopedFeedback.message)}</div>
               \${scopedFeedback.fallbackUrl ? '<a href="' + esc(scopedFeedback.fallbackUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-top:6px;width:100%;text-decoration:none;font-size:12px;">לחצו כאן לפתיחת ' + esc(activeMerchant.displayName) + ' ↗</a>' : ''}
             </div>
@@ -2008,7 +2008,7 @@ export function renderPublicShareHtml(params: {
           : '';
 
         const altPillsHtml = (Array.isArray(item.alternatives) && item.alternatives.length >= 2 && !isExcluded)
-          ? '<div style="margin-top:6px;"><div style="font-size:11px;font-weight:800;color:#047857;margin-bottom:3px;">בחרו חלופה לקנייה:</div><div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          ? '<div style="margin-top:6px;"><div style="font-size:11px;font-weight:800;color:#5E7259;margin-bottom:3px;">בחרו חלופה לקנייה:</div><div style="display:flex;gap:5px;flex-wrap:wrap;">' +
             item.alternatives.map(alt => {
               const activeAlt = item.shoppingName === alt;
               return '<button type="button" class="btn ' + (activeAlt ? 'btn-primary' : 'btn-outline') + '" style="padding:4px 9px;font-size:11px;border-radius:99px;" data-basket-alt-id="' + esc(item.id) + '" data-basket-alt-val="' + esc(alt) + '">' + (activeAlt ? '✓ ' : '') + esc(alt) + '</button>';
@@ -2036,14 +2036,14 @@ export function renderPublicShareHtml(params: {
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:800;font-size:14px;\${isExcluded ? 'text-decoration:line-through;' : ''}">
-                  \${esc(item.shoppingName)}\${item.displayQuantity ? ' • <span style="font-weight:700;color:#047857;">' + esc(item.displayQuantity) + '</span>' : ''}
+                  \${esc(item.shoppingName)}\${item.displayQuantity ? ' • <span style="font-weight:700;color:#5E7259;">' + esc(item.displayQuantity) + '</span>' : ''}
                 </div>
                 \${item.originalRecipeRequirement ? '<div style="font-size:11px;color:#64748b;margin-top:2px;">דרישת המתכון: ' + esc(item.originalRecipeRequirement) + '</div>' : ''}
                 \${(item.dietaryConstraints && item.dietaryConstraints.length > 0) ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">' + item.dietaryConstraints.map(dc => '<span style="background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;">🛡️ ' + esc(dc) + '</span>').join('') + '</div>' : ''}
                 \${reviewBadge ? '<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;margin-top:4px;display:inline-block;">' + esc(reviewBadge) + '</div>' : ''}
                 \${altPillsHtml}
                 \${editBoxHtml}
-                <div style="font-size:11px;color:#059669;font-weight:700;margin-top:4px;">
+                <div style="font-size:11px;color:#5E7259;font-weight:700;margin-top:4px;">
                   \${have ? 'סומן: יש בבית 🏠 (לא ייכלל ברשימה לסופר)' : (skipped ? 'דולג בהעברה זו ⏭️ (לא ייכלל ברשימה לסופר)' : (prodTitle ? '📦 התאמה בקטלוג: ' + esc(prodTitle) + esc(prodPrice) : 'לחיפוש ברשת: ' + esc(item.shoppingName)))}
                 </div>
               </div>
@@ -2073,7 +2073,7 @@ export function renderPublicShareHtml(params: {
         </div>
         \${merchantCardsHtml}
         \${handoffCardHtml}
-        <div style="font-size:13px;font-weight:800;color:#064e3b;margin-bottom:6px;">3. בדיקת מצרכים, חלופות וכמויות לפני העברה (\${activeItems.length} פעילים מתוך \${items.length}):</div>
+        <div style="font-size:13px;font-weight:800;color:#6B5548;margin-bottom:6px;">3. בדיקת מצרכים, חלופות וכמויות לפני העברה (\${activeItems.length} פעילים מתוך \${items.length}):</div>
         \${rowsHtml || '<div style="text-align:center;color:#64748b;padding:20px;">אין מצרכים ברשימה</div>'}
       \`;
     }

@@ -3,14 +3,14 @@
   "name": "ספר המתכונים שלי",
   "icons": [
     {
-      "src": "/apple-touch-icon.png",
+      "src": "/apple-touch-icon.png?v=sage1",
       "type": "image/png",
       "sizes": "192x192 512x512"
     }
   ],
   "start_url": "/",
-  "background_color": "#064e3b",
-  "theme_color": "#064e3b",
+  "background_color": "#F5F2EA",
+  "theme_color": "#F5F2EA",
   "display": "standalone",
   "orientation": "portrait"
 }

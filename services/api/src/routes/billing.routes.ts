@@ -162,8 +162,8 @@ function renderHtmlShell(title: string, bodyContent: string): string {
       margin: 0;
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: linear-gradient(135deg, #f8fafc 0%, #fffbeb 100%);
-      color: #0f172a;
+      background: #F5F2EA;
+      color: #393A35;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -175,8 +175,8 @@ function renderHtmlShell(title: string, bodyContent: string): string {
       background: #ffffff;
       border-radius: 20px;
       padding: 28px 24px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
-      border: 1px solid #e2e8f0;
+      box-shadow: 0 20px 50px rgba(47, 51, 45, 0.08);
+      border: 1px solid #E5E1D8;
       text-align: center;
     }
     .badge-test {
@@ -194,7 +194,7 @@ function renderHtmlShell(title: string, bodyContent: string): string {
       margin: 0 0 10px;
       font-size: 1.4rem;
       font-weight: 900;
-      color: #0f172a;
+      color: #6B5548;
     }
     p {
       margin: 0 0 18px;
@@ -203,8 +203,8 @@ function renderHtmlShell(title: string, bodyContent: string): string {
       line-height: 1.5;
     }
     .summary {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: #F5F2EA;
+      border: 1px solid #E5E1D8;
       border-radius: 14px;
       padding: 14px 16px;
       margin-bottom: 20px;
@@ -235,7 +235,7 @@ function renderHtmlShell(title: string, bodyContent: string): string {
       cursor: not-allowed;
     }
     .btn-success {
-      background: #10b981;
+      background: #5E7259;
       color: #ffffff;
     }
     .btn-fail {

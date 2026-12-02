@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" id="admin-theme-color" content="#064e3b">
+  <meta name="theme-color" id="admin-theme-color" content="#F5F2EA">
   <title>לוח בקרה וניהול | ספר המתכונים שלי</title>
   <script>
     // Apply theme from app localStorage before first paint to prevent flash
@@ -19,7 +19,7 @@
         document.documentElement.setAttribute('data-theme', resolved);
         document.documentElement.classList.toggle('dark-theme', isDark);
         var meta = document.getElementById('admin-theme-color');
-        if (meta) meta.setAttribute('content', isDark ? '#0f172a' : '#064e3b');
+        if (meta) meta.setAttribute('content', isDark ? '#0f172a' : '#F5F2EA');
       } catch (_e) {}
     })();
   </script>
@@ -37,15 +37,15 @@
       --adm-border: #e2e8f0;
       --adm-border-strong: #cbd5e1;
       --adm-border-subtle: rgba(15, 23, 42, 0.08);
-      --adm-border-focus: #059669;
+      --adm-border-focus: #5E7259;
       --adm-text: #0f172a;
       --adm-muted: #475569;
       --adm-dim: #64748b;
-      --adm-primary: #059669;
-      --adm-primary-hover: #047857;
+      --adm-primary: #5E7259;
+      --adm-primary-hover: #51644C;
       --adm-primary-ink: #ffffff;
-      --adm-primary-soft: rgba(5, 150, 105, 0.10);
-      --adm-primary-border: rgba(5, 150, 105, 0.32);
+      --adm-primary-soft: rgba(94, 114, 89, 0.12);
+      --adm-primary-border: rgba(94, 114, 89, 0.32);
       --adm-accent: #4f46e5;
       --adm-danger: #b91c1c;
       --adm-danger-bg: #fee2e2;
@@ -53,9 +53,9 @@
       --adm-warning: #b45309;
       --adm-warning-bg: #fef3c7;
       --adm-warning-border: #fcd34d;
-      --adm-success: #047857;
-      --adm-success-bg: #d1fae5;
-      --adm-success-border: #6ee7b7;
+      --adm-success: #5E7259;
+      --adm-success-bg: #DCE2D5;
+      --adm-success-border: #A8B5A0;
       --adm-info: #1d4ed8;
       --adm-info-bg: #dbeafe;
       --adm-info-border: #93c5fd;
@@ -70,7 +70,7 @@
       --adm-shadow-md: 0 10px 25px rgba(15, 23, 42, 0.12);
       --adm-shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.18);
       --adm-overlay-bg: rgba(15, 23, 42, 0.55);
-      --adm-toast-success: #047857;
+      --adm-toast-success: #5E7259;
       --adm-toast-error: #b91c1c;
 
       /* Semantic aliases for backward compatibility */
@@ -111,15 +111,15 @@
       --adm-border: #1e293b;
       --adm-border-strong: #334155;
       --adm-border-subtle: rgba(255, 255, 255, 0.08);
-      --adm-border-focus: #10b981;
+      --adm-border-focus: #879783;
       --adm-text: #f8fafc;
       --adm-muted: #94a3b8;
       --adm-dim: #64748b;
-      --adm-primary: #10b981;
-      --adm-primary-hover: #059669;
-      --adm-primary-ink: #042f2e;
-      --adm-primary-soft: rgba(16, 185, 129, 0.14);
-      --adm-primary-border: rgba(16, 185, 129, 0.42);
+      --adm-primary: #879783;
+      --adm-primary-hover: #A8B5A0;
+      --adm-primary-ink: #2F332D;
+      --adm-primary-soft: rgba(135, 151, 131, 0.16);
+      --adm-primary-border: rgba(135, 151, 131, 0.42);
       --adm-accent: #818cf8;
       --adm-danger: #f87171;
       --adm-danger-bg: rgba(239, 68, 68, 0.16);
@@ -127,9 +127,9 @@
       --adm-warning: #fbbf24;
       --adm-warning-bg: rgba(245, 158, 11, 0.16);
       --adm-warning-border: rgba(245, 158, 11, 0.45);
-      --adm-success: #34d399;
-      --adm-success-bg: rgba(16, 185, 129, 0.16);
-      --adm-success-border: rgba(16, 185, 129, 0.45);
+      --adm-success: #A8B5A0;
+      --adm-success-bg: rgba(135, 151, 131, 0.16);
+      --adm-success-border: rgba(135, 151, 131, 0.45);
       --adm-info: #60a5fa;
       --adm-info-bg: rgba(59, 130, 246, 0.16);
       --adm-info-border: rgba(59, 130, 246, 0.45);
@@ -144,7 +144,7 @@
       --adm-shadow-md: 0 10px 25px rgba(0, 0, 0, 0.50);
       --adm-shadow-lg: 0 22px 45px rgba(0, 0, 0, 0.65);
       --adm-overlay-bg: rgba(0, 0, 0, 0.75);
-      --adm-toast-success: #047857;
+      --adm-toast-success: #5E7259;
       --adm-toast-error: #b91c1c;
     }
 
@@ -2226,7 +2226,7 @@
 
       const meta = document.getElementById('admin-theme-color') || document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', isDark ? '#0f172a' : '#064e3b');
+        meta.setAttribute('content', isDark ? '#0f172a' : '#F5F2EA');
       }
 
       const placeholderSrc = getAdminNeutralPlaceholderSvg();
@@ -2614,7 +2614,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-gradient">צבע / גרדיאנט CSS</label>
-            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="${esc(existing?.colorGradient || 'linear-gradient(135deg, #065f46 0%, #10b981 100%)')}" />
+            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="${esc(existing?.colorGradient || 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)')}" />
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-cover">קישור תמונת שער (אופציונלי)</label>

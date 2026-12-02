@@ -1,12 +1,14 @@
 const CACHE_VERSION = 'v2.5.5 (Build 69)';
-const CACHE_NAME = 'my-recipes-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
+const CACHE_NAME = 'my-recipes-sage1-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
 const APP_SHELL_URLS = [
   '/app',
   '/app/',
   '/index.html',
-  '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png'
+  '/manifest.webmanifest?v=sage1',
+  '/icon-192.png?v=sage1',
+  '/icon-512.png?v=sage1',
+  '/brand/logo-sage.svg?v=sage1',
+  '/favicon.png?v=sage1'
 ];
 
 self.addEventListener('install', (event) => {
@@ -94,7 +96,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static assets (icons, manifest, hashed bundles)
+  // Stale-While-Revalidate for icon and brand assets so updated icons are never stuck
+  const isIconOrBrand =
+    url.pathname.startsWith('/brand/') ||
+    url.pathname === '/favicon.png' ||
+    url.pathname === '/icon-192.png' ||
+    url.pathname === '/icon-512.png' ||
+    url.pathname === '/icon-512-maskable.png' ||
+    url.pathname.startsWith('/apple-touch-icon');
+
+  if (isIconOrBrand) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkFetch = fetch(req, { cache: 'no-cache' })
+            .then((res) => {
+              if (res && res.ok) {
+                cache.put(req, res.clone()).catch(() => { });
+              }
+              return res;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
+  // Cache-first for static assets (manifest, hashed bundles)
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

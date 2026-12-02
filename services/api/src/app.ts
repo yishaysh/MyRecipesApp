@@ -62,12 +62,12 @@ export function buildApp(): FastifyInstance {
     orientation: 'portrait',
     start_url: '/app',
     scope: '/',
-    theme_color: '#064e3b',
-    background_color: '#f4f9f5',
+    theme_color: '#F5F2EA',
+    background_color: '#F5F2EA',
     icons: [
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      { src: '/icon-192.png?v=sage1', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png?v=sage1', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512-maskable.png?v=sage1', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ],
     share_target: {
       action: '/app/share-target',
@@ -178,13 +178,25 @@ export function buildApp(): FastifyInstance {
       .send({ error: 'Not Found' });
   });
 
+  app.get('/brand/logo-sage.svg', async (_req, reply) => {
+    const file = resolvePublicFile('brand/logo-sage.svg');
+    if (!file) return reply.status(404).send({ error: 'logo-sage.svg not found' });
+    return reply
+      .type('image/svg+xml')
+      .header('Cache-Control', 'public, max-age=3600, must-revalidate')
+      .send(fs.readFileSync(file));
+  });
+
   for (const iconName of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
     app.get(`/${iconName}`, async (_req, reply) => {
       const file = resolvePublicFile(iconName);
       if (!file) {
-        return reply.redirect(302, `https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/public/${iconName}`);
+        return reply.status(404).send({ error: `${iconName} not found` });
       }
-      return reply.type('image/png').header('Cache-Control', 'public, max-age=86400').send(fs.readFileSync(file));
+      return reply
+        .type('image/png')
+        .header('Cache-Control', 'public, max-age=3600, must-revalidate')
+        .send(fs.readFileSync(file));
     });
   }
 
@@ -194,17 +206,30 @@ export function buildApp(): FastifyInstance {
   });
 
   // Serve app icons for iOS Add to Home Screen & Favicon
-  app.get('/apple-touch-icon.png', async (_req, reply) => {
-    return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/apple-touch-icon.png');
-  });
-  app.get('/apple-touch-icon-precomposed.png', async (_req, reply) => {
-    return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/apple-touch-icon.png');
-  });
+  for (const appleIconName of ['apple-touch-icon.png', 'apple-touch-icon-precomposed.png']) {
+    app.get(`/${appleIconName}`, async (_req, reply) => {
+      const file = resolvePublicFile(appleIconName);
+      if (!file) {
+        return reply.status(404).send({ error: `${appleIconName} not found` });
+      }
+      return reply
+        .type('image/png')
+        .header('Cache-Control', 'public, max-age=3600, must-revalidate')
+        .send(fs.readFileSync(file));
+    });
+  }
   app.get('/favicon.ico', async (_req, reply) => {
-    return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/favicon.png');
+    return reply.redirect(302, '/favicon.png?v=sage1');
   });
   app.get('/favicon.png', async (_req, reply) => {
-    return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/favicon.png');
+    const file = resolvePublicFile('favicon.png');
+    if (!file) {
+      return reply.status(404).send({ error: 'favicon.png not found' });
+    }
+    return reply
+      .type('image/png')
+      .header('Cache-Control', 'public, max-age=3600, must-revalidate')
+      .send(fs.readFileSync(file));
   });
 
   // Redirect legacy /manual/:id URLs to /app
