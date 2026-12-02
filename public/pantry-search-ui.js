@@ -409,7 +409,7 @@ function injectStyles() {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 10px 26px rgba(51, 44, 41, 0.14);
       max-height: 240px;
       overflow-y: auto;
       padding-block: 4px;
@@ -539,7 +539,7 @@ function injectStyles() {
       height: 22px;
       border-radius: 50%;
       background: var(--surface);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 1px 3px rgba(51, 44, 41, 0.22);
       transition: transform 150ms ease;
     }
 
@@ -581,9 +581,9 @@ function injectStyles() {
     }
 
     .ps-filter-chip[aria-pressed="true"] {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--surface);
+      background: var(--primary, #A33346);
+      border-color: var(--primary, #A33346);
+      color: var(--on-primary, #FCFAF6);
     }
 
     .ps-results-section {
@@ -735,8 +735,8 @@ function injectStyles() {
       padding-block: 2px;
       padding-inline: 8px;
       border-radius: 999px;
-      background: var(--primary);
-      color: var(--surface);
+      background: var(--primary, #A33346);
+      color: var(--on-primary, #FCFAF6);
       font-size: 0.78rem;
       font-weight: 700;
     }
@@ -869,8 +869,8 @@ function injectStyles() {
       margin-block-start: 4px;
       border-radius: 12px;
       border: none;
-      background: var(--primary);
-      color: var(--surface);
+      background: var(--primary, #A33346);
+      color: var(--on-primary, #FCFAF6);
       font-family: inherit;
       font-size: 0.92rem;
       font-weight: 700;

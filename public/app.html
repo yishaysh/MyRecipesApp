@@ -13,52 +13,88 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ספר המתכונים">
-  <meta name="theme-color" content="#064e3b">
+  <meta name="theme-color" content="#F5EFE6">
   <link rel="apple-touch-icon" href="/icon-512.png">
   <link rel="apple-touch-icon-precomposed" href="/icon-512.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="icon" type="image/png" href="/favicon.png">
 
-  <!-- Google Font: Heebo -->
+  <!-- Google Fonts: Heebo & Frank Ruhl Libre -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap"
     rel="stylesheet">
 
   <style>
     :root {
-      --primary: #064e3b;
-      --primary-light: #047857;
-      --accent: #059669;
-      --accent-hover: #10b981;
-      --accent-mint: #34d399;
-      --bg: #f4f9f5;
-      --surface: #ffffff;
-      --surface-card: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --success: #10b981;
-      --nav-bg: #a8e6cf;
-      --nav-border: #86efac;
+      --bg: #F5EFE6;
+      --surface: #FCFAF6;
+      --surface-card: #FCFAF6;
+      --line: #D8C4AE;
+      --border: #D8C4AE;
+      --text: #332C29;
+      --text-2: #6B4636;
+      --text-muted: #6B4636;
+      --primary: #A33346;
+      --primary-hover: #8E2A3B;
+      --primary-press: #7A2231;
+      --primary-light: #8E2A3B;
+      --on-primary: #FCFAF6;
+      --accent: #6B4636;
+      --accent-hover: #8E2A3B;
+      --accent-mint: #D8C4AE;
+      --primary-soft: rgba(163, 51, 70, 0.10);
+      --primary-disabled: rgba(163, 51, 70, 0.42);
+      --danger: #B3261E;
+      --danger-bg: #FCECEB;
+      --success: #4A662E;
+      --success-bg: #EDF3E6;
+      --warning: #8F5B10;
+      --warning-bg: #FBF3E0;
+      --nav-bg: #FCFAF6;
+      --nav-border: #D8C4AE;
+      --shadow-sm: 0 2px 8px rgba(51, 44, 41, 0.08);
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.10);
+      --shadow-lg: 0 12px 30px rgba(51, 44, 41, 0.14);
+      --group-tone-1: linear-gradient(135deg, #A33346 0%, #7E2535 100%);
+      --group-tone-2: linear-gradient(135deg, #6B4636 0%, #4A2F24 100%);
+      --group-tone-3: linear-gradient(135deg, #B5603F 0%, #8C4429 100%);
+      --group-tone-4: linear-gradient(135deg, #7A7F3E 0%, #565A28 100%);
+      --group-tone-5: linear-gradient(135deg, #A87D2A 0%, #7E5B1A 100%);
+      --group-tone-6: linear-gradient(135deg, #7B4A5E 0%, #5A3345 100%);
     }
 
     body.dark-theme,
     html.dark-theme {
-      --primary: #34d399;
-      --primary-light: #6ee7b7;
-      --accent: #10b981;
-      --accent-hover: #34d399;
-      --bg: #0b0f19;
-      --surface: #0f172a;
-      --surface-card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --nav-bg: #0f172a;
-      --nav-border: #1e293b;
+      --bg: #1E1917;
+      --surface: #26201D;
+      --surface-card: #302824;
+      --line: #4A3E38;
+      --border: #4A3E38;
+      --text: #F5EFE6;
+      --text-2: #D2B8A3;
+      --text-muted: #D2B8A3;
+      --primary: #C84B60;
+      --primary-hover: #D66376;
+      --primary-press: #A33346;
+      --primary-light: #D66376;
+      --on-primary: #FCFAF6;
+      --accent: #D2B8A3;
+      --accent-hover: #D66376;
+      --accent-mint: #4A3E38;
+      --primary-soft: rgba(200, 75, 96, 0.18);
+      --primary-disabled: rgba(200, 75, 96, 0.42);
+      --danger: #E06B64;
+      --danger-bg: rgba(179, 38, 30, 0.22);
+      --success: #7DA156;
+      --success-bg: rgba(74, 102, 46, 0.22);
+      --warning: #D9A043;
+      --warning-bg: rgba(143, 91, 16, 0.22);
+      --nav-bg: #26201D;
+      --nav-border: #4A3E38;
+      --shadow-sm: 0 2px 8px rgba(20, 15, 13, 0.25);
+      --shadow: 0 4px 16px rgba(20, 15, 13, 0.32);
+      --shadow-lg: 0 12px 30px rgba(20, 15, 13, 0.42);
     }
 
     * {
@@ -89,7 +125,7 @@
       display: flex;
       flex-direction: column;
       position: relative;
-      box-shadow: 0 0 35px rgba(0, 0, 0, 0.07);
+      box-shadow: 0 0 35px rgba(51, 44, 41, 0.07);
     }
 
     @media (min-width: 768px) {
@@ -137,10 +173,11 @@
       height: 30px;
       border-radius: 8px;
       object-fit: cover;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 5px rgba(51, 44, 41, 0.1);
     }
 
     .top-nav-title {
+      font-family: 'Frank Ruhl Libre', 'Heebo', serif;
       font-size: 1.15rem;
       font-weight: 800;
       color: var(--primary);
@@ -154,41 +191,41 @@
     }
 
     .top-nav-badge {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      color: #059669;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--primary);
       font-size: 0.72rem;
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 14px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 1px 3px rgba(51, 44, 41, 0.05);
     }
 
     body.dark-theme .top-nav,
     html.dark-theme .top-nav {
-      background: #0f172a;
-      border-bottom-color: #1e293b;
-      color: #f8fafc;
+      background: var(--text);
+      border-bottom-color: var(--surface-card);
+      color: var(--surface);
     }
 
     body.dark-theme .top-nav-title,
     html.dark-theme .top-nav-title {
-      color: #34d399;
+      color: var(--primary);
     }
 
     body.dark-theme .top-nav-badge,
     html.dark-theme .top-nav-badge {
-      background: #1e293b;
-      border-color: #334155;
-      color: #34d399;
+      background: var(--surface-card);
+      border-color: var(--text);
+      color: var(--primary);
     }
 
     .top-nav-profile-btn {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid #86efac;
+      background: rgba(252, 250, 246, 0.9);
+      border: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -199,9 +236,9 @@
 
     body.dark-theme .top-nav-profile-btn,
     html.dark-theme .top-nav-profile-btn {
-      background: #1e293b;
-      border-color: #334155;
-      color: #f8fafc;
+      background: var(--surface-card);
+      border-color: var(--text);
+      color: var(--surface);
     }
 
     .top-nav-profile-btn:active {
@@ -223,7 +260,7 @@
       align-items: center;
       justify-content: space-around;
       z-index: 1000;
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 -4px 16px rgba(51, 44, 41, 0.05);
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
@@ -245,11 +282,11 @@
     }
 
     .tab-item.active {
-      color: #059669;
+      color: var(--primary);
     }
 
     body.dark-theme .tab-item.active {
-      color: #34d399;
+      color: var(--primary);
     }
 
     .tab-icon {
@@ -277,7 +314,7 @@
       bottom: 2px;
       width: 20px;
       height: 3px;
-      background: #34d399;
+      background: var(--primary);
       border-radius: 2px;
       display: none;
     }
@@ -304,14 +341,14 @@
       width: 48px;
       height: 48px;
       border-radius: 16px;
-      background: #34d399;
+      background: var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #064e3b;
+      color: var(--on-primary);
       font-size: 1.35rem;
       font-weight: 900;
-      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+      box-shadow: 0 4px 12px rgba(163, 51, 70, 0.35);
       transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
@@ -326,12 +363,12 @@
     .central-tab-label {
       font-size: 0.72rem;
       font-weight: 800;
-      color: #059669;
+      color: var(--primary);
       margin-top: 3px;
     }
 
     body.dark-theme .central-tab-label {
-      color: #34d399;
+      color: var(--primary);
     }
 
     /* Main Panels Layout */
@@ -371,7 +408,7 @@
       border-radius: 18px;
       padding: 18px;
       margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      box-shadow: 0 2px 10px rgba(51, 44, 41, 0.03);
     }
 
     .title {
@@ -474,7 +511,7 @@
 
     .favorites-toggle-btn.active .favorites-badge {
       background: #f43f5e;
-      color: #ffffff;
+      color: var(--surface);
     }
 
     /* Horizontal Category Chips Scroll - 1:1 Match to Android */
@@ -511,11 +548,11 @@
     }
 
     .category-chip.active {
-      background: #059669;
-      border-color: #047857;
-      color: #ffffff;
+      background: var(--primary);
+      border-color: var(--primary-hover);
+      color: var(--surface);
       font-weight: 800;
-      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+      box-shadow: 0 2px 6px rgba(163, 51, 70, 0.25);
     }
 
     /* P9: Extraction Mode Tabs Responsive Layout (fits <=400px mobile without horizontal overflow) */
@@ -587,7 +624,7 @@
       border-radius: 16px;
       overflow: hidden;
       margin-bottom: 0;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 8px rgba(51, 44, 41, 0.04);
       cursor: pointer;
       transition: transform 0.15s ease, box-shadow 0.15s ease;
       display: flex;
@@ -597,8 +634,8 @@
 
     .recipe-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(6, 78, 59, 0.09);
-      border-color: rgba(5, 150, 105, 0.3);
+      box-shadow: 0 8px 24px rgba(163, 51, 70, 0.09);
+      border-color: rgba(163, 51, 70, 0.3);
     }
 
     .recipe-card:active {
@@ -609,7 +646,7 @@
       position: relative;
       width: 100%;
       height: 125px;
-      background: #e2e8f0;
+      background: var(--line);
       overflow: hidden;
     }
 
@@ -629,14 +666,14 @@
       position: absolute;
       top: 8px;
       right: 8px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(51, 44, 41, 0.78);
       backdrop-filter: blur(8px);
-      color: #ffffff;
+      color: var(--surface);
       padding: 3px 8px;
       border-radius: 9999px;
       font-size: 0.68rem;
       font-weight: 700;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 2px 6px rgba(51, 44, 41, 0.25);
       display: flex;
       align-items: center;
       gap: 3px;
@@ -647,12 +684,12 @@
       top: 8px;
       left: 8px;
       background: rgba(245, 158, 11, 0.92);
-      color: #ffffff;
+      color: var(--surface);
       padding: 2px 6px;
       border-radius: 6px;
       font-size: 0.70rem;
       font-weight: 800;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 2px 6px rgba(51, 44, 41, 0.15);
     }
 
     .recipe-card-body {
@@ -672,8 +709,8 @@
     }
 
     .badge-category {
-      background: rgba(5, 150, 105, 0.12);
-      color: #047857;
+      background: rgba(163, 51, 70, 0.12);
+      color: var(--primary-hover);
       font-size: 0.70rem;
       font-weight: 700;
       padding: 2px 6px;
@@ -683,12 +720,12 @@
 
     body.dark-theme .badge-category {
       background: rgba(52, 211, 153, 0.15);
-      color: #34d399;
+      color: var(--primary);
     }
 
     .recipe-tag-pill {
       background: #f1f5f9;
-      color: #475569;
+      color: var(--text-2);
       font-size: 0.68rem;
       font-weight: 600;
       padding: 2px 5px;
@@ -700,8 +737,8 @@
     }
 
     body.dark-theme .recipe-tag-pill {
-      background: #1e293b;
-      color: #cbd5e1;
+      background: var(--surface-card);
+      color: var(--line);
     }
 
     .recipe-card-title {
@@ -776,8 +813,8 @@
     }
 
     .card-action-btn.delete:hover {
-      background: #fee2e2;
-      color: #ef4444;
+      background: var(--danger-bg);
+      color: var(--danger);
       border-color: #fca5a5;
     }
 
@@ -810,8 +847,8 @@
     }
 
     .empty-action-btn {
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
       border: none;
       border-radius: 12px;
       padding: 12px 24px;
@@ -819,12 +856,12 @@
       font-weight: 800;
       font-family: inherit;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+      box-shadow: 0 4px 12px rgba(163, 51, 70, 0.25);
       transition: all 0.15s ease;
     }
 
     .empty-action-btn:hover {
-      background: #047857;
+      background: var(--primary-hover);
       transform: translateY(-2px);
     }
 
@@ -882,14 +919,14 @@
       border-radius: 18px;
       overflow: hidden;
       margin-bottom: 16px;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 3px 12px rgba(51, 44, 41, 0.04);
     }
 
     .trend-cover {
       position: relative;
       width: 100%;
       height: 180px;
-      background: #e2e8f0;
+      background: var(--line);
     }
 
     .trend-cover img {
@@ -902,8 +939,8 @@
       position: absolute;
       bottom: 10px;
       left: 10px;
-      background: rgba(0, 0, 0, 0.75);
-      color: #ffffff;
+      background: rgba(51, 44, 41, 0.75);
+      color: var(--surface);
       padding: 3px 8px;
       border-radius: 8px;
       font-size: 0.72rem;
@@ -934,8 +971,8 @@
 
     .trend-btn-primary {
       flex: 1;
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
       border: none;
       padding: 10px;
       border-radius: 10px;
@@ -964,23 +1001,23 @@
 
     /* Profile Screen Layout - 1:1 Match to Android ProfileScreen.tsx */
     .profile-hero {
-      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
-      color: #ffffff;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+      color: var(--surface);
       border-radius: 20px;
       padding: 22px;
       margin-bottom: 16px;
       display: flex;
       align-items: center;
       gap: 16px;
-      box-shadow: 0 6px 20px rgba(6, 78, 59, 0.2);
+      box-shadow: 0 6px 20px rgba(163, 51, 70, 0.2);
     }
 
     .profile-avatar {
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2);
-      border: 2px solid #34d399;
+      background: rgba(252, 250, 246, 0.2);
+      border: 2px solid var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -997,8 +1034,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: #f59e0b;
-      color: #ffffff;
+      background: var(--warning);
+      color: var(--surface);
       font-size: 0.75rem;
       font-weight: 800;
       padding: 3px 10px;
@@ -1007,8 +1044,8 @@
     }
 
     .profile-tier-badge.free {
-      background: rgba(255, 255, 255, 0.25);
-      color: #ffffff;
+      background: rgba(252, 250, 246, 0.25);
+      color: var(--surface);
     }
 
     .profile-section-card {
@@ -1043,8 +1080,8 @@
 
     .profile-action-btn {
       width: 100%;
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
       border: none;
       padding: 12px;
       border-radius: 12px;
@@ -1061,7 +1098,7 @@
     }
 
     .profile-action-btn:hover {
-      background: #047857;
+      background: var(--primary-hover);
     }
 
     .profile-action-btn.purple {
@@ -1073,11 +1110,11 @@
     }
 
     .profile-action-btn.gold {
-      background: #f59e0b;
+      background: var(--warning);
     }
 
     .profile-action-btn.gold:hover {
-      background: #d97706;
+      background: var(--warning);
     }
 
     .profile-action-btn.outline {
@@ -1131,9 +1168,9 @@
     }
 
     .btn-paste {
-      background: rgba(5, 150, 105, 0.1);
-      color: #059669;
-      border: 1px solid rgba(5, 150, 105, 0.25);
+      background: rgba(163, 51, 70, 0.1);
+      color: var(--primary);
+      border: 1px solid rgba(163, 51, 70, 0.25);
       border-radius: 8px;
       padding: 6px 12px;
       font-size: 0.8rem;
@@ -1143,8 +1180,8 @@
     }
 
     .btn-primary {
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
       border: none;
       border-radius: 14px;
       padding: 14px 20px;
@@ -1156,12 +1193,12 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+      box-shadow: 0 4px 14px rgba(163, 51, 70, 0.25);
       transition: all 0.2s ease;
     }
 
     .btn-primary:hover {
-      background: #047857;
+      background: var(--primary-hover);
       transform: translateY(-1px);
     }
 
@@ -1193,8 +1230,8 @@
     .progress-pct {
       font-weight: 900;
       font-size: 0.88rem;
-      color: #059669;
-      background: rgba(5, 150, 105, 0.12);
+      color: var(--primary);
+      background: rgba(163, 51, 70, 0.12);
       border-radius: 999px;
       padding: 2px 10px;
       white-space: nowrap;
@@ -1205,33 +1242,33 @@
       width: 100%;
       height: 10px;
       border-radius: 999px;
-      background: #e2e8f0;
+      background: var(--line);
       overflow: hidden;
       margin: 8px 0 10px;
       direction: rtl;
     }
 
     body.dark-theme .extract-progress-track {
-      background: #334155;
+      background: var(--text);
     }
 
     .extract-progress-fill {
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #059669, #10b981);
+      background: linear-gradient(90deg, var(--primary), var(--primary));
       transition: width 0.32s ease;
     }
 
     .extract-progress-fill.is-error {
-      background: linear-gradient(90deg, #dc2626, #ef4444);
+      background: linear-gradient(90deg, var(--danger), var(--danger));
     }
 
     /* Multi-Dish Carousel Picker (FIX 3) */
     .multi-dish-picker {
       display: none;
       background: var(--surface-card);
-      border: 1.5px solid rgba(5, 150, 105, 0.35);
+      border: 1.5px solid rgba(163, 51, 70, 0.35);
       border-radius: 16px;
       padding: 16px;
       margin-bottom: 20px;
@@ -1259,9 +1296,9 @@
       gap: 4px;
       font-size: 0.76rem;
       font-weight: 800;
-      color: #047857;
-      background: rgba(5, 150, 105, 0.12);
-      border: 1px solid rgba(5, 150, 105, 0.25);
+      color: var(--primary-hover);
+      background: rgba(163, 51, 70, 0.12);
+      border: 1px solid rgba(163, 51, 70, 0.25);
       border-radius: 999px;
       padding: 3px 10px;
       white-space: nowrap;
@@ -1300,13 +1337,13 @@
     }
 
     .multi-dish-item:hover {
-      border-color: rgba(5, 150, 105, 0.5);
+      border-color: rgba(163, 51, 70, 0.5);
     }
 
     .multi-dish-item input[type="checkbox"] {
       width: 19px;
       height: 19px;
-      accent-color: #059669;
+      accent-color: var(--primary);
       flex-shrink: 0;
       cursor: pointer;
     }
@@ -1455,14 +1492,14 @@
     .view-mode-btn.active,
     .view-mode-btn[aria-selected="true"] {
       background: transparent;
-      color: #ffffff;
+      color: var(--surface);
     }
 
     body.dark-theme .view-mode-btn.active,
     html.dark-theme .view-mode-btn.active,
     body.dark-theme .view-mode-btn[aria-selected="true"],
     html.dark-theme .view-mode-btn[aria-selected="true"] {
-      color: #06281e;
+      color: var(--primary-press);
     }
 
     .view-mode-btn:focus-visible {
@@ -1527,7 +1564,7 @@
     }
 
     .library-action-btn--secondary:active {
-      background: #e2e8f0;
+      background: var(--line);
     }
 
     body.dark-theme .library-action-btn--secondary,
@@ -1545,12 +1582,12 @@
 
     body.dark-theme .library-action-btn--secondary:active,
     html.dark-theme .library-action-btn--secondary:active {
-      background: #334155;
+      background: var(--text);
     }
 
     .library-action-btn--primary {
       background: var(--primary);
-      color: #ffffff;
+      color: var(--surface);
       border: 1.5px solid var(--primary);
     }
 
@@ -1560,14 +1597,14 @@
     }
 
     .library-action-btn--primary:active {
-      background: #04392b;
-      border-color: #04392b;
+      background: var(--primary-press);
+      border-color: var(--primary-press);
     }
 
     body.dark-theme .library-action-btn--primary,
     html.dark-theme .library-action-btn--primary {
       background: var(--primary);
-      color: #06281e;
+      color: var(--primary-press);
       border-color: var(--primary);
     }
 
@@ -1579,8 +1616,8 @@
 
     body.dark-theme .library-action-btn--primary:active,
     html.dark-theme .library-action-btn--primary:active {
-      background: #10b981;
-      border-color: #10b981;
+      background: var(--primary);
+      border-color: var(--primary);
     }
 
     .library-action-btn .label-short {
@@ -1656,8 +1693,8 @@
       padding: 8px 14px;
       margin-bottom: 12px;
       border-radius: 16px;
-      border: 1px solid rgba(5, 150, 105, 0.24);
-      background: rgba(5, 150, 105, 0.08);
+      border: 1px solid rgba(163, 51, 70, 0.24);
+      background: rgba(163, 51, 70, 0.08);
       color: var(--primary);
       font-family: inherit;
       font-size: 0.86rem;
@@ -1669,8 +1706,8 @@
     }
 
     .organize-book-entry-banner:hover {
-      background: rgba(5, 150, 105, 0.14);
-      border-color: rgba(5, 150, 105, 0.4);
+      background: rgba(163, 51, 70, 0.14);
+      border-color: rgba(163, 51, 70, 0.4);
     }
 
     .organize-book-entry-banner:focus-visible {
@@ -1692,7 +1729,7 @@
       padding: 3px 10px;
       border-radius: 999px;
       background: var(--primary);
-      color: #ffffff;
+      color: var(--surface);
       font-size: 0.76rem;
       font-weight: 800;
       flex-shrink: 0;
@@ -1700,7 +1737,7 @@
 
     body.dark-theme .organize-book-entry-badge,
     html.dark-theme .organize-book-entry-badge {
-      color: #06281e;
+      color: var(--primary-press);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1713,8 +1750,8 @@
       margin-bottom: 16px;
       padding: 14px;
       border-radius: 16px;
-      background: linear-gradient(135deg, rgba(6, 95, 70, 0.08), rgba(16, 185, 129, 0.06));
-      border: 1px solid rgba(5, 150, 105, 0.22);
+      background: linear-gradient(135deg, rgba(6, 95, 70, 0.08), rgba(163, 51, 70, 0.06));
+      border: 1px solid rgba(163, 51, 70, 0.22);
     }
 
     .collections-carousel-wrap {
@@ -1738,7 +1775,7 @@
     }
 
     .collections-carousel::-webkit-scrollbar-thumb {
-      background: rgba(5, 150, 105, 0.35);
+      background: rgba(163, 51, 70, 0.35);
       border-radius: 999px;
     }
 
@@ -1765,14 +1802,14 @@
       min-height: 0;
       border-radius: 20px;
       padding: 11px 13px;
-      color: #ffffff;
+      color: var(--surface);
       position: relative;
       overflow: hidden;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 8px 20px rgba(51, 44, 41, 0.14);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
       text-align: right;
       border: none;
@@ -1781,7 +1818,7 @@
     }
 
     .collection-card.is-hydrating {
-      background: linear-gradient(135deg, #334155 0%, #475569 100%) !important;
+      background: linear-gradient(135deg, var(--text) 0%, var(--text-2) 100%) !important;
     }
 
     .collection-collage {
@@ -1805,9 +1842,9 @@
       position: absolute;
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
-      border: 2px solid rgba(255, 255, 255, 0.72);
-      background: #1e293b;
+      box-shadow: 0 4px 12px rgba(51, 44, 41, 0.32);
+      border: 2px solid rgba(252, 250, 246, 0.72);
+      background: var(--surface-card);
     }
 
     .collection-collage-tile img {
@@ -1906,11 +1943,12 @@
     }
 
     .collection-card-scrim {
+      background: linear-gradient(180deg, rgba(51, 44, 41, 0) 0%, rgba(51, 44, 41, 0.68) 100%) !important;
       position: absolute;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, rgba(15, 23, 42, 0.34) 38%, rgba(15, 23, 42, 0.82) 72%, rgba(15, 23, 42, 0.94) 100%);
+      background: linear-gradient(180deg, rgba(51, 44, 41, 0.08) 0%, rgba(51, 44, 41, 0.34) 38%, rgba(51, 44, 41, 0.82) 72%, rgba(51, 44, 41, 0.94) 100%);
     }
 
     .collection-card-content {
@@ -1952,8 +1990,8 @@
     .collection-card:hover,
     .collection-card:focus-visible {
       transform: translateY(-2px);
-      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
-      outline: 2px solid #10b981;
+      box-shadow: 0 12px 24px rgba(51, 44, 41, 0.18);
+      outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
 
@@ -1964,11 +2002,12 @@
     }
 
     .collection-card-name {
+      font-family: 'Frank Ruhl Libre', 'Heebo', serif;
       font-size: 0.94rem;
       font-weight: 900;
       line-height: 1.2;
       margin-bottom: 1px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+      text-shadow: 0 1px 6px rgba(51, 44, 41, 0.7);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -1980,7 +2019,7 @@
       opacity: 0.95;
       line-height: 1.22;
       margin-bottom: 4px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+      text-shadow: 0 1px 6px rgba(51, 44, 41, 0.75);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1991,7 +2030,7 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      background: rgba(0, 0, 0, 0.32);
+      background: rgba(51, 44, 41, 0.32);
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.74rem;
@@ -2023,7 +2062,7 @@
       font-weight: 900;
       cursor: pointer;
       z-index: 5;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 4px 12px rgba(51, 44, 41, 0.15);
     }
 
     @media (min-width: 768px) {
@@ -2042,13 +2081,13 @@
       max-height: 48px;
       padding: 4px 10px;
       border-radius: 14px;
-      color: #ffffff;
+      color: var(--surface);
       margin-bottom: 10px;
       display: flex;
       align-items: center;
       gap: 8px;
       direction: rtl;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 4px 14px rgba(51, 44, 41, 0.14);
     }
 
     .collection-detail-back-btn,
@@ -2057,9 +2096,9 @@
       height: 34px;
       flex-shrink: 0;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
+      border: 1px solid rgba(252, 250, 246, 0.28);
+      background: rgba(252, 250, 246, 0.18);
+      color: var(--surface);
       font-family: inherit;
       font-size: 1rem;
       font-weight: 800;
@@ -2098,8 +2137,8 @@
       font-weight: 800;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
-      color: #ffffff;
+      background: rgba(252, 250, 246, 0.22);
+      color: var(--surface);
       white-space: nowrap;
     }
 
@@ -2119,7 +2158,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 4px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 12px 28px rgba(51, 44, 41, 0.22);
       z-index: 30;
       flex-direction: column;
       gap: 2px;
@@ -2152,7 +2191,7 @@
     }
 
     .collection-detail-menu-item.danger {
-      color: #ef4444;
+      color: var(--danger);
     }
 
     .group-recipes-grid,
@@ -2204,7 +2243,7 @@
       max-width: 100%;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(5, 150, 105, 0.1);
+      background: rgba(163, 51, 70, 0.1);
       color: var(--primary);
       font-size: 0.72rem;
       font-weight: 800;
@@ -2218,7 +2257,7 @@
     /* Post-Extraction Collection Assignment Bar (Part 3) */
     .post-extract-collection-bar {
       background: var(--surface-card);
-      border: 1.5px solid rgba(5, 150, 105, 0.35);
+      border: 1.5px solid rgba(163, 51, 70, 0.35);
       border-radius: 16px;
       padding: 14px;
       margin: 12px 0 16px;
@@ -2240,8 +2279,8 @@
     }
 
     .collection-chip-pick.selected {
-      border-color: #059669;
-      background: rgba(5, 150, 105, 0.12);
+      border-color: var(--primary);
+      background: rgba(163, 51, 70, 0.12);
       color: var(--primary);
     }
 
@@ -2250,15 +2289,15 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.62);
+      background: rgba(51, 44, 41, 0.62);
       z-index: 9990;
     }
 
     .tour-highlight-ring {
       position: fixed;
-      border: 3px solid #10b981;
+      border: 3px solid var(--primary);
       border-radius: 14px;
-      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.58);
+      box-shadow: 0 0 0 9999px rgba(51, 44, 41, 0.58);
       pointer-events: none;
       z-index: 9991;
       transition: all 0.25s ease;
@@ -2270,10 +2309,10 @@
       width: min(340px, calc(100vw - 24px));
       background: var(--surface-card);
       color: var(--text);
-      border: 1.5px solid rgba(16, 185, 129, 0.45);
+      border: 1.5px solid rgba(163, 51, 70, 0.45);
       border-radius: 18px;
       padding: 16px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 20px 40px rgba(51, 44, 41, 0.28);
       text-align: right;
       direction: rtl;
     }
@@ -2301,8 +2340,8 @@
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #e2e8f0;
-      color: #64748b;
+      background: var(--line);
+      color: var(--text-2);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2312,20 +2351,20 @@
     }
 
     .step-node.active {
-      background: #059669;
-      color: #ffffff;
-      box-shadow: 0 0 10px rgba(5, 150, 105, 0.4);
+      background: var(--primary);
+      color: var(--surface);
+      box-shadow: 0 0 10px rgba(163, 51, 70, 0.4);
     }
 
     .step-line {
       flex: 1;
       height: 3px;
-      background: #e2e8f0;
+      background: var(--line);
       margin: 0 8px;
     }
 
     .step-line.active {
-      background: #059669;
+      background: var(--primary);
     }
 
     /* Presets Grid */
@@ -2353,7 +2392,7 @@
 
     .preset-card:hover {
       border-color: var(--accent);
-      background: rgba(5, 150, 105, 0.05);
+      background: rgba(163, 51, 70, 0.05);
       transform: translateY(-2px);
     }
 
@@ -2382,7 +2421,7 @@
       border-radius: 16px;
       overflow: hidden;
       margin-bottom: 16px;
-      background: #e2e8f0;
+      background: var(--line);
     }
 
     .recipe-hero-img {
@@ -2408,7 +2447,7 @@
 
     .source-url-banner:hover {
       background: #dcfce7;
-      border-color: #86efac;
+      border-color: var(--line);
       transform: translateY(-1px);
     }
 
@@ -2431,7 +2470,7 @@
 
     .source-url-link {
       font-size: 0.75rem;
-      color: #059669;
+      color: var(--primary);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -2440,8 +2479,8 @@
     }
 
     .source-url-btn {
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
       padding: 6px 12px;
       border-radius: 8px;
       font-size: 0.8rem;
@@ -2451,21 +2490,21 @@
 
     body.dark-theme .source-url-banner,
     html.dark-theme .source-url-banner {
-      background: #1e293b;
-      border-color: #334155;
-      color: #34d399;
+      background: var(--surface-card);
+      border-color: var(--text);
+      color: var(--primary);
     }
 
     body.dark-theme .source-url-link,
     html.dark-theme .source-url-link {
-      color: #6ee7b7;
+      color: var(--line);
     }
 
     /* Kitchen Mode Entry Button */
     .kitchen-mode-btn {
       width: 100%;
-      background: linear-gradient(135deg, #059669 0%, #047857 100%);
-      color: #ffffff;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+      color: var(--surface);
       border: none;
       border-radius: 14px;
       padding: 14px 18px;
@@ -2474,14 +2513,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+      box-shadow: 0 4px 14px rgba(163, 51, 70, 0.25);
       font-family: inherit;
       transition: all 0.2s ease;
     }
 
     .kitchen-mode-btn:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35);
+      box-shadow: 0 8px 20px rgba(163, 51, 70, 0.35);
     }
 
     .kitchen-mode-btn-title {
@@ -2557,19 +2596,19 @@
     .ing-group-header {
       margin: 12px 0 6px 0;
       padding: 6px 12px;
-      background: rgba(16, 185, 129, 0.12);
-      border-right: 4px solid #10b981;
+      background: rgba(163, 51, 70, 0.12);
+      border-right: 4px solid var(--primary);
       border-radius: 8px;
       font-size: 0.95rem;
       font-weight: 800;
-      color: #065f46;
+      color: var(--primary-press);
     }
 
     body.dark-theme .ing-group-header,
     html.dark-theme .ing-group-header {
-      background: rgba(16, 185, 129, 0.18);
-      border-right-color: #34d399;
-      color: #6ee7b7;
+      background: rgba(163, 51, 70, 0.18);
+      border-right-color: var(--primary);
+      color: var(--line);
     }
 
     .ing-item {
@@ -2599,7 +2638,7 @@
       width: 20px;
       height: 20px;
       border-radius: 6px;
-      border: 1.5px solid #cbd5e1;
+      border: 1.5px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2610,8 +2649,8 @@
     }
 
     .ing-item.checked .ing-checkbox {
-      background: #059669;
-      border-color: #059669;
+      background: var(--primary);
+      border-color: var(--primary);
     }
 
     .ing-item.checked .ing-name {
@@ -2651,7 +2690,7 @@
     .timer-btn {
       background: var(--surface);
       border: 1px solid var(--warning);
-      color: #b45309;
+      color: var(--warning);
       padding: 5px 12px;
       border-radius: 8px;
       font-size: 0.8rem;
@@ -2665,7 +2704,7 @@
 
     .timer-btn.active {
       background: var(--warning);
-      color: #ffffff;
+      color: var(--surface);
     }
 
     /* Kitchen Mode Fullscreen Modal */
@@ -2701,7 +2740,7 @@
     }
 
     .kitchen-close-btn {
-      color: #ef4444;
+      color: var(--danger);
       background: none;
       border: none;
       font-size: 1rem;
@@ -2713,7 +2752,12 @@
     .kitchen-badge {
       font-size: 0.75rem;
       font-weight: 800;
-      color: #059669;
+      color: var(--primary);
+    }
+
+    h1.title {
+      font-family: 'Frank Ruhl Libre', 'Heebo', serif;
+      font-weight: 700;
     }
 
     .kitchen-recipe-title {
@@ -2724,7 +2768,7 @@
 
     .kitchen-progress-track {
       height: 6px;
-      background: #e2e8f0;
+      background: var(--line);
       border-radius: 3px;
       margin: 12px 0;
       overflow: hidden;
@@ -2732,7 +2776,7 @@
 
     .kitchen-progress-bar {
       height: 100%;
-      background: #34d399;
+      background: var(--primary);
       transition: width 0.25s ease;
     }
 
@@ -2754,7 +2798,7 @@
     .kitchen-giant-num {
       font-size: 2.8rem;
       font-weight: 900;
-      color: #059669;
+      color: var(--primary);
       line-height: 1;
       margin-bottom: 10px;
     }
@@ -2768,11 +2812,11 @@
     }
 
     .kitchen-tip-box {
-      background: #fffbeb;
-      border: 1.5px solid #fde68a;
+      background: var(--warning-bg);
+      border: 1.5px solid var(--line);
       border-radius: 14px;
       padding: 14px;
-      color: #92400e;
+      color: var(--warning);
       font-size: 0.95rem;
       margin-bottom: 18px;
     }
@@ -2799,8 +2843,8 @@
     }
 
     .kitchen-nav-btn.primary {
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
     }
 
     .kitchen-nav-btn.secondary {
@@ -2816,7 +2860,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(51, 44, 41, 0.65);
       backdrop-filter: blur(4px);
       z-index: 10000;
       display: flex;
@@ -2831,7 +2875,7 @@
       padding: 24px;
       max-width: 440px;
       width: 100%;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 10px 30px rgba(51, 44, 41, 0.2);
     }
 
     .app-dialog-title {
@@ -2871,13 +2915,13 @@
     }
 
     .app-dialog-btn.confirm-primary {
-      background: #059669;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--surface);
     }
 
     .app-dialog-btn.confirm-danger {
-      background: #ef4444;
-      color: #ffffff;
+      background: var(--danger);
+      color: var(--surface);
     }
 
     /* Paywall Plan Card */
@@ -2893,8 +2937,8 @@
     }
 
     .paywall-plan-card.active {
-      border-color: #f59e0b;
-      background: #fffbeb;
+      border-color: var(--warning);
+      background: var(--warning-bg);
     }
 
     /* Toast Notification */
@@ -2920,13 +2964,13 @@
     }
 
     .toast-msg {
-      background: #0f172a;
-      color: #ffffff;
+      background: var(--text);
+      color: var(--surface);
       padding: 12px 18px;
       border-radius: 12px;
       font-size: 0.9rem;
       font-weight: 700;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 4px 14px rgba(51, 44, 41, 0.2);
       display: flex;
       align-items: center;
       gap: 10px;
@@ -2982,42 +3026,42 @@
       </div>
     </header>
     <div id="sw-update-banner"
-      style="display: none; background: #065f46; color: #ffffff; padding: 8px 14px; font-size: 0.84rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px;">
+      style="display: none; background: var(--primary-press); color: var(--surface); padding: 8px 14px; font-size: 0.84rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px;">
       <span>✨ זמינה גרסה חדשה של האפליקציה</span>
       <button type="button" onclick="applyServiceWorkerUpdate()"
-        style="background: #ffffff; color: #065f46; border: none; border-radius: 8px; padding: 4px 10px; font-family: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer;">🔄
+        style="background: var(--surface); color: var(--primary-press); border: none; border-radius: 8px; padding: 4px 10px; font-family: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer;">🔄
         לרענן עכשיו</button>
     </div>
 
     <!-- FIX 1: Persistent Background Extraction Indicator (visible on other tabs while extracting) -->
     <div id="bg-extract-banner"
-      style="display: none; background: #ecfdf5; border-bottom: 1px solid #a7f3d0; color: #065f46; padding: 8px 14px; font-size: 0.83rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 10px;">
+      style="display: none; background: var(--bg); border-bottom: 1px solid var(--line); color: var(--primary-press); padding: 8px 14px; font-size: 0.83rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 10px;">
       <div style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0;">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <span id="bg-extract-banner-text" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">⏳
             מחלץ מתכון ברקע...</span>
           <span id="bg-extract-banner-pct" style="font-weight: 900; font-size: 0.8rem; flex-shrink: 0;">0%</span>
         </div>
-        <div style="width: 100%; height: 5px; border-radius: 999px; background: #d1fae5; overflow: hidden;">
+        <div style="width: 100%; height: 5px; border-radius: 999px; background: var(--bg); overflow: hidden;">
           <div id="bg-extract-banner-fill"
-            style="height: 100%; width: 0%; background: #059669; transition: width 0.3s ease;"></div>
+            style="height: 100%; width: 0%; background: var(--primary); transition: width 0.3s ease;"></div>
         </div>
       </div>
       <button type="button" onclick="switchTab('extract')"
-        style="background: #059669; color: #ffffff; border: none; border-radius: 8px; padding: 5px 10px; font-family: inherit; font-weight: 800; font-size: 0.78rem; cursor: pointer; white-space: nowrap; flex-shrink: 0;">צפה</button>
+        style="background: var(--primary); color: var(--surface); border: none; border-radius: 8px; padding: 5px 10px; font-family: inherit; font-weight: 800; font-size: 0.78rem; cursor: pointer; white-space: nowrap; flex-shrink: 0;">צפה</button>
     </div>
 
     <!-- FIX 1: Actionable Completion Banner when extraction finishes away from Extract tab -->
     <div id="bg-extract-ready-banner"
-      style="display: none; background: #064e3b; color: #ffffff; padding: 10px 14px; font-size: 0.86rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px;">
+      style="display: none; background: var(--primary); color: var(--surface); padding: 10px 14px; font-size: 0.86rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px;">
       <span id="bg-extract-ready-text" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;">✨
         המתכון מוכן!</span>
       <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
         <button type="button" onclick="openBackgroundReadyRecipe()"
-          style="background: #10b981; color: #ffffff; border: none; border-radius: 8px; padding: 5px 12px; font-family: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer;">צפה
+          style="background: var(--primary); color: var(--surface); border: none; border-radius: 8px; padding: 5px 12px; font-family: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer;">צפה
           במתכון</button>
         <button type="button" onclick="dismissBackgroundReadyBanner()" aria-label="סגור"
-          style="background: rgba(255,255,255,0.16); color: #ffffff; border: none; border-radius: 8px; padding: 4px 8px; font-family: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer;">✕</button>
+          style="background: rgba(252, 250, 246,0.16); color: var(--surface); border: none; border-radius: 8px; padding: 4px 8px; font-family: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer;">✕</button>
       </div>
     </div>
 
@@ -3044,11 +3088,11 @@
 
         <!-- Dismissible Quick Tour Offer Banner (Returning Users / Shared Links) -->
         <div id="tour-offer-banner"
-          style="display: none; align-items: center; justify-content: space-between; gap: 8px; background: rgba(5,150,105,0.1); border: 1px solid rgba(5,150,105,0.28); border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 0.83rem;">
+          style="display: none; align-items: center; justify-content: space-between; gap: 8px; background: rgba(163, 51, 70,0.1); border: 1px solid rgba(163, 51, 70,0.28); border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 0.83rem;">
           <span style="font-weight: 700; color: var(--primary);">🎓 רוצה סיור מהיר של 30 שניות בחידושים?</span>
           <div style="display: flex; gap: 6px; flex-shrink: 0;">
             <button type="button" onclick="startOnboardingTour(true)"
-              style="background: #059669; color: #fff; border: none; border-radius: 8px; padding: 5px 10px; font-family: inherit; font-weight: 800; font-size: 0.78rem; cursor: pointer;">התחל</button>
+              style="background: var(--primary); color: var(--surface); border: none; border-radius: 8px; padding: 5px 10px; font-family: inherit; font-weight: 800; font-size: 0.78rem; cursor: pointer;">התחל</button>
             <button type="button" onclick="dismissTourOfferBanner()"
               style="background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 8px; padding: 4px 8px; font-family: inherit; font-weight: 700; font-size: 0.78rem; cursor: pointer;">✕</button>
           </div>
@@ -3178,8 +3222,8 @@
 
           <!-- P7: Clear Quota Exhausted Banner -->
           <div id="quota-exhausted-banner"
-            style="display: none; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 16px; padding: 16px; margin-bottom: 16px; text-align: right;">
-            <div style="font-weight: 800; color: #92400e; font-size: 0.98rem; margin-bottom: 6px;">⏳ מכסת 5 החילוצים
+            style="display: none; background: var(--warning-bg); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; text-align: right;">
+            <div style="font-weight: 800; color: var(--warning); font-size: 0.98rem; margin-bottom: 6px;">⏳ מכסת 5 החילוצים
               החינמיים לחודש זה הסתיימה</div>
             <p style="font-size: 0.86rem; color: #78350f; line-height: 1.55; margin-bottom: 10px;">
               אפשר להמשיך לצפות בכל המתכונים השמורים, לערוך מתכונים, להשתמש במצב מטבח וברשימת הקניות ללא הגבלה.
@@ -3187,10 +3231,10 @@
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="back-btn"
-                style="font-size: 0.82rem; background: #f59e0b; color: #fff; border-color: #f59e0b;"
+                style="font-size: 0.82rem; background: var(--warning); color: var(--surface); border-color: var(--warning);"
                 onclick="openPaywallModal()">👑 שדרוג ל-Chef Pro</button>
               <button type="button" class="back-btn"
-                style="font-size: 0.82rem; background: #7c3aed; color: #fff; border-color: #7c3aed;"
+                style="font-size: 0.82rem; background: #7c3aed; color: var(--surface); border-color: #7c3aed;"
                 onclick="openPromoModal()">🎁 הזנת קוד הטבה / VIP</button>
               <button type="button" class="back-btn" style="font-size: 0.82rem;" onclick="switchTab('library')">📚 מעבר
                 לספר המתכונים</button>
@@ -3253,7 +3297,7 @@
             <div id="progress-detail" style="font-size:0.85rem; color: var(--text-muted);">מחלץ נתוני מתכון וטקסט מהאתר
             </div>
             <div id="progress-bg-hint"
-              style="font-size: 0.78rem; color: #047857; background: rgba(5,150,105,0.08); border-radius: 8px; padding: 6px 10px; margin-top: 8px; font-weight: 600;">
+              style="font-size: 0.78rem; color: var(--primary-hover); background: rgba(163, 51, 70,0.08); border-radius: 8px; padding: 6px 10px; margin-top: 8px; font-weight: 600;">
               💡 אפשר לעבור דף או לצאת מהאפליקציה — החילוץ ממשיך ברקע
             </div>
             <div class="stepper">
@@ -3292,17 +3336,17 @@
 
           <!-- Error Reporting Box -->
           <div id="error-box"
-            style="display: none; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 16px; padding: 18px; margin-bottom: 18px; text-align: right;">
+            style="display: none; background: var(--danger-bg); border: 1.5px solid var(--danger-bg); border-radius: 16px; padding: 18px; margin-bottom: 18px; text-align: right;">
             <div
-              style="display: flex; align-items: center; gap: 8px; color: #dc2626; font-weight: 800; font-size: 0.95rem; margin-bottom: 6px;">
+              style="display: flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 800; font-size: 0.95rem; margin-bottom: 6px;">
               <span>⚠️</span>
               <span>שגיאה בחילוץ המתכון</span>
             </div>
             <p id="error-box-user-msg"
-              style="color: #991b1b; font-size: 0.88rem; line-height: 1.5; margin-bottom: 12px;"></p>
+              style="color: var(--danger); font-size: 0.88rem; line-height: 1.5; margin-bottom: 12px;"></p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" id="error-retry-btn" onclick="retryLastExtraction()"
-                style="display: none; background: #dc2626; color: #ffffff; border: none; border-radius: 10px; padding: 8px 16px; font-family: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer;">
+                style="display: none; background: var(--danger); color: var(--surface); border: none; border-radius: 10px; padding: 8px 16px; font-family: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer;">
                 🔄 ניסיון חוזר
               </button>
             </div>
@@ -3402,7 +3446,7 @@
           </div>
           <div class="profile-row">
             <span style="font-size: 0.9rem; font-weight: 600;">סטטוס סנכרון:</span>
-            <span id="profile-sync-status" style="font-size: 0.85rem; font-weight: 700; color: #059669;">זמין
+            <span id="profile-sync-status" style="font-size: 0.85rem; font-weight: 700; color: var(--primary);">זמין
               ומחובר</span>
           </div>
           <div class="profile-row">
@@ -3467,16 +3511,16 @@
           </div>
           <div class="profile-row">
             <span style="font-size: 0.9rem; font-weight: 600;">מסלול פעיל:</span>
-            <span id="profile-sub-plan-label" style="font-size: 0.88rem; font-weight: 800; color: #b45309;">Chef
+            <span id="profile-sub-plan-label" style="font-size: 0.88rem; font-weight: 800; color: var(--warning);">Chef
               Pro</span>
           </div>
           <div class="profile-row" id="profile-sub-status-row" style="margin-top: 4px;">
             <span style="font-size: 0.9rem; font-weight: 600;">סטטוס חידוש:</span>
             <span id="profile-sub-status-label"
-              style="font-size: 0.85rem; font-weight: 700; color: #059669;">פעיל</span>
+              style="font-size: 0.85rem; font-weight: 700; color: var(--primary);">פעיל</span>
           </div>
           <button type="button" id="profile-cancel-sub-btn" class="profile-action-btn outline"
-            style="display: none; margin-top: 12px; color: #b91c1c; border-color: #fecaca;"
+            style="display: none; margin-top: 12px; color: var(--danger); border-color: var(--danger-bg);"
             onclick="confirmCancelSubscriptionWeb()">
             <span>✕</span>
             <span>ביטול מנוי</span>
@@ -3507,18 +3551,18 @@
 
         <!-- Admin Management Card (Visible to Admin/VIP) -->
         <div class="profile-section-card" id="profile-admin-card"
-          style="display: none; border-color: #059669; background: rgba(5,150,105,0.04);">
-          <div class="profile-section-title" style="color: #059669;">
+          style="display: none; border-color: var(--primary); background: rgba(163, 51, 70,0.04);">
+          <div class="profile-section-title" style="color: var(--primary);">
             <span>🛠️</span>
             <span>ממשק ניהול מערכת (Admin)</span>
             <span
-              style="background: #064e3b; color: #34d399; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; margin-right: auto;">מנהל</span>
+              style="background: var(--primary); color: var(--on-primary); font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; margin-right: auto;">מנהל</span>
           </div>
           <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px;">
             גישה לניהול קופונים, אישורי VIP, ייבוא מחירוני סופרמרקטים ודוחות פעילות.
           </p>
           <a href="/admin" class="profile-action-btn"
-            style="text-decoration: none; text-align: center; background: #064e3b; color: #ffffff;">
+            style="text-decoration: none; text-align: center; background: var(--primary); color: var(--surface);">
             <span>🛠️</span>
             <span>כניסה ללוח הניהול</span>
           </a>
@@ -3569,7 +3613,7 @@
             <span>לנקות פריטים שנקנו</span>
           </button>
           <button type="button" class="profile-action-btn outline" onclick="resetAllWebData()"
-            style="color: #ef4444; border-color: #fecaca; margin-top: 8px;">
+            style="color: var(--danger); border-color: var(--danger-bg); margin-top: 8px;">
             <span>🗑️</span>
             <span>איפוס נתונים</span>
           </button>
@@ -3635,7 +3679,7 @@
         <div style="text-align: right;">
           <div style="display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
             <span id="kitchen-wakelock-pill"
-              style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: #059669; display: none;">🔆
+              style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(163, 51, 70, 0.15); color: var(--primary); display: none;">🔆
               מסך דולק</span>
             <span class="kitchen-badge">👨‍🍳 Kitchen Mode • מצב מטבח</span>
           </div>
@@ -3657,25 +3701,25 @@
         <div id="kitchen-step-timer-wrap" style="display: none; margin-top: 20px;">
           <div id="kitchen-step-timer-trigger-wrap" style="text-align: center;">
             <button type="button" id="kitchen-step-timer-trigger-btn" onclick="activateKitchenModalTimer()"
-              style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #0f172a; color: #34d399; border: 1.5px solid #10b981; padding: 10px 18px; border-radius: 14px; font-size: 0.95rem; font-weight: 800; cursor: pointer;">⏱️
+              style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--text); color: var(--primary); border: 1.5px solid var(--primary); padding: 10px 18px; border-radius: 14px; font-size: 0.95rem; font-weight: 800; cursor: pointer;">⏱️
               התחל טיימר</button>
           </div>
           <div id="kitchen-step-timer-active-card"
-            style="display: none; background: #0f172a; border-radius: 18px; padding: 16px; border: 1px solid #334155; text-align: center;">
+            style="display: none; background: var(--text); border-radius: 18px; padding: 16px; border: 1px solid var(--text); text-align: center;">
             <div id="kitchen-step-timer-label"
-              style="color: #34d399; font-size: 0.9rem; font-weight: 700; margin-bottom: 8px;">⏱️ טיימר לשלב זה</div>
+              style="color: var(--primary); font-size: 0.9rem; font-weight: 700; margin-bottom: 8px;">⏱️ טיימר לשלב זה</div>
             <div
-              style="background: #1e293b; border-radius: 14px; padding: 10px 24px; border: 1px solid #334155; display: inline-block; min-width: 160px; margin-bottom: 14px;">
+              style="background: var(--surface-card); border-radius: 14px; padding: 10px 24px; border: 1px solid var(--text); display: inline-block; min-width: 160px; margin-bottom: 14px;">
               <div id="kitchen-step-timer-digits"
-                style="color: #ffffff; font-size: 2.2rem; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums;">
+                style="color: var(--surface); font-size: 2.2rem; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums;">
                 00:00</div>
             </div>
             <div style="display: flex; gap: 10px; justify-content: center;">
               <button type="button" id="kitchen-step-timer-btn" onclick="toggleKitchenModalTimer()"
-                style="flex: 1; background: #10b981; color: #ffffff; border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer;">▶️
+                style="flex: 1; background: var(--primary); color: var(--surface); border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer;">▶️
                 התחל טיימר</button>
               <button type="button" onclick="resetKitchenModalTimer()"
-                style="background: #334155; color: #cbd5e1; border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;">איפוס</button>
+                style="background: var(--text); color: var(--line); border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;">איפוס</button>
             </div>
           </div>
         </div>
@@ -3722,7 +3766,7 @@
           style="flex: 1; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 0.95rem; outline: none;"
           onkeydown="if(event.key==='Enter'){event.preventDefault();addNewCustomTagFromModal();}">
         <button type="button" onclick="addNewCustomTagFromModal()"
-          style="background: var(--accent); color: #ffffff; border: none; border-radius: 12px; padding: 0 16px; font-weight: 700; font-family: inherit; cursor: pointer;">+
+          style="background: var(--accent); color: var(--surface); border: none; border-radius: 12px; padding: 0 16px; font-weight: 700; font-family: inherit; cursor: pointer;">+
           הוסף</button>
       </div>
 
@@ -3747,7 +3791,7 @@
         onkeydown="if(event.key==='Enter'){event.preventDefault();redeemPromoCodeWeb();}" />
       <div class="app-dialog-actions">
         <button type="button" class="app-dialog-btn cancel" onclick="closePromoModal()">ביטול</button>
-        <button type="button" id="promo-submit-btn" class="app-dialog-btn" style="background: #7c3aed; color: #ffffff;"
+        <button type="button" id="promo-submit-btn" class="app-dialog-btn" style="background: #7c3aed; color: var(--surface);"
           onclick="redeemPromoCodeWeb()">להפעיל מנוי VIP 🌟</button>
       </div>
     </div>
@@ -3757,32 +3801,32 @@
   <div id="paywall-modal" class="app-dialog-backdrop" style="display: none;" role="dialog" aria-modal="true">
     <div class="app-dialog-card" style="text-align: center;">
       <div style="font-size: 2.6rem; margin-bottom: 8px;">👑</div>
-      <h3 class="app-dialog-title" style="color: #b45309;">שדרוג ל-Chef Pro</h3>
+      <h3 class="app-dialog-title" style="color: var(--warning);">שדרוג ל-Chef Pro</h3>
       <p class="app-dialog-desc">חילוצים ללא הגבלה, גיבוי ענן אוטומטי בענן המאובטח ותיוגים חכמים.</p>
 
       <div class="paywall-plan-card active" onclick="selectPaywallPlan('yearly')" id="plan-yearly">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span style="font-weight: 800; font-size: 1.05rem;">מנוי שנתי (המשתלם ביותר) 🌟</span>
-          <span style="font-weight: 900; color: #f59e0b; font-size: 1.15rem;">149.90 ₪ / שנה</span>
+          <span style="font-weight: 900; color: var(--warning); font-size: 1.15rem;">149.90 ₪ / שנה</span>
         </div>
-        <div style="font-size: 0.82rem; color: #64748b; margin-top: 4px;">רק 12.49 ₪ לחודש • 7 ימי ניסיון חינם</div>
+        <div style="font-size: 0.82rem; color: var(--text-2); margin-top: 4px;">רק 12.49 ₪ לחודש • 7 ימי ניסיון חינם</div>
       </div>
 
       <div class="paywall-plan-card" onclick="selectPaywallPlan('monthly')" id="plan-monthly">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span style="font-weight: 800; font-size: 1.05rem;">מנוי חודשי גמיש</span>
-          <span style="font-weight: 900; color: #f59e0b; font-size: 1.15rem;">19.90 ₪ / חודש</span>
+          <span style="font-weight: 900; color: var(--warning); font-size: 1.15rem;">19.90 ₪ / חודש</span>
         </div>
-        <div style="font-size: 0.82rem; color: #64748b; margin-top: 4px;">ביטול בכל עת בהגדרות</div>
+        <div style="font-size: 0.82rem; color: var(--text-2); margin-top: 4px;">ביטול בכל עת בהגדרות</div>
       </div>
 
       <button type="button" id="paywall-checkout-btn" class="app-dialog-btn"
-        style="width: 100%; background: #f59e0b; color: #ffffff; font-size: 1.05rem; padding: 14px; margin-bottom: 8px; font-weight: 800;"
+        style="width: 100%; background: var(--warning); color: var(--surface); font-size: 1.05rem; padding: 14px; margin-bottom: 8px; font-weight: 800;"
         onclick="startBillingCheckout()">
         💳 המשך לתשלום מאובטח
       </button>
 
-      <p style="font-size: 0.78rem; color: #64748b; line-height: 1.45; margin: 4px 0 12px;">
+      <p style="font-size: 0.78rem; color: var(--text-2); line-height: 1.45; margin: 4px 0 12px;">
         החיוב מחודש אוטומטית וניתן לבטלו בכל עת במסך הפרופיל.
       </p>
 
@@ -3819,8 +3863,8 @@
   <div id="celebration-modal" class="app-dialog-backdrop" style="display: none;" role="dialog" aria-modal="true">
     <div class="app-dialog-card" style="text-align: center;">
       <div style="font-size: 2.8rem; margin-bottom: 8px;">🎉</div>
-      <h3 class="app-dialog-title" style="color: #064e3b;">כל הכבוד! סיימת לבשל!</h3>
-      <p id="celebration-recipe-name" style="font-size: 1.15rem; font-weight: 800; color: #059669; margin-bottom: 8px;">
+      <h3 class="app-dialog-title" style="color: var(--primary);">כל הכבוד! סיימת לבשל!</h3>
+      <p id="celebration-recipe-name" style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">
       </p>
       <p class="app-dialog-desc" style="margin-bottom: 20px;">המתכון הוכן בהצלחה ומוכן להגשה. שיהיה המון בתיאבון! 🍽️
       </p>
@@ -3842,7 +3886,7 @@
           style="width: 100%; padding: 12px; font-size: 1rem;" onclick="handleDuplicateModalAction('view')">📖 צפייה
           במתכון</button>
         <button type="button" class="app-dialog-btn"
-          style="width: 100%; padding: 11px; background: rgba(5, 150, 105, 0.1); color: var(--primary); border: 1.5px solid var(--accent); font-weight: 800;"
+          style="width: 100%; padding: 11px; background: rgba(163, 51, 70, 0.1); color: var(--primary); border: 1.5px solid var(--accent); font-weight: 800;"
           onclick="handleDuplicateModalAction('reextract')">🔄 חילוץ מחדש (מתכון חדש)</button>
         <button type="button" class="app-dialog-btn cancel" style="width: 100%; padding: 10px;"
           onclick="handleDuplicateModalAction('close')">סגור</button>
@@ -3947,7 +3991,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
             <label style="font-size: 0.85rem; font-weight: 800; color: var(--primary);">🥗 מצרכים</label>
             <button type="button" onclick="addEditIngredientRow()"
-              style="background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+
+              style="background: var(--accent); color: var(--surface); border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+
               הוסף מצרך</button>
           </div>
           <div id="edit-ingredients-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
@@ -3957,7 +4001,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
             <label style="font-size: 0.85rem; font-weight: 800; color: var(--primary);">👩‍🍳 שלבי הכנה</label>
             <button type="button" onclick="addEditStepRow()"
-              style="background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+
+              style="background: var(--accent); color: var(--surface); border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+
               הוסף שלב</button>
           </div>
           <div id="edit-steps-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
@@ -3992,7 +4036,7 @@
   <div id="cloud-nudge-sheet" class="app-dialog-backdrop" style="display: none; align-items: flex-end; padding: 0;"
     role="dialog" aria-modal="true">
     <div
-      style="width: 100%; max-width: 520px; margin: 0 auto; background: var(--surface); border-top-left-radius: 22px; border-top-right-radius: 22px; padding: 20px 18px calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,0.18); text-align: right;">
+      style="width: 100%; max-width: 520px; margin: 0 auto; background: var(--surface); border-top-left-radius: 22px; border-top-right-radius: 22px; padding: 20px 18px calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(51, 44, 41,0.18); text-align: right;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <h3 style="margin: 0; font-size: 1.1rem; font-weight: 900; color: var(--primary);">☁️ לשמור את המתכונים בענן
         </h3>
@@ -4027,7 +4071,7 @@
           style="flex: 1; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 0.88rem; background: var(--surface); color: var(--text);"
           onkeydown="if(event.key==='Enter'){event.preventDefault();addPantryItemFromModal();}">
         <button type="button" onclick="addPantryItemFromModal()"
-          style="background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 800; cursor: pointer;">+
+          style="background: var(--accent); color: var(--surface); border: none; border-radius: 10px; padding: 8px 14px; font-weight: 800; cursor: pointer;">+
           הוספה</button>
       </div>
       <div id="pantry-items-chips"
@@ -4057,11 +4101,11 @@
 
   <!-- Round 7 Blocking Save Loader (prevents repeated clicks while saving shared books/recipes) -->
   <div id="growth-blocking-loader" class="app-dialog-backdrop"
-    style="display: none; z-index: 100000; background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(4px); pointer-events: all;"
+    style="display: none; z-index: 100000; background: rgba(51, 44, 41, 0.68); backdrop-filter: blur(4px); pointer-events: all;"
     role="alertdialog" aria-modal="true" aria-live="polite">
     <div class="app-dialog-card" style="max-width: 340px; width: 90%; text-align: center; padding: 24px 20px;">
       <div
-        style="width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid rgba(5, 150, 105, 0.22); border-top-color: #059669; border-radius: 50%; animation: growthSpin 0.8s linear infinite;">
+        style="width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid rgba(163, 51, 70, 0.22); border-top-color: var(--primary); border-radius: 50%; animation: growthSpin 0.8s linear infinite;">
       </div>
       <div id="growth-loader-title" style="font-size: 1rem; font-weight: 800; color: var(--text); margin-bottom: 6px;">⏳
         שומר מתכונים לספר שלך...</div>
@@ -4589,7 +4633,7 @@
         document.documentElement.classList.add('dark-theme');
         document.body.classList.add('dark-theme');
         const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', '#0f172a');
+        if (metaTheme) metaTheme.setAttribute('content', 'var(--text)');
         const dt = document.getElementById('dark-mode-toggle');
         if (dt) dt.checked = true;
       }
@@ -5009,8 +5053,8 @@
             <div class="recipe-card-body">
               <div class="recipe-card-tags">
                 <span class="badge-category">${escapeHtml(r.category || 'כללי')}</span>
-                ${r.slideIndex ? `<span class="recipe-tag-pill" style="background: rgba(5,150,105,0.12); color: var(--primary);" title="${escapeHtml(r.carouselGroupLabel || 'מתכון מקרוסלה')}">📑 ${r.slideIndex}${r.carouselTotal ? '/' + r.carouselTotal : ''}</span>` : ''}
-                ${matchedIn ? `<span class="recipe-tag-pill" style="background: rgba(5,150,105,0.12); color: var(--primary);">🔎 נמצא ב${escapeHtml(matchedIn)}</span>` : ''}
+                ${r.slideIndex ? `<span class="recipe-tag-pill" style="background: rgba(163, 51, 70,0.12); color: var(--primary);" title="${escapeHtml(r.carouselGroupLabel || 'מתכון מקרוסלה')}">📑 ${r.slideIndex}${r.carouselTotal ? '/' + r.carouselTotal : ''}</span>` : ''}
+                ${matchedIn ? `<span class="recipe-tag-pill" style="background: rgba(163, 51, 70,0.12); color: var(--primary);">🔎 נמצא ב${escapeHtml(matchedIn)}</span>` : ''}
                 ${recipeTags.slice(0, 2).map(t => `<span class="recipe-tag-pill">#${escapeHtml(t)}</span>`).join('')}
                 ${recipeTags.length > 2 ? `<span style="color: var(--text-muted); font-size: 0.72rem;">+${recipeTags.length - 2}</span>` : ''}
               </div>
@@ -5323,14 +5367,14 @@
             if (isPaidBilling) {
               const dateLabel = formatSubDateHe(currentEntitlement.renewsAt);
               if (currentEntitlement.status === 'canceled') {
-                subStatusLabel.style.color = '#d97706';
+                subStatusLabel.style.color = 'var(--warning)';
                 subStatusLabel.textContent = dateLabel ? ('המנוי בוטל • פעיל עד ' + dateLabel) : 'המנוי בוטל עד סוף התקופה';
               } else {
-                subStatusLabel.style.color = '#059669';
+                subStatusLabel.style.color = 'var(--primary)';
                 subStatusLabel.textContent = dateLabel ? ('מתחדש אוטומטית ב-' + dateLabel) : 'מנוי פעיל';
               }
             } else {
-              subStatusLabel.style.color = '#059669';
+              subStatusLabel.style.color = 'var(--primary)';
               subStatusLabel.textContent = 'מנוי VIP קבוע • ללא חיוב מחזורי';
             }
           }
@@ -5447,7 +5491,7 @@
                 if (!document.getElementById('gsi_origin_hint')) {
                   const h = document.createElement('div');
                   h.id = 'gsi_origin_hint';
-                  h.style.cssText = 'background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.8rem; color: #92400e; line-height: 1.5;';
+                  h.style.cssText = 'background: var(--warning-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.8rem; color: var(--warning); line-height: 1.5;';
                   h.innerHTML = '⚠️ <strong>דרושה הרשאה ב-Google Cloud:</strong> יש לוודא שהדומיין <code>' + window.location.origin + '</code> מוגדר ב-<strong>Authorized JavaScript origins</strong> ב-Google Cloud Console.';
                   c.parentNode.insertBefore(h, c.nextSibling);
                 }
@@ -5728,12 +5772,12 @@
       if (isDark) {
         document.documentElement.classList.add('dark-theme');
         document.body.classList.add('dark-theme');
-        if (metaTheme) metaTheme.setAttribute('content', '#0f172a');
+        if (metaTheme) metaTheme.setAttribute('content', 'var(--text)');
         localStorage.setItem(THEME_STORAGE_KEY, 'dark');
       } else {
         document.documentElement.classList.remove('dark-theme');
         document.body.classList.remove('dark-theme');
-        if (metaTheme) metaTheme.setAttribute('content', '#064e3b');
+        if (metaTheme) metaTheme.setAttribute('content', 'var(--primary)');
         localStorage.setItem(THEME_STORAGE_KEY, 'light');
       }
     }
@@ -5999,7 +6043,7 @@
           savedRecipes.some(r => r && (r.id === currentRecipe.id || areRecipesDuplicateWeb(r, currentRecipe)));
         topActionsEl.innerHTML = `
           <button type="button" class="back-btn" onclick="openRecipeEditModal()" title="עריכת מתכון">✏️ ערוך</button>
-          ${isDeletableSavedRecipe ? `<button type="button" class="back-btn" id="recipe-delete-btn" onclick="confirmDeleteCurrentRecipe()" title="מחיקת מתכון" aria-label="מחיקת מתכון" style="color: #dc2626; border-color: rgba(220, 38, 38, 0.28);">🗑️ מחק</button>` : ''}
+          ${isDeletableSavedRecipe ? `<button type="button" class="back-btn" id="recipe-delete-btn" onclick="confirmDeleteCurrentRecipe()" title="מחיקת מתכון" aria-label="מחיקת מתכון" style="color: var(--danger); border-color: rgba(220, 38, 38, 0.28);">🗑️ מחק</button>` : ''}
           ${!currentRecipe.__isCuratedReadOnly ? `<button type="button" class="back-btn" onclick="showPostExtractCollectionBar(currentRecipe, [])" title="שיוך לקבוצות">🗂️</button>` : ''}
           <button type="button" class="back-btn" onclick="openShareRecipeModal()" title="שיתוף קישור ציבורי">🔗 שתף</button>
           <button type="button" class="back-btn" onclick="shareCurrentRecipeWhatsApp()" title="שתף מתכון בוואטסאפ">💬</button>
@@ -6034,19 +6078,19 @@
           <h1 class="title" style="font-size: 1.55rem; margin-bottom: 4px;">${escapeHtml(currentRecipe.title)}</h1>
           <p class="subtitle" style="margin-bottom: 12px;">${escapeHtml(currentRecipe.description || '')}</p>
           ${currentRecipe.savedFromShare ? `
-            <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(5, 150, 105, 0.1); border: 1px solid rgba(5, 150, 105, 0.28); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
+            <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(163, 51, 70, 0.1); border: 1px solid rgba(163, 51, 70, 0.28); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
               <span>🔗 מקור: מתכון משותף</span>
               ${currentRecipe.savedFromShare.sharerDisplayName ? `<span>• מאת ${escapeHtml(currentRecipe.savedFromShare.sharerDisplayName)}</span>` : ''}
             </div>
           ` : ''}
           ${(currentRecipe.carouselGroupLabel || currentRecipe.slideIndex) ? `
-            <div style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; background: rgba(5, 150, 105, 0.09); border: 1px solid rgba(5, 150, 105, 0.25); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
+            <div style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; background: rgba(163, 51, 70, 0.09); border: 1px solid rgba(163, 51, 70, 0.25); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
               <span>📑 ${currentRecipe.slideIndex ? 'שקופית ' + currentRecipe.slideIndex + (currentRecipe.carouselTotal ? '/' + currentRecipe.carouselTotal : '') : 'מתכון מקרוסלה'}</span>
               ${currentRecipe.carouselGroupLabel ? `<span>• ${escapeHtml(currentRecipe.carouselGroupLabel)}</span>` : ''}
             </div>
           ` : ''}
           ${currentRecipe.aiCompleted ? `
-            <div style="display: inline-flex; align-items: center; gap: 5px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.32); color: #b45309; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; margin-bottom: 4px;">
+            <div style="display: inline-flex; align-items: center; gap: 5px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.32); color: var(--warning); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; margin-bottom: 4px;">
               <span>✨ הושלם ע"י SousChef AI</span>
             </div>
           ` : ''}
@@ -6076,21 +6120,21 @@
             </div>
             <span style="font-size: 1.3rem;">←</span>
           </button>
-          <button type="button" id="btn-cooked-today" ${isCookedToday ? 'disabled aria-disabled="true"' : ''} onclick="markRecipeCookedToday()" style="background: ${isCookedToday ? 'rgba(16, 185, 129, 0.16)' : 'var(--surface-card)'}; border: 1.5px solid ${isCookedToday ? '#10b981' : 'var(--border)'}; border-radius: 16px; padding: 10px 14px; font-family: inherit; font-weight: 800; font-size: 0.82rem; color: var(--primary); cursor: ${isCookedToday ? 'default' : 'pointer'}; opacity: ${isCookedToday ? '0.88' : '1'}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 96px; transition: all 0.18s ease;" title="${isCookedToday ? 'כבר תועד היום' : 'תיעוד הכנה ביומן הבישול'}">
+          <button type="button" id="btn-cooked-today" ${isCookedToday ? 'disabled aria-disabled="true"' : ''} onclick="markRecipeCookedToday()" style="background: ${isCookedToday ? 'rgba(163, 51, 70, 0.16)' : 'var(--surface-card)'}; border: 1.5px solid ${isCookedToday ? 'var(--primary)' : 'var(--border)'}; border-radius: 16px; padding: 10px 14px; font-family: inherit; font-weight: 800; font-size: 0.82rem; color: var(--primary); cursor: ${isCookedToday ? 'default' : 'pointer'}; opacity: ${isCookedToday ? '0.88' : '1'}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 96px; transition: all 0.18s ease;" title="${isCookedToday ? 'כבר תועד היום' : 'תיעוד הכנה ביומן הבישול'}">
             <span style="font-size: 1.15rem;">${isCookedToday ? '🎉' : '✅'}</span>
             <span>${isCookedToday ? 'תועד היום!' : 'בישלתי היום'}</span>
           </button>
         </div>
 
         ${cookCount > 0 ? `
-          <div style="background: rgba(16, 185, 129, 0.09); border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 12px; padding: 8px 12px; margin-bottom: 14px; font-size: 0.82rem; font-weight: 700; color: var(--primary); display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: rgba(163, 51, 70, 0.09); border: 1px solid rgba(163, 51, 70, 0.28); border-radius: 12px; padding: 8px 12px; margin-bottom: 14px; font-size: 0.82rem; font-weight: 700; color: var(--primary); display: flex; justify-content: space-between; align-items: center;">
             <span>🍳 הוכן ${cookCount} ${cookCount === 1 ? 'פעם' : 'פעמים'}</span>
             ${lastCookedLabel ? `<span>לאחרונה: ${escapeHtml(lastCookedLabel)}</span>` : ''}
           </div>
         ` : ''}
 
         ${currentRecipe.notes ? `
-          <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.86rem; color: #92400e;">
+          <div style="background: var(--warning-bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.86rem; color: var(--warning);">
             <strong style="display: block; margin-bottom: 2px;">📝 הערות אישיות:</strong>
             <span>${escapeHtml(currentRecipe.notes)}</span>
           </div>
@@ -6131,7 +6175,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
             <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin: 0;">🥗 מצרכים דרושים:</h3>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              ${currentRecipe.ingredients && currentRecipe.ingredients.length > 0 ? `<button type="button" class="btn-paste" onclick="openIngredientBasketModal()" style="font-size: 0.75rem; background: #0f766e; color: #fff; border-color: #0f766e;">🛍️ קניית המצרכים</button>` : ''}
+              ${currentRecipe.ingredients && currentRecipe.ingredients.length > 0 ? `<button type="button" class="btn-paste" onclick="openIngredientBasketModal()" style="font-size: 0.75rem; background: #0f766e; color: var(--surface); border-color: #0f766e;">🛍️ קניית המצרכים</button>` : ''}
               <button type="button" class="btn-paste" onclick="addAllCurrentIngredientsToShopping()" style="font-size: 0.75rem;">
                 🛒 הוסף הכל לרשימת הקניות
               </button>
@@ -6162,7 +6206,7 @@
               } else if (ing.unit || ing.qtyMode === 'to_taste') {
                 amountHtml = `<strong style="unicode-bidi: isolate;"><bdi>${escapeHtml(ing.unit || 'לפי הטעם')}</bdi></strong>`;
               } else {
-                amountHtml = `<button type="button" onclick="event.stopPropagation(); openInlineMissingQty(${globalIdx}, this)" style="font-size: 0.78rem; color: #b45309; background: #fef3c7; border: 1px solid #fcd34d; padding: 2px 8px; border-radius: 6px; font-weight: 700; cursor: pointer; font-family: inherit;">כמות חסרה ✎</button>`;
+                amountHtml = `<button type="button" onclick="event.stopPropagation(); openInlineMissingQty(${globalIdx}, this)" style="font-size: 0.78rem; color: var(--warning); background: var(--warning-bg); border: 1px solid #fcd34d; padding: 2px 8px; border-radius: 6px; font-weight: 700; cursor: pointer; font-family: inherit;">כמות חסרה ✎</button>`;
               }
               return `
                     <div class="ing-item" onclick="toggleRecipeIngredientCheck(this)">
@@ -6196,7 +6240,7 @@
                 ${escapeHtml(inst.instruction)}
               </div>
               ${inst.tip ? `
-                <div style="margin-top: 10px; background: #fffbeb; border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; color: #92400e;">
+                <div style="margin-top: 10px; background: var(--warning-bg); border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; color: var(--warning);">
                   💡 <strong>טיפ שף:</strong> ${escapeHtml(inst.tip)}
                 </div>
               ` : ''}
@@ -6221,7 +6265,7 @@
       const saveBtn = document.createElement('button');
       saveBtn.type = 'button';
       saveBtn.textContent = '✓';
-      saveBtn.style.cssText = 'background:var(--accent);color:#fff;border:none;border-radius:6px;padding:3px 8px;font-weight:800;cursor:pointer;';
+      saveBtn.style.cssText = 'background:var(--accent);color:var(--surface);border:none;border-radius:6px;padding:3px 8px;font-weight:800;cursor:pointer;';
       const commit = () => {
         const val = input.value.trim();
         if (!val) { renderRecipe(); return; }
@@ -6586,10 +6630,10 @@
       row.className = 'edit-ing-row';
       row.style.cssText = 'display: grid; grid-template-columns: 64px 76px 1fr auto; gap: 6px; align-items: center;';
       row.innerHTML = `
-        <input type="number" step="any" class="edit-ing-amount" placeholder="${isMissing ? 'חסרה' : 'כמות'}" value="${ing.amount !== null && ing.amount !== undefined ? escapeHtml(String(ing.amount)) : ''}" style="padding: 7px 6px; border: 1.5px solid ${isMissing ? '#f59e0b' : 'var(--border)'}; border-radius: 8px; font-family: inherit; font-size: 0.82rem; background: var(--surface); color: var(--text);">
+        <input type="number" step="any" class="edit-ing-amount" placeholder="${isMissing ? 'חסרה' : 'כמות'}" value="${ing.amount !== null && ing.amount !== undefined ? escapeHtml(String(ing.amount)) : ''}" style="padding: 7px 6px; border: 1.5px solid ${isMissing ? 'var(--warning)' : 'var(--border)'}; border-radius: 8px; font-family: inherit; font-size: 0.82rem; background: var(--surface); color: var(--text);">
         <input type="text" class="edit-ing-unit" placeholder="יחידה" value="${escapeHtml(ing.unit || '')}" style="padding: 7px 6px; border: 1.5px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.82rem; background: var(--surface); color: var(--text);">
         <input type="text" class="edit-ing-name" placeholder="שם המצרך" value="${escapeHtml(ing.name || '')}" style="padding: 7px 8px; border: 1.5px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.85rem; background: var(--surface); color: var(--text);">
-        <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #ef4444; font-size: 1rem; cursor: pointer; padding: 4px;" title="הסרת מצרך">✕</button>
+        <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: var(--danger); font-size: 1rem; cursor: pointer; padding: 4px;" title="הסרת מצרך">✕</button>
       `;
       list.appendChild(row);
     }
@@ -6603,7 +6647,7 @@
       row.innerHTML = `
         <div style="display: flex; gap: 6px; align-items: flex-start;">
           <textarea class="edit-step-text" rows="2" placeholder="תיאור השלב..." style="flex: 1; padding: 7px 8px; border: 1.5px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.85rem; background: var(--surface-card); color: var(--text); resize: vertical;">${escapeHtml(st.instruction || '')}</textarea>
-          <button type="button" onclick="this.closest('.edit-step-row').remove()" style="background: none; border: none; color: #ef4444; font-size: 1rem; cursor: pointer; padding: 4px;" title="הסרת שלב">✕</button>
+          <button type="button" onclick="this.closest('.edit-step-row').remove()" style="background: none; border: none; color: var(--danger); font-size: 1rem; cursor: pointer; padding: 4px;" title="הסרת שלב">✕</button>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
           <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">⏱️ טיימר (דק׳):</label>
@@ -7016,7 +7060,7 @@
       box.innerHTML = items.map((item, i) => `
         <span style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-card);border:1px solid var(--border);padding:5px 10px;border-radius:16px;font-size:0.84rem;font-weight:600;">
           <span>${escapeHtml(item)}</span>
-          <button type="button" onclick="removePantryItem(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-weight:800;padding:0 2px;">✕</button>
+          <button type="button" onclick="removePantryItem(${i})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:800;padding:0 2px;">✕</button>
         </span>
       `).join('');
     }
@@ -7235,9 +7279,9 @@
       const isToTaste = Boolean(!isMissing && (it.qtyMode === 'to_taste' || it.unit === 'לפי הטעם'));
       const isEstimated = Boolean(!isMissing && !isToTaste && (it.amountEstimated || it.qtySource === 'default'));
       const qtyBadge = isMissing
-        ? `<span style="font-size:0.74rem;color:#b45309;background:#fef3c7;padding:1px 6px;border-radius:6px;font-weight:700;">כמות חסרה</span>`
+        ? `<span style="font-size:0.74rem;color:var(--warning);background:var(--warning-bg);padding:1px 6px;border-radius:6px;font-weight:700;">כמות חסרה</span>`
         : (isToTaste
-          ? `<span style="font-size:0.74rem;color:#047857;background:#d1fae5;padding:1px 6px;border-radius:6px;font-weight:700;">לפי הטעם</span>`
+          ? `<span style="font-size:0.74rem;color:var(--primary-hover);background:var(--bg);padding:1px 6px;border-radius:6px;font-weight:700;">לפי הטעם</span>`
           : (qtyText ? `<strong>${escapeHtml(qtyText)}</strong>${isEstimated ? ' <span style="font-size:0.7rem;color:var(--text-muted);">(הערכה)</span>' : ''}` : ''));
 
       const sourceIds = Array.isArray(it.sourceRecipeIds) ? it.sourceRecipeIds : [];
@@ -7263,7 +7307,7 @@
             <select aria-label="העברה למחלקה" onchange="moveShoppingItemSection(${idx}, this.value)" style="font-size: 0.72rem; padding: 3px 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-muted); max-width: 84px;">
               ${SHOPPING_SECTIONS.map(opt => `<option value="${escapeHtml(opt.id)}" ${opt.id === it.section ? 'selected' : ''}>${escapeHtml(opt.id)}</option>`).join('')}
             </select>
-            <button type="button" onclick="removeShoppingItem(${idx})" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.9rem; padding: 2px 4px;" title="הסרת פריט">✕</button>
+            <button type="button" onclick="removeShoppingItem(${idx})" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.9rem; padding: 2px 4px;" title="הסרת פריט">✕</button>
           </div>
         </div>
       `;
@@ -7279,9 +7323,9 @@
       const sectionOptionsHtml = '<option value="auto" selected>🤖 זיהוי מחלקה אוטומטי</option>' + SHOPPING_SECTIONS.map(s => `<option value="${escapeHtml(s.id)}">${s.icon} ${escapeHtml(s.id)}</option>`).join('');
 
       const skippedBanner = lastSkippedPantryItems.length > 0
-        ? `<div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:8px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.84rem;">
+        ? `<div style="background:var(--bg);border:1px solid var(--line);color:var(--primary-press);border-radius:12px;padding:8px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.84rem;">
             <span>🏠 ${plural(lastSkippedPantryItems.length, { one: 'פריט אחד מהבית לא נוסף', many: '{n} פריטים מהבית לא נוספו' })}</span>
-            <button type="button" onclick="addSkippedPantryItems()" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-weight:700;font-size:0.78rem;cursor:pointer;font-family:inherit;">הצג / הוספה</button>
+            <button type="button" onclick="addSkippedPantryItems()" style="background:var(--primary);color:var(--surface);border:none;border-radius:8px;padding:4px 10px;font-weight:700;font-size:0.78rem;cursor:pointer;font-family:inherit;">הצג / הוספה</button>
           </div>`
         : '';
 
@@ -7295,7 +7339,7 @@
             <select id="shop-manual-section" style="flex: 1; padding: 7px 10px; border: 1.5px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 0.82rem; background: var(--surface-card); color: var(--text);">
               ${sectionOptionsHtml}
             </select>
-            <button type="button" onclick="addManualShoppingItem()" style="background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-family: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer;">+ הוספה</button>
+            <button type="button" onclick="addManualShoppingItem()" style="background: var(--accent); color: var(--surface); border: none; border-radius: 10px; padding: 7px 14px; font-family: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer;">+ הוספה</button>
           </div>
         </div>
       `;
@@ -7349,12 +7393,12 @@
 
       const smartBasketBanner = unboughtEntries.length > 0
         ? `
-          <div style="background: linear-gradient(135deg, #064e3b 0%, #059669 100%); color: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);">
+          <div style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary) 100%); color: var(--surface); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; box-shadow: 0 4px 12px rgba(163, 51, 70, 0.22);">
             <div style="flex: 1; min-width: 180px;">
               <div style="font-weight: 900; font-size: 0.95rem; margin-bottom: 2px;">🛍️ הכנת רשימה והעברה לסופר (${unboughtEntries.length})</div>
               <div style="font-size: 0.76rem; opacity: 0.92;">בדיקת מצרכים, העתקת רשימה נקייה לשופרסל, רמי לוי וחצי חינם ואומדן מחיר</div>
             </div>
-            <button type="button" onclick="openShoppingListBasketModal()" style="background: #ffffff; color: #064e3b; border: none; border-radius: 10px; padding: 8px 14px; font-family: inherit; font-weight: 900; font-size: 0.84rem; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.14); white-space: nowrap;">
+            <button type="button" onclick="openShoppingListBasketModal()" style="background: var(--surface); color: var(--primary); border: none; border-radius: 10px; padding: 8px 14px; font-family: inherit; font-weight: 900; font-size: 0.84rem; cursor: pointer; box-shadow: 0 2px 6px rgba(51, 44, 41,0.14); white-space: nowrap;">
               🚀 השוואת סלים וקנייה
             </button>
           </div>
@@ -8820,7 +8864,7 @@
                 <div class="multi-dish-name">${safeTitle}</div>
                 <div class="multi-dish-meta">
                   <span>📑 שקופית ${Number(dish.slideIndex) || (idx + 1)}</span>
-                  ${dish.aiCompleted ? `<span style="color:#b45309; font-weight:700;">• הושלם ע"י SousChef AI</span>` : ''}
+                  ${dish.aiCompleted ? `<span style="color:var(--warning); font-weight:700;">• הושלם ע"י SousChef AI</span>` : ''}
                   ${safeSummary ? `<span>• ${safeSummary}</span>` : ''}
                 </div>
               </div>
@@ -9659,9 +9703,9 @@
         const isSelected = tagModalSelectedTags.has(tag);
         return `
           <button type="button" onclick="toggleTagInModalByIndex(${tIdx})" style="
-            background: ${isSelected ? '#059669' : 'var(--surface-card)'};
-            color: ${isSelected ? '#ffffff' : 'var(--text)'};
-            border: 1.5px solid ${isSelected ? '#047857' : 'var(--border)'};
+            background: ${isSelected ? 'var(--primary)' : 'var(--surface-card)'};
+            color: ${isSelected ? 'var(--surface)' : 'var(--text)'};
+            border: 1.5px solid ${isSelected ? 'var(--primary-hover)' : 'var(--border)'};
             border-radius: 9999px;
             padding: 6px 14px;
             font-size: 0.85rem;
@@ -9885,11 +9929,11 @@
           : 0;
         stopKitchenModalTimer(false);
         kitchenModalTimerRemainingSec = remaining;
-        btn.style.background = '#10b981';
+        btn.style.background = 'var(--primary)';
         btn.textContent = '▶️ המשך טיימר';
         const m = Math.floor(remaining / 60);
         const s = remaining % 60;
-        digitsEl.style.color = '#ffffff';
+        digitsEl.style.color = 'var(--surface)';
         digitsEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
         return;
       }
@@ -9899,7 +9943,7 @@
         : Math.round(timerInfo.durationMinutes * 60);
       kitchenModalTimerRemainingSec = null;
       kitchenModalTimerEndTime = Date.now() + totalSec * 1000;
-      btn.style.background = '#f59e0b';
+      btn.style.background = 'var(--warning)';
       btn.textContent = '⏸️ השהה';
 
       const tick = () => {
@@ -9907,16 +9951,16 @@
         const remaining = Math.max(0, Math.ceil((kitchenModalTimerEndTime - Date.now()) / 1000));
         if (remaining <= 0) {
           stopKitchenModalTimer(true);
-          btn.style.background = '#10b981';
+          btn.style.background = 'var(--primary)';
           btn.textContent = '🔄 התחל שוב';
-          digitsEl.style.color = '#f59e0b';
+          digitsEl.style.color = 'var(--warning)';
           digitsEl.textContent = '🎉 הזמן הושלם!';
           showToast('הזמן עבור שלב זה הסתיים! ⏰', 'info', '⏰');
           playKitchenTimerBeep();
         } else {
           const m = Math.floor(remaining / 60);
           const s = remaining % 60;
-          digitsEl.style.color = '#ffffff';
+          digitsEl.style.color = 'var(--surface)';
           digitsEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
         }
       };
@@ -9939,9 +9983,9 @@
       const totalSec = Math.round(timerInfo.durationMinutes * 60);
       const m = Math.floor(totalSec / 60);
       const s = totalSec % 60;
-      digitsEl.style.color = '#ffffff';
+      digitsEl.style.color = 'var(--surface)';
       digitsEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-      btn.style.background = '#10b981';
+      btn.style.background = 'var(--primary)';
       btn.textContent = '▶️ התחל טיימר';
     }
 
@@ -10105,9 +10149,9 @@
           const totalSec = Math.round(timerInfo.durationMinutes * 60);
           const m = Math.floor(totalSec / 60);
           const s = totalSec % 60;
-          timerDigits.style.color = '#ffffff';
+          timerDigits.style.color = 'var(--surface)';
           timerDigits.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-          timerBtn.style.background = '#10b981';
+          timerBtn.style.background = 'var(--primary)';
           timerBtn.textContent = '▶️ התחל טיימר';
         } else {
           timerWrap.style.display = 'none';
@@ -10475,7 +10519,7 @@
         const actBtn = document.createElement('button');
         actBtn.type = 'button';
         actBtn.textContent = actionOpts.actionLabel;
-        actBtn.style.cssText = 'background:#34d399;color:#064e3b;border:none;border-radius:8px;padding:4px 10px;font-weight:800;font-family:inherit;cursor:pointer;font-size:0.8rem;position:relative;z-index:2;touch-action:manipulation;';
+        actBtn.style.cssText = 'background:var(--primary);color:var(--primary);border:none;border-radius:8px;padding:4px 10px;font-weight:800;font-family:inherit;cursor:pointer;font-size:0.8rem;position:relative;z-index:2;touch-action:manipulation;';
         let acted = false;
         actBtn.addEventListener('click', function (e) {
           e.stopPropagation();
@@ -11192,7 +11236,7 @@
       const defaultOg = Boolean(opts.existingMeta && opts.existingMeta.ogConsent);
 
       const html = `
-        <div style="background: rgba(5, 150, 105, 0.08); border: 1px solid rgba(5, 150, 105, 0.25); border-radius: 12px; padding: 10px 12px; font-size: 0.84rem; color: var(--primary); line-height: 1.5; margin-bottom: 12px;">
+        <div style="background: rgba(163, 51, 70, 0.08); border: 1px solid rgba(163, 51, 70, 0.25); border-radius: 12px; padding: 10px 12px; font-size: 0.84rem; color: var(--primary); line-height: 1.5; margin-bottom: 12px;">
           <strong>${escapeHtml(opts.subtitleText)}</strong><br/>
           מי שקיבל את הקישור יוכל לשמור עותק אצלו. הקישור יוצר צילום מצב קפוא של המתכונים ברגע השיתוף.
         </div>
@@ -11277,12 +11321,12 @@
             if (data.shareUrl) {
               const fullUrl = window.location.origin + data.shareUrl;
               resultArea.innerHTML = `
-                <div style="background: rgba(16, 185, 129, 0.1); border: 1.5px solid #10b981; border-radius: 12px; padding: 12px; margin-bottom: 8px;">
-                  <div style="font-weight: 800; color: #065f46; margin-bottom: 6px;">✅ השיתוף נוצר בהצלחה (גרסה #${Number(data.snapshotVersion || 1)})</div>
-                  <input type="text" readonly id="growth-created-share-url" value="${escapeHtml(fullUrl)}" style="width: 100%; padding: 8px 10px; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.82rem; background: #fff; color: #0f172a; direction: ltr; text-align: left; margin-bottom: 10px;">
+                <div style="background: rgba(163, 51, 70, 0.1); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px; margin-bottom: 8px;">
+                  <div style="font-weight: 800; color: var(--primary-press); margin-bottom: 6px;">✅ השיתוף נוצר בהצלחה (גרסה #${Number(data.snapshotVersion || 1)})</div>
+                  <input type="text" readonly id="growth-created-share-url" value="${escapeHtml(fullUrl)}" style="width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 0.82rem; background: var(--surface); color: var(--text); direction: ltr; text-align: left; margin-bottom: 10px;">
                   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" class="app-dialog-btn confirm-primary" style="flex: 1;" id="growth-copy-created-link-btn">📋 העתקת קישור</button>
-                    <button type="button" class="app-dialog-btn" style="flex: 1; background: #16a34a; color: #fff; border: none;" id="growth-wa-created-link-btn">💬 שליחה בוואטסאפ</button>
+                    <button type="button" class="app-dialog-btn" style="flex: 1; background: #16a34a; color: var(--surface); border: none;" id="growth-wa-created-link-btn">💬 שליחה בוואטסאפ</button>
                     <button type="button" class="app-dialog-btn cancel" style="width: 100%;" id="growth-created-done-btn">סיום</button>
                   </div>
                 </div>
@@ -11307,9 +11351,9 @@
               resultArea.querySelector('#growth-created-done-btn').onclick = closeGrowthModal;
             } else {
               resultArea.innerHTML = `
-                <div style="background: rgba(16, 185, 129, 0.1); border: 1.5px solid #10b981; border-radius: 12px; padding: 12px;">
-                  <div style="font-weight: 800; color: #065f46; margin-bottom: 6px;">✅ צילום המצב עודכן לגרסה #${Number(data.snapshotVersion || 1)} (${Number(data.recipeCount || 0)} מתכונים)</div>
-                  <p style="font-size: 0.82rem; color: #065f46; margin-bottom: 10px;">הקישור הקיים נשאר פעיל ועכשיו מציג את הגרסה המעודכנת.</p>
+                <div style="background: rgba(163, 51, 70, 0.1); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px;">
+                  <div style="font-weight: 800; color: var(--primary-press); margin-bottom: 6px;">✅ צילום המצב עודכן לגרסה #${Number(data.snapshotVersion || 1)} (${Number(data.recipeCount || 0)} מתכונים)</div>
+                  <p style="font-size: 0.82rem; color: var(--primary-press); margin-bottom: 10px;">הקישור הקיים נשאר פעיל ועכשיו מציג את הגרסה המעודכנת.</p>
                   <button type="button" class="app-dialog-btn confirm-primary" style="width: 100%;" id="growth-updated-done-btn">סיום</button>
                 </div>
               `;
@@ -11388,7 +11432,7 @@
         const isActive = s.status === 'active';
         const typeLabel = s.type === 'book' ? ('ספר • ' + Number(s.recipeCount || 0) + ' מתכונים') : 'מתכון בודד';
         const title = s.bookTitle || s.titleSummary || 'מתכון משותף';
-        const statusColor = isActive ? '#059669' : '#dc2626';
+        const statusColor = isActive ? 'var(--primary)' : 'var(--danger)';
         const statusLabel = isActive ? ('פעיל • גרסה #' + Number(s.snapshotVersion || 1)) : 'בוטל';
         return `
           <div data-share-row-id="${escapeHtml(s.shareId)}" style="border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface);">
@@ -11402,7 +11446,7 @@
             ${isActive ? `
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 ${s.type === 'book' ? `<button type="button" class="back-btn" data-share-action="update" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px;">🔄 עדכון גרסה</button>` : ''}
-                <button type="button" class="back-btn" data-share-action="revoke" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px; color: #dc2626; border-color: rgba(220, 38, 38, 0.3);">⛔ ביטול שיתוף</button>
+                <button type="button" class="back-btn" data-share-action="revoke" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px; color: var(--danger); border-color: rgba(220, 38, 38, 0.3);">⛔ ביטול שיתוף</button>
               </div>
             ` : ''}
           </div>
@@ -11501,7 +11545,7 @@
             <p style="font-size: 0.9rem; color: var(--text); line-height: 1.55; margin-bottom: 10px;">
               להוסיף את <strong>${escapeHtml(label)}</strong> (${escapeHtml(countLabel)}) לספר המתכונים שלך?
             </p>
-            <div style="font-size: 0.8rem; color: #059669; font-weight: 700; margin-bottom: 14px;">
+            <div style="font-size: 0.8rem; color: var(--primary); font-weight: 700; margin-bottom: 14px;">
               ✨ שמירת מתכון משותף אינה מנצלת את מכסת החילוצים החודשית שלך.
             </div>
             <div class="app-dialog-actions" style="flex-direction: column; gap: 8px;">
@@ -12710,34 +12754,34 @@
       }) : null;
 
       const handoffSectionHtml = selectedMerchant ? `
-        <div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:14px;padding:11px 12px;margin-bottom:12px;">
+        <div style="background:var(--bg);border:1.5px solid var(--primary);border-radius:14px;padding:11px 12px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-            <div style="font-size:0.85rem;font-weight:900;color:#065f46;">
+            <div style="font-size:0.85rem;font-weight:900;color:var(--primary-press);">
               2. העברה ל-${escapeHtml(selectedMerchant.displayName)}
             </div>
             ${guide ? `
-              <button type="button" id="growth-basket-toggle-handoff-details-btn" style="background:transparent;border:none;color:#047857;font-family:inherit;font-size:0.74rem;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">
+              <button type="button" id="growth-basket-toggle-handoff-details-btn" style="background:transparent;border:none;color:var(--primary-hover);font-family:inherit;font-size:0.74rem;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">
                 ${state.showHandoffDetails ? 'הסתר הסבר מפורט ▴' : 'להסבר מפורט ▾'}
               </button>
             ` : ''}
           </div>
-          <div style="font-size:0.76rem;color:#0f172a;line-height:1.4;margin-bottom:9px;">
+          <div style="font-size:0.76rem;color:var(--text);line-height:1.4;margin-bottom:9px;">
             העתיקו את הרשימה הנקייה בלחיצה אחת והדביקו בכלי הקנייה המהירה של ${escapeHtml(selectedMerchant.displayName)}.
           </div>
           ${(guide && state.showHandoffDetails) ? `
-            <div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:0.75rem;line-height:1.48;color:#0f172a;">
-              <div style="font-weight:900;color:#047857;margin-bottom:3px;">🧭 נתיב בחנות: ${escapeHtml(guide.menuPathHe)}</div>
+            <div style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:0.75rem;line-height:1.48;color:var(--text);">
+              <div style="font-weight:900;color:var(--primary-hover);margin-bottom:3px;">🧭 נתיב בחנות: ${escapeHtml(guide.menuPathHe)}</div>
               <div style="font-weight:700;margin-bottom:4px;">${escapeHtml(guide.summaryHe)}</div>
-              <ol style="margin:0 0 6px;padding-right:18px;color:#334155;font-size:0.73rem;">
+              <ol style="margin:0 0 6px;padding-right:18px;color:var(--text);font-size:0.73rem;">
                 ${(guide.stepsHe || []).map(function (st) { return '<li>' + escapeHtml(st) + '</li>'; }).join('')}
               </ol>
-              <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:6px;padding:6px 8px;font-size:0.71rem;font-weight:800;">
+              <div style="background:var(--warning-bg);border:1px solid var(--line);color:var(--warning);border-radius:6px;padding:6px 8px;font-size:0.71rem;font-weight:800;">
                 ⚠️ ${escapeHtml(BASKET_QTY_REMINDER_HE)}
               </div>
             </div>
           ` : ''}
 
-          <button type="button" id="growth-basket-bulk-copy-open-btn" ${activeToBuy.length === 0 ? 'disabled' : ''} style="width:100%;background:#059669;color:#ffffff;border:none;border-radius:11px;padding:11px 10px;font-family:inherit;font-weight:900;font-size:0.88rem;cursor:pointer;margin-bottom:7px;white-space:normal;word-break:break-word;box-shadow:0 2px 6px rgba(5,150,105,0.22);">
+          <button type="button" id="growth-basket-bulk-copy-open-btn" ${activeToBuy.length === 0 ? 'disabled' : ''} style="width:100%;background:var(--primary);color:var(--surface);border:none;border-radius:11px;padding:11px 10px;font-family:inherit;font-weight:900;font-size:0.88rem;cursor:pointer;margin-bottom:7px;white-space:normal;word-break:break-word;box-shadow:0 2px 6px rgba(163, 51, 70,0.22);">
             📋 העתק רשימה נקייה ופתח את ${escapeHtml(selectedMerchant.displayName)} ↗
           </button>
 
@@ -12754,16 +12798,16 @@
           </div>
 
           ${scopedFeedback ? `
-            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:0.76rem;font-weight:700;background:${scopedFeedback.tone === 'success' ? '#d1fae5' : (scopedFeedback.tone === 'warning' ? '#fef3c7' : '#fee2e2')};border:1px solid ${scopedFeedback.tone === 'success' ? '#059669' : (scopedFeedback.tone === 'warning' ? '#d97706' : '#dc2626')};color:#0f172a;">
+            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:0.76rem;font-weight:700;background:${scopedFeedback.tone === 'success' ? 'var(--bg)' : (scopedFeedback.tone === 'warning' ? 'var(--warning-bg)' : 'var(--danger-bg)')};border:1px solid ${scopedFeedback.tone === 'success' ? 'var(--primary)' : (scopedFeedback.tone === 'warning' ? 'var(--warning)' : 'var(--danger)')};color:var(--text);">
               <div>${escapeHtml(scopedFeedback.message)}</div>
-              ${scopedFeedback.fallbackUrl ? `<a href="${escapeHtml(scopedFeedback.fallbackUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:6px;background:#059669;color:#fff;text-align:center;padding:7px 10px;border-radius:8px;text-decoration:none;font-weight:900;">לחצו כאן לפתיחת ${escapeHtml(selectedMerchant.displayName)} ↗</a>` : ''}
+              ${scopedFeedback.fallbackUrl ? `<a href="${escapeHtml(scopedFeedback.fallbackUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:6px;background:var(--primary);color:var(--surface);text-align:center;padding:7px 10px;border-radius:8px;text-decoration:none;font-weight:900;">לחצו כאן לפתיחת ${escapeHtml(selectedMerchant.displayName)} ↗</a>` : ''}
             </div>
           ` : ''}
 
           ${state.showPlainCopyBox ? `
-            <div style="margin-top:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:9px;padding:8px;">
-              <div style="font-size:0.72rem;font-weight:800;color:#334155;margin-bottom:4px;">רשימה נקייה להדבקה בסופר (מצרך אחד בכל שורה, ללא כמויות):</div>
-              <textarea readonly rows="5" id="growth-basket-plain-textarea" onclick="this.select()" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:6px;font-family:inherit;font-size:0.82rem;background:#f8fafc;color:#0f172a;">${escapeHtml(cleanStoreListText)}</textarea>
+            <div style="margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px;">
+              <div style="font-size:0.72rem;font-weight:800;color:var(--text);margin-bottom:4px;">רשימה נקייה להדבקה בסופר (מצרך אחד בכל שורה, ללא כמויות):</div>
+              <textarea readonly rows="5" id="growth-basket-plain-textarea" onclick="this.select()" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:0.82rem;background:var(--surface);color:var(--text);">${escapeHtml(cleanStoreListText)}</textarea>
             </div>
           ` : ''}
         </div>
@@ -12800,11 +12844,11 @@
 
           const altPillsHtml = (Array.isArray(it.alternatives) && it.alternatives.length >= 2 && !isExcluded)
             ? `<div style="margin-top:6px;">
-                <div style="font-size:0.71rem;font-weight:800;color:#047857;margin-bottom:3px;">בחרו חלופה לקנייה:</div>
+                <div style="font-size:0.71rem;font-weight:800;color:var(--primary-hover);margin-bottom:3px;">בחרו חלופה לקנייה:</div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
                   ${it.alternatives.map(function (alt) {
               const activeAlt = it.shoppingName === alt;
-              return `<button type="button" class="back-btn" data-basket-alt-key="${escapeHtml(it.key)}" data-basket-alt-val="${escapeHtml(alt)}" style="font-size:0.72rem;padding:3px 9px;border-radius:99px;${activeAlt ? 'background:#059669;color:#fff;border-color:#059669;' : ''}">${activeAlt ? '✓ ' : ''}${escapeHtml(alt)}</button>`;
+              return `<button type="button" class="back-btn" data-basket-alt-key="${escapeHtml(it.key)}" data-basket-alt-val="${escapeHtml(alt)}" style="font-size:0.72rem;padding:3px 9px;border-radius:99px;${activeAlt ? 'background:var(--primary);color:var(--surface);border-color:var(--primary);' : ''}">${activeAlt ? '✓ ' : ''}${escapeHtml(alt)}</button>`;
             }).join('')}
                 </div>
               </div>`
@@ -12820,7 +12864,7 @@
                 </div>
                 <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
                   <button type="button" class="back-btn" data-basket-cancel-edit="1" style="font-size:0.72rem;padding:4px 9px;">ביטול</button>
-                  <button type="button" class="back-btn" data-basket-save-edit="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 9px;background:#059669;color:#fff;border-color:#059669;">שמור</button>
+                  <button type="button" class="back-btn" data-basket-save-edit="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 9px;background:var(--primary);color:var(--surface);border-color:var(--primary);">שמור</button>
                 </div>
               </div>`
             : '';
@@ -12830,11 +12874,11 @@
                 <div style="min-width:0;">
                   <div style="font-weight:800;font-size:0.88rem;color:var(--text);${isExcluded ? 'text-decoration:line-through;' : ''}">
                     <span>${escapeHtml(it.shoppingName)}</span>
-                    ${it.displayQuantity ? ` • <span style="color:#047857;font-weight:700;">${escapeHtml(it.displayQuantity)}</span>` : ''}
+                    ${it.displayQuantity ? ` • <span style="color:var(--primary-hover);font-weight:700;">${escapeHtml(it.displayQuantity)}</span>` : ''}
                   </div>
                   ${it.originalRecipeRequirement ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">דרישת המתכון: ${escapeHtml(it.originalRecipeRequirement)}</div>` : ''}
                   ${(it.dietaryConstraints && it.dietaryConstraints.length > 0) ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">${it.dietaryConstraints.map(function (dc) { return `<span style="background:#ede9fe;color:#5b21b6;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:6px;">🛡️ ${escapeHtml(dc)}</span>`; }).join('')}</div>` : ''}
-                  ${reviewBadge ? `<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:0.71rem;font-weight:800;padding:3px 7px;border-radius:6px;margin-top:4px;display:inline-block;">${escapeHtml(reviewBadge)}</div>` : ''}
+                  ${reviewBadge ? `<div style="background:var(--warning-bg);border:1px solid var(--line);color:var(--warning);font-size:0.71rem;font-weight:800;padding:3px 7px;border-radius:6px;margin-top:4px;display:inline-block;">${escapeHtml(reviewBadge)}</div>` : ''}
                   ${altPillsHtml}
                   ${editBoxHtml}
                   <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">
@@ -12843,16 +12887,16 @@
               : (isSkipped
                 ? 'דולג בהעברה זו ⏭️ (לא ייכלל ברשימה לסופר)'
                 : (matchedName
-                  ? `<span style="color:#047857;font-weight:700;">📦 התאמה בקטלוג: ${escapeHtml(matchedName)}${matchedPrice ? ' • ' + escapeHtml(matchedPrice) : ''}</span>`
+                  ? `<span style="color:var(--primary-hover);font-weight:700;">📦 התאמה בקטלוג: ${escapeHtml(matchedName)}${matchedPrice ? ' • ' + escapeHtml(matchedPrice) : ''}</span>`
                   : ('לחיפוש ברשת: ' + escapeHtml(it.shoppingName))))}
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;">
-                  <button type="button" class="back-btn" data-basket-toggle-home="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isAtHome ? 'background:#0f172a;color:#fff;border-color:#0f172a;' : ''}">${isAtHome ? '✓ יש בבית 🏠' : 'יש בבית 🏠'}</button>
-                  <button type="button" class="back-btn" data-basket-skip="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isSkipped ? 'background:#d97706;color:#fff;border-color:#d97706;' : ''}">${isSkipped ? 'בטל דילוג ↩️' : 'דלג'}</button>
+                  <button type="button" class="back-btn" data-basket-toggle-home="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isAtHome ? 'background:var(--text);color:var(--surface);border-color:var(--text);' : ''}">${isAtHome ? '✓ יש בבית 🏠' : 'יש בבית 🏠'}</button>
+                  <button type="button" class="back-btn" data-basket-skip="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isSkipped ? 'background:var(--warning);color:var(--surface);border-color:var(--warning);' : ''}">${isSkipped ? 'בטל דילוג ↩️' : 'דלג'}</button>
                   ${!isExcluded ? `<button type="button" class="back-btn" data-basket-edit="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;">✏️ עריכת שם/כמות</button>` : ''}
-                  ${(state.fromShoppingList && !isExcluded) ? `<button type="button" class="back-btn" data-basket-self-bought="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isSelfBought ? 'background:#059669;color:#fff;border-color:#059669;' : ''}">${isSelfBought ? '✓ סומן שנקנה ברשימה שלי' : 'סמן שנקנה ברשימה שלי'}</button>` : ''}
-                  ${(!isExcluded && selectedMerchant) ? `<button type="button" class="back-btn" data-basket-search="${escapeHtml(it.shoppingName)}" data-basket-product="${escapeHtml(matchedName || '')}" data-basket-sku="${escapeHtml(matchedSku || '')}" style="font-size:0.72rem;padding:4px 8px;background:#ecfdf5;color:#065f46;border-color:#a7f3d0;">🔍 חפש בחנות</button>` : ''}
+                  ${(state.fromShoppingList && !isExcluded) ? `<button type="button" class="back-btn" data-basket-self-bought="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isSelfBought ? 'background:var(--primary);color:var(--surface);border-color:var(--primary);' : ''}">${isSelfBought ? '✓ סומן שנקנה ברשימה שלי' : 'סמן שנקנה ברשימה שלי'}</button>` : ''}
+                  ${(!isExcluded && selectedMerchant) ? `<button type="button" class="back-btn" data-basket-search="${escapeHtml(it.shoppingName)}" data-basket-product="${escapeHtml(matchedName || '')}" data-basket-sku="${escapeHtml(matchedSku || '')}" style="font-size:0.72rem;padding:4px 8px;background:var(--bg);color:var(--primary-press);border-color:var(--line);">🔍 חפש בחנות</button>` : ''}
                 </div>
               </div>
             `;
@@ -12888,9 +12932,9 @@
               <span>⏳ טוען רשתות שיווק ואומדני מחיר...</span>
             </div>
           ` : (state.merchantsError ? `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:11px;font-size:0.78rem;color:#991b1b;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--danger-bg);border:1px solid var(--danger-bg);border-radius:11px;font-size:0.78rem;color:var(--danger);flex-wrap:wrap;">
               <span>⚠️ ${escapeHtml(state.merchantsError)}</span>
-              <button type="button" id="growth-basket-retry-compare-btn" class="back-btn" style="font-size:0.74rem;padding:4px 10px;background:#dc2626;color:#fff;border-color:#dc2626;">נסה שוב 🔄</button>
+              <button type="button" id="growth-basket-retry-compare-btn" class="back-btn" style="font-size:0.74rem;padding:4px 10px;background:var(--danger);color:var(--surface);border-color:var(--danger);">נסה שוב 🔄</button>
             </div>
           ` : (selectableMerchants.length > 0 ? `
             <div style="display:grid;grid-template-columns:repeat(${Math.min(3, selectableMerchants.length)},minmax(0,1fr));gap:6px;${state.recalculating ? 'opacity:0.65;' : ''}">
@@ -12904,10 +12948,10 @@
             ? 'אומדן לא זמין'
             : ((st.hasUnknownPackSize ? 'מינימום ' : '~') + '₪' + st.purchasableTotal.toFixed(0)));
         return `
-          <button type="button" class="back-btn" data-basket-merchant="${escapeHtml(m.id)}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 5px;border-radius:11px;text-align:center;width:100%;min-width:0;white-space:normal;${active ? 'background:#064e3b;color:#fff;border:2px solid #059669;box-shadow:0 2px 6px rgba(5,150,105,0.22);' : 'background:var(--surface);color:var(--text);border:1.5px solid var(--border);'}">
+          <button type="button" class="back-btn" data-basket-merchant="${escapeHtml(m.id)}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 5px;border-radius:11px;text-align:center;width:100%;min-width:0;white-space:normal;${active ? 'background:var(--primary);color:var(--surface);border:2px solid var(--primary);box-shadow:0 2px 6px rgba(163, 51, 70,0.22);' : 'background:var(--surface);color:var(--text);border:1.5px solid var(--border);'}">
             <span style="font-size:0.82rem;font-weight:900;line-height:1.2;">${active ? '✓ ' : ''}${escapeHtml(m.displayName)}</span>
             ${(st.matchedCount > 0 || state.recalculating) ? `
-              <span style="font-size:0.78rem;font-weight:900;color:${active ? '#6ee7b7' : '#059669'};">${escapeHtml(priceDisplay)}</span>
+              <span style="font-size:0.78rem;font-weight:900;color:${active ? 'var(--line)' : 'var(--primary)'};">${escapeHtml(priceDisplay)}</span>
               <span style="font-size:0.65rem;font-weight:700;opacity:0.88;">${state.recalculating ? 'מחשב מחדש' : (showCheapest ? '🏆 הכי משתלם' : (st.isCompleteBasket ? (st.matchedCount + '/' + st.totalCount + ' זוהו') : ('חלקי ' + st.matchedCount + '/' + st.totalCount)))}</span>
             ` : `<span style="font-size:0.68rem;opacity:0.82;">0/${st.totalCount} זוהו</span>`}
           </button>
@@ -12916,16 +12960,16 @@
             </div>
 
             ${state.showChainDetails ? `
-              <div style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;font-size:0.73rem;color:#334155;line-height:1.48;">
+              <div style="margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:0.73rem;color:var(--text);line-height:1.48;">
                 ${selectedMerchant && selectedStats ? `
-                  <div style="font-weight:900;color:#0f172a;margin-bottom:4px;">איך חושב הסכום ב-${escapeHtml(selectedMerchant.displayName)}:</div>
+                  <div style="font-weight:900;color:var(--text);margin-bottom:4px;">איך חושב הסכום ב-${escapeHtml(selectedMerchant.displayName)}:</div>
                   ${selectedStats.estimateUnavailable ? `
-                    <div style="color:#b91c1c;font-weight:800;">⚠️ אומדן המחיר אינו זמין כרגע עקב אי-התאמה בנתונים.</div>
+                    <div style="color:var(--danger);font-weight:800;">⚠️ אומדן המחיר אינו זמין כרגע עקב אי-התאמה בנתונים.</div>
                   ` : (selectedStats.matchedCount > 0 ? `
                     <div>• <strong>אומדן קנייה בקופה${selectedStats.hasUnknownPackSize ? ' (מינימום — גודל מארז לא ידוע לחלק מהפריטים)' : ''}:</strong> ~₪${selectedStats.purchasableTotal.toFixed(2)} (${selectedStats.matchedCount} מתוך ${selectedStats.totalCount} מצרכים זוהו)</div>
                     <div>• <strong>עלות יחסית למתכון:</strong> ~₪${selectedStats.consumptionTotal.toFixed(2)}</div>
-                    <div style="margin-top:5px;padding-top:5px;border-top:1px dashed #cbd5e1;">
-                      <div style="font-weight:800;color:#0f172a;margin-bottom:3px;">פירוט שורות שנכללו בסכום (${selectedStats.countedRows.length}):</div>
+                    <div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);">
+                      <div style="font-weight:800;color:var(--text);margin-bottom:3px;">פירוט שורות שנכללו בסכום (${selectedStats.countedRows.length}):</div>
                       ${selectedStats.countedRows.map(function (cr) {
         return `<div style="font-size:0.71rem;display:flex;justify-content:space-between;gap:6px;padding:1px 0;">
           <span>• ${escapeHtml(cr.productName)}${cr.packSizeLabel ? ' (' + escapeHtml(cr.packSizeLabel) + ')' : ''}${cr.packsNeeded > 1 ? ' × ' + cr.packsNeeded : ''}${cr.packSizeUnknown ? ' ⚠️' : ''}</span>
@@ -12934,10 +12978,10 @@
       }).join('')}
                     </div>
                   ` : `<div>• לא נמצאו התאמות בביטחון גבוה בקטלוג הרשת (זמין להעברת רשימה מרוכזת).</div>`)}
-                  ${selectedStats.missingItems.length > 0 ? `<div style="color:#b45309;font-weight:700;margin-top:5px;">• חסר / דורש בחירה ידנית (${selectedStats.missingItems.length}, לא נכלל בסכום): ${escapeHtml(selectedStats.missingItems.join(', '))}</div>` : ''}
-                  <hr style="border:none;border-top:1px solid #e2e8f0;margin:7px 0;">
+                  ${selectedStats.missingItems.length > 0 ? `<div style="color:var(--warning);font-weight:700;margin-top:5px;">• חסר / דורש בחירה ידנית (${selectedStats.missingItems.length}, לא נכלל בסכום): ${escapeHtml(selectedStats.missingItems.join(', '))}</div>` : ''}
+                  <hr style="border:none;border-top:1px solid var(--line);margin:7px 0;">
                 ` : ''}
-                <div style="font-size:0.7rem;color:#475569;">
+                <div style="font-size:0.7rem;color:var(--text-2);">
                   ℹ️ ${escapeHtml(BASKET_PROVENANCE_NOTE_HE)} • 🔗 ${escapeHtml(disclosureText || 'קישור לחנות, ללא שותפות מסחרית פעילה')}
                 </div>
               </div>
@@ -13272,11 +13316,24 @@
     const ONBOARDING_KEY = 'my_recipes_onboarding_v210';
     const STARTER_GROUPS_SEEDED_KEY = 'my_recipes_starter_groups_v1_seeded';
     const STARTER_GROUPS_TOMBSTONE_KEY = 'my_recipes_starter_groups_v1_deleted';
+    const GROUP_TONE_TOKENS = [
+      'var(--group-tone-1)',
+      'var(--group-tone-2)',
+      'var(--group-tone-3)',
+      'var(--group-tone-4)',
+      'var(--group-tone-5)',
+      'var(--group-tone-6)'
+    ];
+    function getGroupToneByIndex(idx, id) {
+      if (id === '__uncategorized__') return 'var(--group-tone-2)';
+      const n = Number.isFinite(Number(idx)) && Number(idx) >= 0 ? Number(idx) : 0;
+      return GROUP_TONE_TOKENS[n % GROUP_TONE_TOKENS.length];
+    }
     const DEFAULT_STARTER_GROUPS = [
-      { id: 'col_starter_friday', starterKey: 'friday-meals', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'השולחן שכולם מחכים לו', icon: '🍽️', colorGradient: 'linear-gradient(135deg, #065f46 0%, #10b981 100%)' },
-      { id: 'col_starter_desserts', starterKey: 'weekly-desserts', slug: 'starter-desserts', name: 'קינוחים של פעם בשבוע', subtitle: 'מתוק בלי רגשי אשמה', icon: '🍰', colorGradient: 'linear-gradient(135deg, #9d174d 0%, #ec4899 100%)' },
-      { id: 'col_starter_wife_healthy', starterKey: 'my-dear-wife', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)' },
-      { id: 'col_starter_quick15', starterKey: 'quick-busy-day', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתה גיבור', icon: '⚡', colorGradient: 'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)' }
+      { id: 'col_starter_friday', starterKey: 'friday-meals', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'השולחן שכולם מחכים לו', icon: '🍽️', colorGradient: 'var(--group-tone-1)' },
+      { id: 'col_starter_desserts', starterKey: 'weekly-desserts', slug: 'starter-desserts', name: 'קינוחים של פעם בשבוע', subtitle: 'מתוק בלי רגשי אשמה', icon: '🍰', colorGradient: 'var(--group-tone-2)' },
+      { id: 'col_starter_wife_healthy', starterKey: 'my-dear-wife', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'var(--group-tone-3)' },
+      { id: 'col_starter_quick15', starterKey: 'quick-busy-day', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתה גיבור', icon: '⚡', colorGradient: 'var(--group-tone-4)' }
     ];
     const STARTER_KEY_BY_NAME = new Map(
       DEFAULT_STARTER_GROUPS.map((sg) => [sg.name.trim().toLowerCase(), sg.starterKey])
@@ -14258,18 +14315,18 @@
         name: 'ללא קבוצה',
         subtitle: 'מחכים לבית חדש',
         icon: '📂',
-        colorGradient: 'linear-gradient(135deg, #475569 0%, #64748b 100%)',
+        colorGradient: 'var(--group-tone-2)',
         recipeCount: uncategorizedRecipes.length,
         _recipes: uncategorizedRecipes
       };
 
       const isReady = Boolean(collectionsDataHydrated);
       const cards = [uncategorizedCard, ...curatedCols, ...personalCols];
-      const buildCardRenderItem = (c) => {
+      const buildCardRenderItem = (c, idx = 0) => {
         const collage = isReady ? buildCollectionCollageHtml(c.id, c._recipes || []) : { key: 'hydrating', html: '' };
         const sig = [c.id, c.name, c.subtitle || '', isReady ? c.recipeCount : '...', collage.key].join('::');
         const html = `
-          <button type="button" class="collection-card${isReady ? '' : ' is-hydrating'}" style="background:${escapeHtml(c.colorGradient || 'linear-gradient(135deg,#065f46,#10b981)')};" onclick="openCollectionDetail('${escapeHtml(c.id)}', '${escapeHtml(c.scope)}')">
+          <button type="button" class="collection-card${isReady ? '' : ' is-hydrating'}" style="background:${escapeHtml(getGroupToneByIndex(idx, c.id))};" onclick="openCollectionDetail('${escapeHtml(c.id)}', '${escapeHtml(c.scope)}')">
             ${collage.html}
             <div class="collection-card-content">
               ${isReady && !collage.html ? `<div class="collection-card-icon">${escapeHtml(c.icon || '🍽️')}</div>` : ''}
@@ -14473,7 +14530,7 @@
         const ids = new Set(col?.recipeIds || []);
         recipes = (savedRecipes || []).filter((r) => r && ids.has(r.id));
       } else {
-        col = { id: '__uncategorized__', name: 'ללא קבוצה', subtitle: 'מחכים לבית חדש', icon: '📂', colorGradient: 'linear-gradient(135deg,#475569,#64748b)' };
+        col = { id: '__uncategorized__', name: 'ללא קבוצה', subtitle: 'מחכים לבית חדש', icon: '📂', colorGradient: 'var(--group-tone-2)' };
         const assigned = new Set();
         (userCollections || []).forEach((c) => (c.recipeIds || []).forEach((id) => assigned.add(id)));
         recipes = (savedRecipes || []).filter((r) => r && r.id && !assigned.has(r.id));
@@ -14552,7 +14609,7 @@
       }
 
       detailSec.innerHTML = `
-        <div class="collection-detail-header" id="collection-detail-header" style="background:${escapeHtml(col.colorGradient || 'linear-gradient(135deg,#065f46,#10b981)')};">
+        <div class="collection-detail-header" id="collection-detail-header" style="background:${escapeHtml(getGroupToneByIndex(userCollections.findIndex(u => u && u.id === col.id), col.id))};">
           <button type="button" class="collection-detail-back-btn" onclick="closeCollectionDetail()" aria-label="חזרה לקבוצות" title="חזרה לקבוצות">→</button>
           <div class="collection-detail-title-wrap">
             <span class="collection-detail-emoji" aria-hidden="true">${escapeHtml(col.icon || '🍽️')}</span>
@@ -14596,11 +14653,11 @@
       const brand = showcaseState.ownerBranding || {};
       const slug = currentRecipe.__curatedSlug || '';
       const bar = document.createElement('div');
-      bar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:rgba(5,150,105,0.1); border:1px solid rgba(5,150,105,0.28); border-radius:14px; padding:10px 14px; margin-bottom:14px;';
+      bar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:rgba(163, 51, 70,0.1); border:1px solid rgba(163, 51, 70,0.28); border-radius:14px; padding:10px 14px; margin-bottom:14px;';
       bar.innerHTML = `
         <span style="font-weight:800; color:var(--primary); font-size:0.86rem;">${escapeHtml(brand.ownerBadgeEmoji || '👨‍🍳')} ${escapeHtml(brand.ownerLogoText || 'מהמטבח של הבעלים')}</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" onclick="saveCuratedRecipeToMyBook()" style="background:#059669; color:#fff; border:none; border-radius:10px; padding:6px 12px; font-family:inherit; font-weight:800; font-size:0.82rem; cursor:pointer;">💾 שמור לספר שלי</button>
+          <button type="button" onclick="saveCuratedRecipeToMyBook()" style="background:var(--primary); color:var(--surface); border:none; border-radius:10px; padding:6px 12px; font-family:inherit; font-weight:800; font-size:0.82rem; cursor:pointer;">💾 שמור לספר שלי</button>
           ${slug ? `<button type="button" onclick="copyCuratedPublicUrl('${escapeHtml(slug)}')" style="background:var(--surface); color:var(--primary); border:1px solid var(--primary); border-radius:10px; padding:6px 10px; font-family:inherit; font-weight:800; font-size:0.8rem; cursor:pointer;">🔗 קישור ציבורי</button>` : ''}
         </div>
       `;
@@ -14639,7 +14696,7 @@
       if (existingModal) existingModal.remove();
       const div = document.createElement('div');
       div.id = 'user-col-create-modal';
-      div.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
+      div.style.cssText = 'position:fixed; inset:0; background:rgba(51, 44, 41,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
       div.innerHTML = `
         <div style="background:var(--surface-card); color:var(--text); border:1px solid var(--border); border-radius:18px; padding:18px; width:min(380px,100%); text-align:right;">
           <h3 style="margin-bottom:10px; color:var(--primary);">➕ קבוצת מתכונים חדשה</h3>
@@ -14665,13 +14722,7 @@
     }
 
     async function createUserCollection({ name, subtitle, icon, recipeIds = [] }) {
-      const gradients = [
-        'linear-gradient(135deg, #065f46 0%, #10b981 100%)',
-        'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)',
-        'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)',
-        'linear-gradient(135deg, #6b21a8 0%, #a855f7 100%)'
-      ];
-      const colorGradient = gradients[userCollections.length % gradients.length];
+      const colorGradient = getGroupToneByIndex(userCollections.length, '');
       let created = {
         id: 'col_usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         slug: 'col-' + Date.now(),
@@ -14712,7 +14763,7 @@
       div.id = 'user-col-rename-modal';
       div.setAttribute('role', 'dialog');
       div.setAttribute('aria-modal', 'true');
-      div.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
+      div.style.cssText = 'position:fixed; inset:0; background:rgba(51, 44, 41,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
       div.innerHTML = `
         <div style="background:var(--surface-card); color:var(--text); border:1px solid var(--border); border-radius:18px; padding:18px; width:min(380px,100%); text-align:right;">
           <h3 style="margin-bottom:10px; color:var(--primary);">✏️ עריכת קבוצה</h3>
@@ -14842,7 +14893,7 @@
       modal.id = 'recipe-assign-col-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.style.cssText = 'position:fixed; inset:0; background:rgba(51, 44, 41,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
       const renderModal = () => {
         const chipsHtml = (userCollections || []).map((c) => `
           <button type="button" class="collection-chip-pick ${selected.has(c.id) ? 'selected' : ''}" data-col-id="${escapeHtml(c.id)}" style="min-height:40px;">

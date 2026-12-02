@@ -42,12 +42,51 @@ export function renderRevokedShareHtml(options?: { notFound?: boolean; baseUrl?:
   <meta property="og:title" content="${escapeHtml(title)} - ספר המתכונים שלי" />
   <meta property="og:description" content="קישור זה אינו זמין יותר לצפייה." />
   <meta property="og:image" content="${escapeHtml(baseUrl)}/icon-512.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #F5EFE6;
+      --surface: #FCFAF6;
+      --surface-card: #FCFAF6;
+      --line: #D8C4AE;
+      --border: #D8C4AE;
+      --text: #332C29;
+      --text-2: #6B4636;
+      --text-muted: #6B4636;
+      --primary: #A33346;
+      --primary-hover: #8E2A3B;
+      --primary-press: #7A2231;
+      --on-primary: #FCFAF6;
+      --accent: #6B4636;
+      --danger: #B3261E;
+      --success: #4A662E;
+      --warning: #8F5B10;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.08);
+    }
+    html.dark-theme,
+    body.dark-theme {
+      --bg: #1E1917;
+      --surface: #26201D;
+      --surface-card: #302824;
+      --line: #4A3E38;
+      --border: #4A3E38;
+      --text: #F5EFE6;
+      --text-2: #D2B8A3;
+      --text-muted: #D2B8A3;
+      --primary: #C84B60;
+      --primary-hover: #B33C50;
+      --primary-press: #9B3042;
+      --on-primary: #FCFAF6;
+      --accent: #D2B8A3;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.14);
+    }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
+      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       display: flex;
       min-height: 100vh;
       align-items: center;
@@ -58,26 +97,27 @@ export function renderRevokedShareHtml(options?: { notFound?: boolean; baseUrl?:
     .card {
       max-width: 440px;
       width: 100%;
-      background: #ffffff;
+      background: var(--surface-card);
       border-radius: 20px;
       padding: 28px 24px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--shadow);
       text-align: center;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
     }
     .icon { font-size: 42px; margin-bottom: 12px; }
-    h1 { font-size: 22px; margin: 0 0 10px; color: #0f172a; }
-    p { font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px; }
+    h1 { font-family: 'Frank Ruhl Libre', 'Heebo', serif; font-size: 24px; font-weight: 700; margin: 0 0 10px; color: var(--text); }
+    p { font-size: 14px; line-height: 1.6; color: var(--text-2); margin: 0 0 20px; }
     .btn {
       display: inline-block;
-      background: #059669;
-      color: #fff;
+      background: var(--primary);
+      color: var(--on-primary);
       text-decoration: none;
       padding: 12px 22px;
       border-radius: 12px;
       font-weight: 700;
       font-size: 14px;
     }
+    .btn:hover { background: var(--primary-hover); }
   </style>
 </head>
 <body>
@@ -150,13 +190,56 @@ export function renderPublicShareHtml(params: {
   <meta property="og:title" content="${escapeHtml(ogTitle)}" />
   <meta property="og:description" content="${escapeHtml(ogDesc)}" />
   <meta property="og:image" content="${escapeHtml(ogImage)}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #F5EFE6;
+      --surface: #FCFAF6;
+      --surface-card: #FCFAF6;
+      --line: #D8C4AE;
+      --border: #D8C4AE;
+      --text: #332C29;
+      --text-2: #6B4636;
+      --text-muted: #6B4636;
+      --primary: #A33346;
+      --primary-hover: #8E2A3B;
+      --primary-press: #7A2231;
+      --on-primary: #FCFAF6;
+      --accent: #6B4636;
+      --danger: #B3261E;
+      --success: #4A662E;
+      --warning: #8F5B10;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.08);
+      --surface-soft: #EFE6D8;
+      --topbar-bg: rgba(252, 250, 246, 0.94);
+    }
+    html.dark-theme,
+    body.dark-theme {
+      --bg: #1E1917;
+      --surface: #26201D;
+      --surface-card: #302824;
+      --line: #4A3E38;
+      --border: #4A3E38;
+      --text: #F5EFE6;
+      --text-2: #D2B8A3;
+      --text-muted: #D2B8A3;
+      --primary: #C84B60;
+      --primary-hover: #B33C50;
+      --primary-press: #9B3042;
+      --on-primary: #FCFAF6;
+      --accent: #D2B8A3;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.14);
+      --surface-soft: #302824;
+      --topbar-bg: rgba(38, 32, 29, 0.94);
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
+      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       direction: rtl;
       padding-bottom: 96px;
     }
@@ -164,21 +247,21 @@ export function renderPublicShareHtml(params: {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255,255,255,0.94);
+      background: var(--topbar-bg);
       backdrop-filter: blur(8px);
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { font-weight: 800; font-size: 15px; color: #065f46; display: flex; align-items: center; gap: 6px; }
+    .brand { font-weight: 700; font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 6px; }
     .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .notice-bar {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
       border-radius: 12px;
       padding: 10px 14px;
       font-size: 13px;
@@ -190,10 +273,10 @@ export function renderPublicShareHtml(params: {
       flex-wrap: wrap;
     }
     .card {
-      background: #ffffff;
+      background: var(--surface-card);
       border-radius: 18px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
       overflow: hidden;
       margin-bottom: 16px;
     }
@@ -202,18 +285,19 @@ export function renderPublicShareHtml(params: {
       max-height: 280px;
       object-fit: cover;
       display: block;
-      background: #e2e8f0;
+      background: var(--surface-soft);
     }
     .card-body { padding: 18px; }
-    h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
-    h2 { margin: 18px 0 10px; font-size: 17px; color: #0f172a; }
-    .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #475569; margin-bottom: 12px; }
-    .pill { background: #f1f5f9; border-radius: 999px; padding: 4px 10px; font-weight: 600; }
+    h1 { font-family: 'Frank Ruhl Libre', 'Heebo', serif; margin: 0 0 8px; font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--text); }
+    h2 { margin: 18px 0 10px; font-size: 17px; color: var(--text); }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+    .pill { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-weight: 600; color: var(--text-2); }
     .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .btn {
       border: none;
       border-radius: 12px;
       padding: 11px 16px;
+      font-family: inherit;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
@@ -221,24 +305,27 @@ export function renderPublicShareHtml(params: {
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: background-color 0.15s ease;
     }
-    .btn-primary { background: #059669; color: #fff; }
-    .btn-secondary { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
-    .btn-danger-text { background: transparent; color: #64748b; font-size: 12px; padding: 6px 10px; }
+    .btn-primary { background: var(--primary); color: var(--on-primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { background: var(--primary-press); }
+    .btn-secondary { background: rgba(163, 51, 70, 0.10); color: var(--primary); border: 1px solid var(--border); }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger-text { background: transparent; color: var(--text-muted); font-size: 12px; padding: 6px 10px; }
     .ing-list, .step-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
     .ing-item {
       padding: 10px 12px;
-      background: #f8fafc;
+      background: var(--bg);
       border-radius: 10px;
       font-size: 14px;
-      border: 1px solid #f1f5f9;
+      border: 1px solid var(--border);
     }
     .step-item {
       padding: 12px;
-      background: #f8fafc;
+      background: var(--bg);
       border-radius: 12px;
-      border: 1px solid #f1f5f9;
+      border: 1px solid var(--border);
       display: flex;
       gap: 10px;
       font-size: 14px;
@@ -248,8 +335,8 @@ export function renderPublicShareHtml(params: {
       width: 26px;
       height: 26px;
       border-radius: 999px;
-      background: #059669;
-      color: #fff;
+      background: var(--primary);
+      color: var(--on-primary);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -261,65 +348,70 @@ export function renderPublicShareHtml(params: {
       width: 100%;
       padding: 11px 14px;
       border-radius: 12px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border);
+      font-family: inherit;
       font-size: 14px;
       margin-bottom: 14px;
-      background: #fff;
+      background: var(--surface);
+      color: var(--text);
     }
     .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
     .book-card {
-      background: #fff;
+      background: var(--surface-card);
       border-radius: 14px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
       overflow: hidden;
       cursor: pointer;
       display: flex;
       flex-direction: column;
     }
-    .book-card img { width: 100%; height: 130px; object-fit: cover; background: #e2e8f0; }
+    .book-card img { width: 100%; height: 130px; object-fit: cover; background: var(--surface-soft); }
     .book-card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      position: fixed; inset: 0; background: rgba(51, 44, 41, 0.55);
       z-index: 50; display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
       width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
-      background: #fff; border-radius: 20px 20px 0 0; padding: 14px;
+      background: var(--surface); color: var(--text); border-radius: 20px 20px 0 0; padding: 14px;
+      border-top: 1px solid var(--border);
     }
     .banner-inapp {
-      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+      background: rgba(143, 91, 16, 0.12); border: 1px solid rgba(143, 91, 16, 0.35); color: var(--warning);
       border-radius: 12px; padding: 12px; font-size: 13px; margin-top: 12px; display: none;
     }
     .disclosure {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 8px 12px; font-size: 12px; color: #475569; margin: 10px 0;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 12px; color: var(--text-2); margin: 10px 0;
     }
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      background: var(--text); color: var(--surface); padding: 10px 18px; border-radius: 999px;
       font-size: 13px; font-weight: 600; z-index: 80; display: none;
+      box-shadow: 0 4px 16px rgba(51, 44, 41, 0.14);
     }
     .save-blocking-overlay {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);
+      position: fixed; inset: 0; background: rgba(51, 44, 41, 0.65); backdrop-filter: blur(4px);
       z-index: 99999; display: none; align-items: center; justify-content: center; pointer-events: all; padding: 20px;
     }
     .save-blocking-overlay.open { display: flex; }
     .save-blocking-card {
-      background: #fff; border-radius: 18px; padding: 24px 22px; max-width: 340px; width: 100%;
-      text-align: center; box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28); border: 1px solid #e2e8f0;
+      background: var(--surface); border-radius: 18px; padding: 24px 22px; max-width: 340px; width: 100%;
+      text-align: center; box-shadow: 0 12px 32px rgba(51, 44, 41, 0.14); border: 1px solid var(--border);
     }
     .save-spinner {
-      width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid #d1fae5;
-      border-top-color: #059669; border-radius: 50%; animation: shareSpin 0.8s linear infinite;
+      width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid var(--border);
+      border-top-color: var(--primary); border-radius: 50%; animation: shareSpin 0.8s linear infinite;
     }
     @keyframes shareSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div class="brand">📖 ספר המתכונים שלי <span style="font-size:11px;font-weight:500;color:#64748b">(קריאה בלבד)</span></div>
-    <a href="/app" style="font-size:13px;font-weight:700;color:#059669;text-decoration:none">פתיחת האפליקציה</a>
+    <div class="brand">📖 ספר המתכונים שלי <span style="font-size:11px;font-weight:500;color:var(--text-muted)">(קריאה בלבד)</span></div>
+    <a href="/app" style="font-size:13px;font-weight:700;color:var(--primary);text-decoration:none">פתיחת האפליקציה</a>
   </div>
 
   <div class="container">
@@ -364,7 +456,7 @@ export function renderPublicShareHtml(params: {
         <h2 style="margin:0;">🚩 דיווח על תוכן</h2>
         <button class="btn btn-outline" style="padding:6px 10px;" onclick="closeReportModal()">סגירה</button>
       </div>
-      <p style="font-size:13px;color:#475569;margin-top:0;">נתקלת בתוכן פוגעני, הפרת זכויות יוצרים או קישור לא תקין? דווח/י לצוות האתר:</p>
+      <p style="font-size:13px;color:var(--text-2);margin-top:0;">נתקלת בתוכן פוגעני, הפרת זכויות יוצרים או קישור לא תקין? דווח/י לצוות האתר:</p>
       <select id="report-reason" class="search-box" style="margin-bottom:10px;">
         <option value="copyright">הפרת זכויות יוצרים</option>
         <option value="inappropriate">תוכן לא הולם / פוגעני</option>
@@ -379,8 +471,8 @@ export function renderPublicShareHtml(params: {
   <div id="save-blocking-loader" class="save-blocking-overlay" role="alertdialog" aria-modal="true" aria-live="polite">
     <div class="save-blocking-card">
       <div class="save-spinner"></div>
-      <div id="save-loader-title" style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px;">⏳ שומר לספר המתכונים שלך...</div>
-      <div id="save-loader-sub" style="font-size:13px;color:#475569;line-height:1.5;">מעתיק ומסנכרן את המתכונים לחשבון שלך. אנא המתינו...</div>
+      <div id="save-loader-title" style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:6px;">⏳ שומר לספר המתכונים שלך...</div>
+      <div id="save-loader-sub" style="font-size:13px;color:var(--text-2);line-height:1.5;">מעתיק ומסנכרן את המתכונים לחשבון שלך. אנא המתינו...</div>
     </div>
   </div>
 
@@ -1036,7 +1128,7 @@ export function renderPublicShareHtml(params: {
       const ings = (recipe.ingredients || []).map(ing => {
         const toTaste = ing.qtyMode === 'to_taste' || String(ing.amount || '') === 'לפי הטעם';
         const txt = toTaste
-          ? esc(ing.name) + ' <span style="color:#64748b">(לפי הטעם)</span>'
+          ? esc(ing.name) + ' <span style="color:var(--text-muted)">(לפי הטעם)</span>'
           : esc([ing.amount, ing.unit, ing.name].filter(Boolean).join(' '));
         return '<li class="ing-item">' + txt + '</li>';
       }).join('');
@@ -1050,7 +1142,7 @@ export function renderPublicShareHtml(params: {
       }
 
       const attribution = recipe.sourceUrl && isSafeShareHttpUrl(recipe.sourceUrl)
-        ? '<a href="' + esc(recipe.sourceUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#059669;text-decoration:none;">🔗 מקור המתכון המקורי</a>'
+        ? '<a href="' + esc(recipe.sourceUrl) + '" target="_blank" rel="noopener noreferrer" style="color:var(--primary);text-decoration:none;">🔗 מקור המתכון המקורי</a>'
         : '';
 
       setTimeout(() => trackPublicEvent('ingredients_cta_viewed', { recipeId: recipe.id }), 150);
@@ -1067,7 +1159,7 @@ export function renderPublicShareHtml(params: {
               \${recipe.totalTimeMinutes ? '<span class="pill">⏱️ ' + recipe.totalTimeMinutes + ' דק׳</span>' : ''}
               \${attribution}
             </div>
-            \${recipe.description ? '<p style="font-size:14px;color:#475569;line-height:1.6;">' + esc(recipe.description) + '</p>' : ''}
+            \${recipe.description ? '<p style="font-size:14px;color:var(--text-2);line-height:1.6;">' + esc(recipe.description) + '</p>' : ''}
             <div class="cta-row">
               <button class="btn btn-primary" data-save-recipe-idx="\${SHARE_DATA.recipes.indexOf(recipe)}">📥 שמירה לספר שלי</button>
               <button class="btn btn-secondary" onclick="openBasketModal([\${SHARE_DATA.recipes.indexOf(recipe)}])">🛍️ קניית המצרכים</button>
@@ -1094,7 +1186,7 @@ export function renderPublicShareHtml(params: {
             \${r.imageUrl ? '<img src="' + esc(r.imageUrl) + '" alt="' + esc(r.title) + '" />' : ''}
             <div class="book-card-body">
               <div style="font-weight:700;font-size:15px;">\${esc(r.title)}</div>
-              <div style="font-size:12px;color:#64748b;">\${esc(r.category || 'כללי')} • \${(r.ingredients || []).length} מצרכים</div>
+              <div style="font-size:12px;color:var(--text-muted);">\${esc(r.category || 'כללי')} • \${(r.ingredients || []).length} מצרכים</div>
             </div>
           </div>\`;
       }).join('');
@@ -1103,7 +1195,7 @@ export function renderPublicShareHtml(params: {
         <div class="card">
           <div class="card-body">
             <h1>\${esc(SHARE_DATA.bookTitle || 'ספר מתכונים משותף')}</h1>
-            <p style="font-size:14px;color:#475569;margin-top:4px;">\${SHARE_DATA.recipes.length} מתכונים בגרסה המשותפת. תמיד בחינם לקריאה ולשמירה.</p>
+            <p style="font-size:14px;color:var(--text-2);margin-top:4px;">\${SHARE_DATA.recipes.length} מתכונים בגרסה המשותפת. תמיד בחינם לקריאה ולשמירה.</p>
             <div class="cta-row">
               <button class="btn btn-primary" data-save-all="1">📥 שמירת הספר אצלי</button>
               <button class="btn btn-secondary" onclick="openBasketModal(SHARE_DATA.recipes.map((_,i)=>i))">🛍️ קניית כל המצרכים</button>
@@ -1111,7 +1203,7 @@ export function renderPublicShareHtml(params: {
           </div>
         </div>
         <input class="search-box" id="book-search-input" type="search" placeholder="🔍 חיפוש מתכון בתוך הספר המשותף..." value="\${esc(filterText || '')}" oninput="renderBookOverview(this.value)" />
-        <div class="book-grid">\${cards || '<div style="color:#64748b;padding:20px;">לא נמצאו מתכונים התואמים לחיפוש</div>'}</div>\`;
+        <div class="book-grid">\${cards || '<div style="color:var(--text-muted);padding:20px;">לא נמצאו מתכונים התואמים לחיפוש</div>'}</div>\`;
 
       const inp = document.getElementById('book-search-input');
       if (inp && filterText) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
@@ -1333,7 +1425,7 @@ export function renderPublicShareHtml(params: {
         if (data.alreadySaved && data.savedCount === 0 && !forceDuplicate) {
           window.__lastSaveParams = { recipeIds, label };
           document.getElementById('save-modal-body').innerHTML = \`
-            <p style="font-size:14px;color:#334155;">המתכון כבר שמור בספר שלך.</p>
+            <p style="font-size:14px;color:var(--text-2);">המתכון כבר שמור בספר שלך.</p>
             <div class="cta-row">
               <a class="btn btn-primary" href="/app">פתיחה בספר שלי</a>
               <button class="btn btn-outline" id="btn-force-duplicate-save">שמירת עותק נוסף</button>
@@ -1359,8 +1451,8 @@ export function renderPublicShareHtml(params: {
         }
         showToast('✅ נשמר בהצלחה בספר המתכונים שלך!');
         document.getElementById('save-modal-body').innerHTML = \`
-          <p style="font-size:15px;font-weight:700;color:#059669;margin-top:0;">✅ נשמרו \${Number(data.savedCount || 0)} מתכונים לספר שלך בהצלחה!</p>
-          <p style="font-size:13px;color:#475569;">המתכונים זמינים עכשיו בספר המתכונים שלך בחינם וללא ניצול מכסה.</p>
+          <p style="font-size:15px;font-weight:700;color:var(--success);margin-top:0;">✅ נשמרו \${Number(data.savedCount || 0)} מתכונים לספר שלך בהצלחה!</p>
+          <p style="font-size:13px;color:var(--text-2);">המתכונים זמינים עכשיו בספר המתכונים שלך בחינם וללא ניצול מכסה.</p>
           <div class="cta-row">
             <a class="btn btn-primary" href="/app">📖 מעבר לספר המתכונים שלי</a>
             <button class="btn btn-outline" onclick="closeSaveModal()">המשך קריאה כאן</button>
@@ -1884,8 +1976,8 @@ export function renderPublicShareHtml(params: {
       const merchantCardsHtml = enabledMerchants.length > 0
         ? '<div style="margin:10px 0;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
-            '<div style="font-size:13px;font-weight:800;color:#064e3b;">1. בחירת רשת שיווק:</div>' +
-            '<button type="button" onclick="basketShowChainDetails=!basketShowChainDetails;renderBasketBody();" style="background:transparent;border:none;color:#047857;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' +
+            '<div style="font-size:13px;font-weight:800;color:var(--accent);">1. בחירת רשת שיווק:</div>' +
+            '<button type="button" onclick="basketShowChainDetails=!basketShowChainDetails;renderBasketBody();" style="background:transparent;border:none;color:var(--primary);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' +
               (basketShowChainDetails ? 'הסתר מידע נוסף ▴' : 'למידע נוסף ▾') +
             '</button>' +
           '</div>' +
@@ -1895,28 +1987,28 @@ export function renderPublicShareHtml(params: {
             const st = computeChainStats(m);
             const showCheapest = m.isCheapest && st.isCompleteBasket;
             const priceLine = st.matchedCount > 0
-              ? '<span style="font-size:13px;font-weight:900;color:' + (isSel ? '#6ee7b7' : '#059669') + ';">~₪' + st.purchasableTotal.toFixed(0) + '</span>' +
+              ? '<span style="font-size:13px;font-weight:900;color:' + (isSel ? 'var(--on-primary)' : 'var(--primary)') + ';">~₪' + st.purchasableTotal.toFixed(0) + '</span>' +
                 '<span style="font-size:10px;font-weight:700;opacity:0.88;">' + (showCheapest ? '🏆 הכי משתלם' : (st.isCompleteBasket ? (st.matchedCount + '/' + st.totalCount + ' זוהו') : ('חלקי ' + st.matchedCount + '/' + st.totalCount))) + '</span>'
               : '<span style="font-size:11px;opacity:0.82;">העברה מהירה</span>';
             return '<button type="button" data-select-merchant="' + esc(m.id) + '" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;width:100%;min-width:0;padding:8px 5px;border-radius:11px;cursor:pointer;' +
-              (isSel ? 'background:#064e3b;color:#fff;border:2px solid #059669;box-shadow:0 2px 6px rgba(5,150,105,0.22);' : 'background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;') + '">' +
+              (isSel ? 'background:var(--primary);color:var(--on-primary);border:2px solid var(--primary-hover);box-shadow:0 2px 6px rgba(51,44,41,0.14);' : 'background:var(--surface);color:var(--text);border:1.5px solid var(--border);') + '">' +
               '<span style="font-size:13px;font-weight:900;line-height:1.2;">' + (isSel ? '✓ ' : '') + esc(m.displayName) + '</span>' +
               priceLine +
             '</button>';
           }).join('') +
           '</div>' +
           (basketShowChainDetails
-            ? '<div style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;font-size:12px;color:#334155;line-height:1.5;">' +
+            ? '<div style="margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:12px;color:var(--text-2);line-height:1.5;">' +
               (activeMerchant && activeStats
-                ? '<div style="font-weight:900;color:#0f172a;margin-bottom:4px;">פירוט אומדן עבור ' + esc(activeMerchant.displayName) + ':</div>' +
+                ? '<div style="font-weight:900;color:var(--text);margin-bottom:4px;">פירוט אומדן עבור ' + esc(activeMerchant.displayName) + ':</div>' +
                   (activeStats.matchedCount > 0
                     ? '<div>• <strong>אומדן קנייה בקופה:</strong> ~₪' + activeStats.purchasableTotal.toFixed(2) + ' (' + activeStats.matchedCount + ' מתוך ' + activeStats.totalCount + ' מצרכים זוהו)</div>' +
                       '<div>• <strong>עלות יחסית למתכון:</strong> ~₪' + activeStats.consumptionTotal.toFixed(2) + '</div>'
                     : '<div>• זמין להעברת רשימה מרוכזת ישירות לאתר הרשת.</div>') +
-                  (activeStats.missingItems.length > 0 ? '<div style="color:#b45309;font-weight:700;margin-top:3px;">• חסר באומדן (לא נכלל בסכום): ' + esc(activeStats.missingItems.join(', ')) + '</div>' : '') +
-                  '<hr style="border:none;border-top:1px solid #e2e8f0;margin:7px 0;">'
+                  (activeStats.missingItems.length > 0 ? '<div style="color:var(--warning);font-weight:700;margin-top:3px;">• חסר באומדן (לא נכלל בסכום): ' + esc(activeStats.missingItems.join(', ')) + '</div>' : '') +
+                  '<hr style="border:none;border-top:1px solid var(--border);margin:7px 0;">'
                 : '') +
-              '<div style="font-size:11px;color:#475569;">ℹ️ ' + esc(PUBLIC_PROVENANCE_NOTE_HE) + ' • 🔗 ' + esc((activeMerchant && activeMerchant.disclosureText) || SHARE_DATA.defaultDisclosureText) + '</div>' +
+              '<div style="font-size:11px;color:var(--text-2);">ℹ️ ' + esc(PUBLIC_PROVENANCE_NOTE_HE) + ' • 🔗 ' + esc((activeMerchant && activeMerchant.disclosureText) || SHARE_DATA.defaultDisclosureText) + '</div>' +
               '</div>'
             : '') +
           '</div>'
@@ -1929,22 +2021,22 @@ export function renderPublicShareHtml(params: {
       }) : null;
 
       const handoffCardHtml = activeMerchant ? \`
-        <div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:14px;padding:11px 12px;margin-bottom:12px;">
+        <div style="background:var(--bg);border:1.5px solid var(--primary);border-radius:14px;padding:11px 12px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-            <div style="font-size:14px;font-weight:900;color:#065f46;">2. העברה ל-\${esc(activeMerchant.displayName)}</div>
-            \${guide ? '<button type="button" onclick="basketShowHandoffDetails=!basketShowHandoffDetails;renderBasketBody();" style="background:transparent;border:none;color:#047857;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' + (basketShowHandoffDetails ? 'הסתר הסבר מפורט ▴' : 'להסבר מפורט ▾') + '</button>' : ''}
+            <div style="font-size:14px;font-weight:900;color:var(--accent);">2. העברה ל-\${esc(activeMerchant.displayName)}</div>
+            \${guide ? '<button type="button" onclick="basketShowHandoffDetails=!basketShowHandoffDetails;renderBasketBody();" style="background:transparent;border:none;color:var(--primary);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">' + (basketShowHandoffDetails ? 'הסתר הסבר מפורט ▴' : 'להסבר מפורט ▾') + '</button>' : ''}
           </div>
-          <div style="font-size:12px;color:#0f172a;line-height:1.4;margin-bottom:9px;">
+          <div style="font-size:12px;color:var(--text);line-height:1.4;margin-bottom:9px;">
             העתיקו את הרשימה הנקייה בלחיצה אחת והדביקו בכלי הקנייה המהירה של \${esc(activeMerchant.displayName)}.
           </div>
           \${(guide && basketShowHandoffDetails) ? \`
-            <div style="background:#fff;border:1px solid #a7f3d0;border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:12px;line-height:1.5;">
-              <div style="font-weight:900;color:#047857;margin-bottom:3px;">🧭 נתיב בחנות: \${esc(guide.menuPathHe)}</div>
-              <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">\${esc(guide.summaryHe)}</div>
-              <ol style="margin:0 0 6px;padding-right:18px;color:#334155;font-size:11px;">
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:12px;line-height:1.5;">
+              <div style="font-weight:900;color:var(--primary);margin-bottom:3px;">🧭 נתיב בחנות: \${esc(guide.menuPathHe)}</div>
+              <div style="font-weight:700;color:var(--text);margin-bottom:4px;">\${esc(guide.summaryHe)}</div>
+              <ol style="margin:0 0 6px;padding-right:18px;color:var(--text-2);font-size:11px;">
                 \${(guide.stepsHe || []).map(st => '<li>' + esc(st) + '</li>').join('')}
               </ol>
-              <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:800;">
+              <div style="background:rgba(143,91,16,0.12);border:1px solid rgba(143,91,16,0.35);color:var(--warning);border-radius:6px;padding:6px 8px;font-size:11px;font-weight:800;">
                 ⚠️ \${esc(PUBLIC_QTY_REMINDER_HE)}
               </div>
             </div>
@@ -1967,16 +2059,16 @@ export function renderPublicShareHtml(params: {
           </div>
 
           \${scopedFeedback ? \`
-            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:12px;font-weight:700;background:\${scopedFeedback.tone === 'success' ? '#d1fae5' : (scopedFeedback.tone === 'warning' ? '#fef3c7' : '#fee2e2')};border:1px solid \${scopedFeedback.tone === 'success' ? '#059669' : (scopedFeedback.tone === 'warning' ? '#d97706' : '#dc2626')};color:#0f172a;">
+            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:12px;font-weight:700;background:\${scopedFeedback.tone === 'success' ? 'rgba(74,102,46,0.14)' : (scopedFeedback.tone === 'warning' ? 'rgba(143,91,16,0.14)' : 'rgba(179,38,30,0.14)')};border:1px solid \${scopedFeedback.tone === 'success' ? 'var(--success)' : (scopedFeedback.tone === 'warning' ? 'var(--warning)' : 'var(--danger)')};color:var(--text);">
               <div>\${esc(scopedFeedback.message)}</div>
               \${scopedFeedback.fallbackUrl ? '<a href="' + esc(scopedFeedback.fallbackUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-top:6px;width:100%;text-decoration:none;font-size:12px;">לחצו כאן לפתיחת ' + esc(activeMerchant.displayName) + ' ↗</a>' : ''}
             </div>
           \` : ''}
 
           \${basketShowPlainBox ? \`
-            <div style="margin-top:8px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">
-              <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:4px;">רשימה נקייה להדבקה בסופר (מצרך אחד בכל שורה, ללא כמויות):</div>
-              <textarea readonly rows="5" onclick="this.select()" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:6px;font-family:inherit;font-size:13px;background:#f8fafc;color:#0f172a;">\${esc(cleanStoreListText)}</textarea>
+            <div style="margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;">
+              <div style="font-size:11px;font-weight:800;color:var(--text-2);margin-bottom:4px;">רשימה נקייה להדבקה בסופר (מצרך אחד בכל שורה, ללא כמויות):</div>
+              <textarea readonly rows="5" onclick="this.select()" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;background:var(--bg);color:var(--text);">\${esc(cleanStoreListText)}</textarea>
             </div>
           \` : ''}
         </div>
@@ -2008,7 +2100,7 @@ export function renderPublicShareHtml(params: {
           : '';
 
         const altPillsHtml = (Array.isArray(item.alternatives) && item.alternatives.length >= 2 && !isExcluded)
-          ? '<div style="margin-top:6px;"><div style="font-size:11px;font-weight:800;color:#047857;margin-bottom:3px;">בחרו חלופה לקנייה:</div><div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          ? '<div style="margin-top:6px;"><div style="font-size:11px;font-weight:800;color:var(--primary);margin-bottom:3px;">בחרו חלופה לקנייה:</div><div style="display:flex;gap:5px;flex-wrap:wrap;">' +
             item.alternatives.map(alt => {
               const activeAlt = item.shoppingName === alt;
               return '<button type="button" class="btn ' + (activeAlt ? 'btn-primary' : 'btn-outline') + '" style="padding:4px 9px;font-size:11px;border-radius:99px;" data-basket-alt-id="' + esc(item.id) + '" data-basket-alt-val="' + esc(alt) + '">' + (activeAlt ? '✓ ' : '') + esc(alt) + '</button>';
@@ -2017,12 +2109,12 @@ export function renderPublicShareHtml(params: {
           : '';
 
         const editBoxHtml = isEditing
-          ? '<div style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">' +
+          ? '<div style="margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;">' +
               '<div style="font-size:11px;font-weight:800;margin-bottom:4px;">עריכת שם מצרך לסופר וכמות:</div>' +
-              '<input type="text" id="public-edit-name-' + esc(item.id) + '" value="' + esc(item.shoppingName) + '" placeholder="שם מצרך לסופר" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:6px;font-size:12px;" />' +
+              '<input type="text" id="public-edit-name-' + esc(item.id) + '" value="' + esc(item.shoppingName) + '" placeholder="שם מצרך לסופר" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:12px;background:var(--surface);color:var(--text);" />' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
-                '<input type="text" id="public-edit-amt-' + esc(item.id) + '" value="' + esc(item.amount !== null && item.amount !== undefined ? item.amount : '') + '" placeholder="כמות" style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;" />' +
-                '<input type="text" id="public-edit-unit-' + esc(item.id) + '" value="' + esc(item.unit || '') + '" placeholder="יחידה" style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;" />' +
+                '<input type="text" id="public-edit-amt-' + esc(item.id) + '" value="' + esc(item.amount !== null && item.amount !== undefined ? item.amount : '') + '" placeholder="כמות" style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text);" />' +
+                '<input type="text" id="public-edit-unit-' + esc(item.id) + '" value="' + esc(item.unit || '') + '" placeholder="יחידה" style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text);" />' +
               '</div>' +
               '<div style="display:flex;gap:6px;justify-content:flex-end;">' +
                 '<button type="button" class="btn btn-outline" style="padding:4px 9px;font-size:11px;" onclick="cancelEditBasketItem()">ביטול</button>' +
@@ -2032,18 +2124,18 @@ export function renderPublicShareHtml(params: {
           : '';
 
         return \`
-          <div style="padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:\${isExcluded ? '#f8fafc' : '#fff'};opacity:\${isExcluded ? '0.6' : '1'};">
+          <div style="padding:10px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:\${isExcluded ? 'var(--bg)' : 'var(--surface)'};opacity:\${isExcluded ? '0.6' : '1'};">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:800;font-size:14px;\${isExcluded ? 'text-decoration:line-through;' : ''}">
-                  \${esc(item.shoppingName)}\${item.displayQuantity ? ' • <span style="font-weight:700;color:#047857;">' + esc(item.displayQuantity) + '</span>' : ''}
+                  \${esc(item.shoppingName)}\${item.displayQuantity ? ' • <span style="font-weight:700;color:var(--primary);">' + esc(item.displayQuantity) + '</span>' : ''}
                 </div>
-                \${item.originalRecipeRequirement ? '<div style="font-size:11px;color:#64748b;margin-top:2px;">דרישת המתכון: ' + esc(item.originalRecipeRequirement) + '</div>' : ''}
-                \${(item.dietaryConstraints && item.dietaryConstraints.length > 0) ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">' + item.dietaryConstraints.map(dc => '<span style="background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;">🛡️ ' + esc(dc) + '</span>').join('') + '</div>' : ''}
-                \${reviewBadge ? '<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;margin-top:4px;display:inline-block;">' + esc(reviewBadge) + '</div>' : ''}
+                \${item.originalRecipeRequirement ? '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">דרישת המתכון: ' + esc(item.originalRecipeRequirement) + '</div>' : ''}
+                \${(item.dietaryConstraints && item.dietaryConstraints.length > 0) ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">' + item.dietaryConstraints.map(dc => '<span style="background:rgba(107,70,54,0.12);color:var(--accent);font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;">🛡️ ' + esc(dc) + '</span>').join('') + '</div>' : ''}
+                \${reviewBadge ? '<div style="background:rgba(143,91,16,0.12);border:1px solid rgba(143,91,16,0.35);color:var(--warning);font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;margin-top:4px;display:inline-block;">' + esc(reviewBadge) + '</div>' : ''}
                 \${altPillsHtml}
                 \${editBoxHtml}
-                <div style="font-size:11px;color:#059669;font-weight:700;margin-top:4px;">
+                <div style="font-size:11px;color:var(--success);font-weight:700;margin-top:4px;">
                   \${have ? 'סומן: יש בבית 🏠 (לא ייכלל ברשימה לסופר)' : (skipped ? 'דולג בהעברה זו ⏭️ (לא ייכלל ברשימה לסופר)' : (prodTitle ? '📦 התאמה בקטלוג: ' + esc(prodTitle) + esc(prodPrice) : 'לחיפוש ברשת: ' + esc(item.shoppingName)))}
                 </div>
               </div>
@@ -2063,8 +2155,8 @@ export function renderPublicShareHtml(params: {
       window.__currentBasketRecipeId = recipes[0]?.id || '';
 
       document.getElementById('basket-body').innerHTML = \`
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap;">
-          <span style="font-size:12px;font-weight:800;color:#0f172a;">🍽️ כמות מנות למתכון (מעדכן כמויות ואומדן):</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:800;color:var(--text);">🍽️ כמות מנות למתכון (מעדכן כמויות ואומדן):</span>
           <div style="display:flex;align-items:center;gap:8px;">
             <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:14px;font-weight:900;" onclick="adjustBasketServings(-1)">-</button>
             <span style="font-size:13px;font-weight:900;min-width:52px;text-align:center;">\${scaledServings} מנות</span>
@@ -2073,8 +2165,8 @@ export function renderPublicShareHtml(params: {
         </div>
         \${merchantCardsHtml}
         \${handoffCardHtml}
-        <div style="font-size:13px;font-weight:800;color:#064e3b;margin-bottom:6px;">3. בדיקת מצרכים, חלופות וכמויות לפני העברה (\${activeItems.length} פעילים מתוך \${items.length}):</div>
-        \${rowsHtml || '<div style="text-align:center;color:#64748b;padding:20px;">אין מצרכים ברשימה</div>'}
+        <div style="font-size:13px;font-weight:800;color:var(--accent);margin-bottom:6px;">3. בדיקת מצרכים, חלופות וכמויות לפני העברה (\${activeItems.length} פעילים מתוך \${items.length}):</div>
+        \${rowsHtml || '<div style="text-align:center;color:var(--text-muted);padding:20px;">אין מצרכים ברשימה</div>'}
       \`;
     }
 

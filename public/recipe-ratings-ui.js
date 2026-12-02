@@ -112,9 +112,9 @@ export function injectRecipeRatingsStyles() {
       direction: rtl;
       padding: 2px 7px;
       border-radius: 999px;
-      background: var(--surface-card, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
-      color: var(--text, #0f172a);
+      background: var(--surface, #FCFAF6);
+      border: 1px solid var(--line, #D8C4AE);
+      color: var(--text, #332C29);
       font-size: 0.76rem;
       font-weight: 700;
       line-height: 1.3;
@@ -124,9 +124,9 @@ export function injectRecipeRatingsStyles() {
 
     body.dark-theme .rr-card-badge,
     html.dark-theme .rr-card-badge {
-      background: var(--surface-card, #1e293b);
-      border-color: var(--border, #334155);
-      color: var(--text, #f8fafc);
+      background: var(--surface, #26201D);
+      border-color: var(--line, #4A3E38);
+      color: var(--text, #FCFAF6);
     }
 
     .rr-card-badge-star {
@@ -150,7 +150,7 @@ export function injectRecipeRatingsStyles() {
     .rr-card-badge-count {
       direction: ltr;
       unicode-bidi: isolate;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
@@ -158,22 +158,22 @@ export function injectRecipeRatingsStyles() {
     .rr-widget {
       direction: rtl;
       text-align: start;
-      background: var(--surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--surface, #FCFAF6);
+      border: 1px solid var(--line, #D8C4AE);
       border-radius: 14px;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      color: var(--text, #0f172a);
+      color: var(--text, #332C29);
       box-sizing: border-box;
     }
 
     body.dark-theme .rr-widget,
     html.dark-theme .rr-widget {
-      background: var(--surface, #0f172a);
-      border-color: var(--border, #334155);
-      color: var(--text, #f8fafc);
+      background: var(--surface, #26201D);
+      border-color: var(--line, #4A3E38);
+      color: var(--text, #FCFAF6);
     }
 
     .rr-widget *,
@@ -215,7 +215,7 @@ export function injectRecipeRatingsStyles() {
       unicode-bidi: isolate;
       font-size: 0.96rem;
       font-weight: 800;
-      color: var(--text, #0f172a);
+      color: var(--text, #332C29);
       font-variant-numeric: tabular-nums;
     }
 
@@ -224,14 +224,14 @@ export function injectRecipeRatingsStyles() {
       unicode-bidi: isolate;
       font-size: 0.84rem;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       font-variant-numeric: tabular-nums;
     }
 
     .rr-owner-note {
       font-size: 0.8rem;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
     }
 
     .rr-interactive-row {
@@ -265,12 +265,12 @@ export function injectRecipeRatingsStyles() {
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: var(--border, #cbd5e1);
+      color: var(--line, #D8C4AE);
       transition: transform 120ms ease, color 120ms ease, background-color 120ms ease;
     }
 
     .rr-star-btn:hover {
-      background: var(--surface-card, #f8fafc);
+      background: var(--bg, #F5EFE6);
     }
 
     .rr-star-btn:active {
@@ -278,7 +278,7 @@ export function injectRecipeRatingsStyles() {
     }
 
     .rr-star-btn:focus-visible {
-      outline: 2px solid var(--primary, #064e3b);
+      outline: 2px solid var(--primary, #A33346);
       outline-offset: 2px;
     }
 
@@ -318,11 +318,11 @@ export function injectRecipeRatingsStyles() {
     .rr-status-text {
       font-size: 0.82rem;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
     }
 
     .rr-status-text.is-own {
-      color: var(--primary, #064e3b);
+      color: var(--primary, #A33346);
       font-weight: 700;
     }
 
@@ -330,26 +330,26 @@ export function injectRecipeRatingsStyles() {
       appearance: none;
       -webkit-appearance: none;
       background: transparent;
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--line, #D8C4AE);
       border-radius: 8px;
       padding: 4px 10px;
       min-height: 30px;
       font-family: inherit;
       font-size: 0.76rem;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       cursor: pointer;
       transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
     }
 
     .rr-remove-btn:hover {
-      color: var(--text, #0f172a);
-      border-color: var(--text-muted, #64748b);
-      background: var(--surface-card, #f8fafc);
+      color: var(--text, #332C29);
+      border-color: var(--text-2, #6B4636);
+      background: var(--bg, #F5EFE6);
     }
 
     .rr-remove-btn:focus-visible {
-      outline: 2px solid var(--primary, #064e3b);
+      outline: 2px solid var(--primary, #A33346);
       outline-offset: 2px;
     }
 

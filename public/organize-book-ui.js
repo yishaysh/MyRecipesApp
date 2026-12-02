@@ -35,8 +35,8 @@ function injectStyles() {
     .ob-root {
       direction: rtl;
       text-align: start;
-      color: var(--text, #1f2937);
-      background: var(--surface, #f8fafc);
+      color: var(--text, #332C29);
+      background: var(--bg, #F5EFE6);
       display: flex;
       flex-direction: column;
       min-height: 100%;
@@ -60,8 +60,8 @@ function injectStyles() {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      background: var(--surface, #FCFAF6);
+      border: 1px solid var(--line, #D8C4AE);
       border-radius: 16px;
       padding: 14px 16px;
     }
@@ -82,9 +82,9 @@ function injectStyles() {
       min-height: 44px;
       padding-inline: 14px;
       border-radius: 12px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
-      background: var(--surface, transparent);
-      color: var(--text, inherit);
+      border: 1px solid var(--line, #D8C4AE);
+      background: var(--bg, #F5EFE6);
+      color: var(--text, #332C29);
       font-family: inherit;
       font-size: 0.92rem;
       font-weight: 600;
@@ -93,7 +93,7 @@ function injectStyles() {
     }
 
     .ob-back-btn:hover {
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #A33346);
     }
 
     .ob-back-btn:active {
@@ -105,14 +105,14 @@ function injectStyles() {
       font-size: 1.3rem;
       font-weight: 700;
       line-height: 1.3;
-      color: var(--text, inherit);
+      color: var(--text, #332C29);
     }
 
     .ob-subtitle {
       margin: 0;
       font-size: 0.9rem;
       line-height: 1.45;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
     }
 
     .ob-filter-chip {
@@ -123,10 +123,10 @@ function injectStyles() {
       gap: 8px;
       padding: 4px 12px 4px 6px;
       border-radius: 12px;
-      background: color-mix(in srgb, var(--primary, #e07a5f) 12%, transparent);
-      border: 1px solid color-mix(in srgb, var(--primary, #e07a5f) 32%, var(--border, rgba(148, 163, 184, 0.3)));
+      background: color-mix(in srgb, var(--primary, #A33346) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary, #A33346) 32%, var(--line, #D8C4AE));
       font-size: 0.86rem;
-      color: var(--text, inherit);
+      color: var(--text, #332C29);
       align-self: flex-start;
     }
 
@@ -134,9 +134,9 @@ function injectStyles() {
       min-height: 44px;
       padding-inline: 12px;
       border-radius: 10px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
-      background: var(--surface-card, var(--surface, #ffffff));
-      color: var(--primary, #e07a5f);
+      border: 1px solid var(--line, #D8C4AE);
+      background: var(--surface, #FCFAF6);
+      color: var(--primary, #A33346);
       font-family: inherit;
       font-size: 0.85rem;
       font-weight: 600;
@@ -145,7 +145,7 @@ function injectStyles() {
     }
 
     .ob-filter-clear-btn:hover {
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #A33346);
     }
 
     .ob-toolbar {
@@ -154,8 +154,8 @@ function injectStyles() {
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      background: var(--surface, #FCFAF6);
+      border: 1px solid var(--line, #D8C4AE);
       border-radius: 14px;
       padding: 8px 12px;
     }
@@ -171,9 +171,9 @@ function injectStyles() {
       min-height: 44px;
       padding-inline: 14px;
       border-radius: 10px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
-      background: var(--surface, transparent);
-      color: var(--text, inherit);
+      border: 1px solid var(--line, #D8C4AE);
+      background: var(--bg, #F5EFE6);
+      color: var(--text, #332C29);
       font-family: inherit;
       font-size: 0.88rem;
       font-weight: 600;
@@ -182,13 +182,13 @@ function injectStyles() {
     }
 
     .ob-tool-btn:hover {
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #A33346);
     }
 
     .ob-counter {
       font-size: 0.88rem;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       padding-inline: 4px;
     }
 
@@ -209,13 +209,13 @@ function injectStyles() {
       gap: 10px 12px;
       padding: 12px;
       border-radius: 14px;
-      background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      background: var(--surface, #FCFAF6);
+      border: 1px solid var(--line, #D8C4AE);
       transition: border-color 0.16s ease, background-color 0.16s ease, opacity 0.16s ease;
     }
 
     .ob-row.is-checked {
-      border-color: color-mix(in srgb, var(--primary, #e07a5f) 55%, var(--border, rgba(148, 163, 184, 0.3)));
+      border-color: color-mix(in srgb, var(--primary, #A33346) 55%, var(--line, #D8C4AE));
     }
 
     .ob-row.is-skipped {
@@ -240,7 +240,7 @@ function injectStyles() {
       width: 22px;
       height: 22px;
       margin: 0;
-      accent-color: var(--primary, #e07a5f);
+      accent-color: var(--primary, #A33346);
       cursor: pointer;
     }
 
@@ -250,8 +250,8 @@ function injectStyles() {
       height: 48px;
       border-radius: 10px;
       overflow: hidden;
-      background: var(--surface, rgba(148, 163, 184, 0.14));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+      background: var(--bg, #F5EFE6);
+      border: 1px solid var(--line, #D8C4AE);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -299,7 +299,7 @@ function injectStyles() {
       gap: 6px;
       font-size: 0.8rem;
       line-height: 1.35;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
     }
 
     .ob-reason {
@@ -316,15 +316,15 @@ function injectStyles() {
       font-size: 0.74rem;
       font-weight: 600;
       white-space: nowrap;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
-      background: var(--surface, transparent);
-      color: var(--text-muted, #64748b);
+      border: 1px solid var(--line, #D8C4AE);
+      background: var(--bg, #F5EFE6);
+      color: var(--text-2, #6B4636);
     }
 
     .ob-confidence.is-high {
-      border-color: color-mix(in srgb, var(--primary, #e07a5f) 45%, var(--border, rgba(148, 163, 184, 0.3)));
-      background: color-mix(in srgb, var(--primary, #e07a5f) 12%, transparent);
-      color: var(--primary, #e07a5f);
+      border-color: color-mix(in srgb, var(--primary, #A33346) 45%, var(--line, #D8C4AE));
+      background: color-mix(in srgb, var(--primary, #A33346) 12%, transparent);
+      color: var(--primary, #A33346);
     }
 
     .ob-select-wrap {
@@ -337,9 +337,9 @@ function injectStyles() {
       min-height: 44px;
       padding: 8px 12px;
       border-radius: 10px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
-      background: var(--surface, #ffffff);
-      color: var(--text, inherit);
+      border: 1px solid var(--line, #D8C4AE);
+      background: var(--surface, #FCFAF6);
+      color: var(--text, #332C29);
       font-family: inherit;
       font-size: 0.9rem;
       font-weight: 500;
@@ -348,9 +348,9 @@ function injectStyles() {
     }
 
     .ob-group-select:focus {
-      outline: 2px solid color-mix(in srgb, var(--primary, #e07a5f) 45%, transparent);
+      outline: 2px solid color-mix(in srgb, var(--primary, #A33346) 45%, transparent);
       outline-offset: 1px;
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #A33346);
     }
 
     .ob-sticky-bar {
@@ -363,9 +363,9 @@ function injectStyles() {
       padding: 10px 12px;
       margin-top: auto;
       border-radius: 16px;
-      background: color-mix(in srgb, var(--surface-card, var(--surface, #ffffff)) 94%, transparent);
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      background: color-mix(in srgb, var(--surface, #FCFAF6) 94%, transparent);
+      border: 1px solid var(--line, #D8C4AE);
+      box-shadow: 0 8px 24px rgba(51, 44, 41, 0.12);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -376,8 +376,8 @@ function injectStyles() {
       padding: 10px 18px;
       border-radius: 12px;
       border: none;
-      background: var(--primary, #e07a5f);
-      color: #ffffff;
+      background: var(--primary, #A33346);
+      color: var(--on-primary, #FCFAF6);
       font-family: inherit;
       font-size: 0.98rem;
       font-weight: 700;
@@ -407,22 +407,22 @@ function injectStyles() {
       gap: 10px;
       padding: 36px 20px;
       border-radius: 16px;
-      background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      background: var(--surface, #FCFAF6);
+      border: 1px solid var(--line, #D8C4AE);
     }
 
     .ob-empty-title {
       margin: 0;
       font-size: 1.2rem;
       font-weight: 700;
-      color: var(--text, inherit);
+      color: var(--text, #332C29);
     }
 
     .ob-empty-desc {
       margin: 0;
       font-size: 0.92rem;
       line-height: 1.5;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       max-width: 38ch;
     }
 
@@ -432,8 +432,8 @@ function injectStyles() {
       padding-inline: 20px;
       border-radius: 12px;
       border: none;
-      background: var(--primary, #e07a5f);
-      color: #ffffff;
+      background: var(--primary, #A33346);
+      color: var(--on-primary, #FCFAF6);
       font-family: inherit;
       font-size: 0.94rem;
       font-weight: 600;

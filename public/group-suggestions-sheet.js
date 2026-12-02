@@ -69,16 +69,16 @@ function ensureStylesInjected() {
       direction: rtl;
       text-align: start;
       font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--text, #0f172a);
-      background: var(--surface, #ffffff);
-      background: color-mix(in srgb, var(--surface, #ffffff) 88%, transparent);
+      color: var(--text, #332C29);
+      background: var(--surface, #FCFAF6);
+      background: color-mix(in srgb, var(--surface, #FCFAF6) 88%, transparent);
       -webkit-backdrop-filter: blur(18px) saturate(150%);
       backdrop-filter: blur(18px) saturate(150%);
-      border: 1px solid color-mix(in srgb, var(--border, #e2e8f0) 75%, transparent);
+      border: 1px solid color-mix(in srgb, var(--line, #D8C4AE) 75%, transparent);
       border-radius: 22px;
       box-shadow:
-        0 12px 32px rgba(15, 23, 42, 0.14),
-        0 2px 8px rgba(15, 23, 42, 0.06);
+        0 12px 32px rgba(51, 44, 41, 0.14),
+        0 2px 8px rgba(51, 44, 41, 0.06);
       padding-block: 14px;
       padding-inline: 16px;
       opacity: 0;
@@ -101,9 +101,9 @@ function ensureStylesInjected() {
 
     body.dark-theme #${SHEET_ELEMENT_ID},
     html.dark-theme #${SHEET_ELEMENT_ID} {
-      background: var(--surface-card, #1e293b);
-      background: color-mix(in srgb, var(--surface-card, #1e293b) 88%, transparent);
-      border-color: color-mix(in srgb, var(--border, #334155) 85%, transparent);
+      background: var(--surface, #26201D);
+      background: color-mix(in srgb, var(--surface, #26201D) 88%, transparent);
+      border-color: color-mix(in srgb, var(--line, #4A3E38) 85%, transparent);
       box-shadow:
         0 14px 36px rgba(0, 0, 0, 0.45),
         0 2px 10px rgba(0, 0, 0, 0.25);
@@ -124,14 +124,14 @@ function ensureStylesInjected() {
       width: 34px;
       height: 34px;
       border-radius: 12px;
-      background: color-mix(in srgb, var(--primary, #064e3b) 10%, var(--surface-card, #f8fafc));
+      background: color-mix(in srgb, var(--primary, #A33346) 10%, var(--bg, #F5EFE6));
       font-size: 1.15rem;
       line-height: 1;
     }
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-sheet-icon,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-sheet-icon {
-      background: color-mix(in srgb, var(--primary, #34d399) 16%, var(--surface, #0f172a));
+      background: color-mix(in srgb, var(--primary, #C95B6D) 16%, var(--surface, #26201D));
     }
 
     #${SHEET_ELEMENT_ID} .gs-sheet-copy {
@@ -144,7 +144,7 @@ function ensureStylesInjected() {
       font-size: 0.98rem;
       font-weight: 700;
       line-height: 1.35;
-      color: var(--text, #0f172a);
+      color: var(--text, #332C29);
       word-break: break-word;
     }
 
@@ -153,7 +153,7 @@ function ensureStylesInjected() {
       font-size: 0.82rem;
       font-weight: 400;
       line-height: 1.4;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       word-break: break-word;
     }
 
@@ -198,13 +198,13 @@ function ensureStylesInjected() {
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn:focus-visible {
-      outline: 2px solid var(--primary, #064e3b);
+      outline: 2px solid var(--primary, #A33346);
       outline-offset: 2px;
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--primary {
-      background: var(--primary, #064e3b);
-      color: #ffffff;
+      background: var(--primary, #A33346);
+      color: var(--on-primary, #FCFAF6);
       padding-inline: 20px;
     }
 
@@ -214,30 +214,30 @@ function ensureStylesInjected() {
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--primary,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--primary {
-      background: var(--primary, #34d399);
-      color: #052e22;
+      background: var(--primary, #C95B6D);
+      color: var(--on-primary, #FCFAF6);
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--secondary {
-      background: var(--surface-card, #f8fafc);
-      color: var(--text, #0f172a);
-      border-color: var(--border, #e2e8f0);
+      background: var(--bg, #F5EFE6);
+      color: var(--text, #332C29);
+      border-color: var(--line, #D8C4AE);
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--secondary:hover {
-      background: color-mix(in srgb, var(--surface-card, #f8fafc) 82%, var(--border, #e2e8f0));
+      background: color-mix(in srgb, var(--bg, #F5EFE6) 82%, var(--line, #D8C4AE));
     }
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--secondary,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--secondary {
-      background: color-mix(in srgb, var(--surface, #0f172a) 72%, transparent);
-      color: var(--text, #f8fafc);
-      border-color: var(--border, #334155);
+      background: color-mix(in srgb, var(--surface, #26201D) 72%, transparent);
+      color: var(--text, #FCFAF6);
+      border-color: var(--line, #4A3E38);
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--link {
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       padding-inline: 10px;
       font-size: 0.85rem;
       font-weight: 500;
@@ -245,7 +245,7 @@ function ensureStylesInjected() {
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--link:hover {
-      color: var(--text, #0f172a);
+      color: var(--text, #332C29);
     }
 
     #${SHEET_ELEMENT_ID}.gs-sheet--carousel {
@@ -267,7 +267,7 @@ function ensureStylesInjected() {
       font-size: 0.9rem;
       font-weight: 600;
       line-height: 1.35;
-      color: var(--text, #0f172a);
+      color: var(--text, #332C29);
       margin: 0;
     }
 
@@ -284,14 +284,14 @@ function ensureStylesInjected() {
       padding: 0;
       border-radius: 999px;
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-2, #6B4636);
       font-size: 1rem;
       font-weight: 600;
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--close:hover {
-      background: color-mix(in srgb, var(--border, #e2e8f0) 45%, transparent);
-      color: var(--text, #0f172a);
+      background: color-mix(in srgb, var(--line, #D8C4AE) 45%, transparent);
+      color: var(--text, #332C29);
     }
 
     @media (max-width: 400px) {

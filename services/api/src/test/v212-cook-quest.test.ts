@@ -73,7 +73,7 @@ describe('v2.3.0 (Build 49) Frameless Frosted Circular-Spotlight Live Tour & Syn
     assert.ok(!adminHtml.includes('Cook Quest'), 'admin.html must not reference Cook Quest');
 
     // Frosted backdrop (light 18% tint, 3px blur) + feathered circular radial-gradient spotlight + pointer-events: none
-    assert.ok(guideJs.includes('backdrop-filter: blur(3px);') && guideJs.includes('rgba(6, 16, 14, 0.18)'), 'Must use light translucent frosted backdrop');
+    assert.ok(guideJs.includes('backdrop-filter: blur(3px);') && guideJs.includes('rgba(51, 44, 41, 0.35)'), 'Must use light translucent frosted backdrop');
     assert.ok(guideJs.includes('radial-gradient(circle at'), 'Must use feathered circular spotlight mask');
     assert.ok(guideJs.includes('.wt-backdrop {') && guideJs.includes('pointer-events: none;'), 'Backdrop & spotlight must never block taps');
     assert.ok(guideJs.includes('applyExtractDemoStage') && guideJs.includes('restoreExtractSnapshot'), 'Tour must walk through real Extract tab using harmless local demo state and restore state on exit');

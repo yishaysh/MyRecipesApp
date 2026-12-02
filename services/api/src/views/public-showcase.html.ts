@@ -37,22 +37,63 @@ export function renderPublicCuratedRecipeHtml(params: {
   <meta property="og:image" content="${esc(ogImage)}">
   <meta property="og:url" content="${esc(canonicalUrl)}">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg: #F5EFE6;
+      --surface: #FCFAF6;
+      --surface-card: #FCFAF6;
+      --line: #D8C4AE;
+      --border: #D8C4AE;
+      --text: #332C29;
+      --text-2: #6B4636;
+      --text-muted: #6B4636;
+      --primary: #A33346;
+      --primary-hover: #8E2A3B;
+      --primary-press: #7A2231;
+      --on-primary: #FCFAF6;
+      --accent: #6B4636;
+      --danger: #B3261E;
+      --success: #4A662E;
+      --warning: #8F5B10;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.08);
+    }
+    html.dark-theme,
+    body.dark-theme {
+      --bg: #1E1917;
+      --surface: #26201D;
+      --surface-card: #302824;
+      --line: #4A3E38;
+      --border: #4A3E38;
+      --text: #F5EFE6;
+      --text-2: #D2B8A3;
+      --text-muted: #D2B8A3;
+      --primary: #C84B60;
+      --primary-hover: #B33C50;
+      --primary-press: #9B3042;
+      --on-primary: #FCFAF6;
+      --accent: #D2B8A3;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.14);
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f9f5; color: #0f172a; direction: rtl; line-height: 1.6; }
+    body { font-family: 'Heebo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); direction: rtl; line-height: 1.6; }
     .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
-    .brand-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(5,150,105,0.12); color: #065f46; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.84rem; margin-bottom: 12px; }
-    .hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: 18px; margin-bottom: 16px; border: 1px solid #d1fae5; }
-    h1 { font-size: 1.8rem; color: #064e3b; margin-bottom: 8px; }
-    .desc { color: #475569; margin-bottom: 14px; font-size: 0.98rem; }
+    .brand-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(163, 51, 70, 0.10); color: var(--primary); border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 0.84rem; margin-bottom: 12px; }
+    .hero { width: 100%; max-height: 360px; object-fit: cover; border-radius: 18px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    h1 { font-family: 'Frank Ruhl Libre', 'Heebo', serif; font-size: 1.9rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .desc { color: var(--text-2); margin-bottom: 14px; font-size: 0.98rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
-    .chip { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; text-decoration: none; }
+    .chip { background: var(--surface); color: var(--accent); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; text-decoration: none; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 24px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 800; text-decoration: none; font-size: 0.95rem; }
-    .btn-primary { background: #059669; color: #fff; flex: 1; }
-    .btn-secondary { background: #fff; color: #065f46; border: 1.5px solid #059669; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
-    h2 { font-size: 1.15rem; color: #065f46; margin-bottom: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: 0.95rem; transition: background-color 0.15s ease; }
+    .btn-primary { background: var(--primary); color: var(--on-primary); flex: 1; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { background: var(--primary-press); }
+    .btn-secondary { background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary); }
+    .card { background: var(--surface-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+    h2 { font-size: 1.15rem; color: var(--accent); margin-bottom: 10px; }
     ul, ol { padding-right: 20px; }
     li { margin-bottom: 8px; }
   </style>
@@ -112,21 +153,60 @@ export function renderPublicCollectionHtml(params: {
   <meta property="og:image" content="${esc(ogImage)}">
   <meta property="og:url" content="${esc(canonicalUrl)}">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg: #F5EFE6;
+      --surface: #FCFAF6;
+      --surface-card: #FCFAF6;
+      --line: #D8C4AE;
+      --border: #D8C4AE;
+      --text: #332C29;
+      --text-2: #6B4636;
+      --text-muted: #6B4636;
+      --primary: #A33346;
+      --primary-hover: #8E2A3B;
+      --primary-press: #7A2231;
+      --on-primary: #FCFAF6;
+      --accent: #6B4636;
+      --danger: #B3261E;
+      --success: #4A662E;
+      --warning: #8F5B10;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.08);
+    }
+    html.dark-theme,
+    body.dark-theme {
+      --bg: #1E1917;
+      --surface: #26201D;
+      --surface-card: #302824;
+      --line: #4A3E38;
+      --border: #4A3E38;
+      --text: #F5EFE6;
+      --text-2: #D2B8A3;
+      --text-muted: #D2B8A3;
+      --primary: #C84B60;
+      --primary-hover: #B33C50;
+      --primary-press: #9B3042;
+      --on-primary: #FCFAF6;
+      --accent: #D2B8A3;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.14);
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f9f5; color: #0f172a; direction: rtl; line-height: 1.5; }
+    body { font-family: 'Heebo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); direction: rtl; line-height: 1.5; }
     .wrap { max-width: 820px; margin: 0 auto; padding: 20px 16px 60px; }
-    .hero-card { border-radius: 20px; padding: 26px 22px; color: #fff; background: ${esc(collection.colorGradient)}; margin-bottom: 20px; }
+    .hero-card { border-radius: 20px; padding: 26px 22px; color: var(--on-primary); background: ${esc(collection.colorGradient)}; margin-bottom: 20px; box-shadow: var(--shadow); }
     .hero-icon { font-size: 2.6rem; margin-bottom: 8px; }
-    .hero-card h1 { font-size: 1.85rem; margin-bottom: 4px; }
+    .hero-card h1 { font-family: 'Frank Ruhl Libre', 'Heebo', serif; font-size: 1.95rem; font-weight: 700; margin-bottom: 4px; }
     .hero-sub { font-size: 1rem; opacity: 0.92; margin-bottom: 14px; }
-    .hero-btn { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #064e3b; padding: 10px 18px; border-radius: 12px; font-weight: 800; text-decoration: none; }
+    .hero-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); color: var(--primary); padding: 10px 18px; border-radius: 12px; font-weight: 700; text-decoration: none; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-    .rcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+    .rcard { background: var(--surface-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column; box-shadow: var(--shadow); }
     .rcard img { width: 100%; height: 150px; object-fit: cover; }
     .rcard-body { padding: 12px; }
-    .rcard-title { font-weight: 800; font-size: 0.96rem; color: #064e3b; margin-bottom: 4px; }
-    .rcard-meta { font-size: 0.78rem; color: #64748b; }
+    .rcard-title { font-weight: 700; font-size: 0.96rem; color: var(--text); margin-bottom: 4px; }
+    .rcard-meta { font-size: 0.78rem; color: var(--text-muted); }
   </style>
 </head>
 <body>

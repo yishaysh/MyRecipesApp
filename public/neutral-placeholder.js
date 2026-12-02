@@ -6,19 +6,19 @@
  * food photography or dish-specific themed emojis.
  */
 
-// Soft sage-neutral gradient (#f4f7f5 -> #e6ede9) with a clean, dish-agnostic
+// Warm parchment neutral gradient (#F5EFE6 -> #EFE5D8) with a clean, dish-agnostic
 // vector chef-hat & cloche icon (no cake, salad, meat, or emoji).
 const RAW_NEUTRAL_PLACEHOLDER_SVG =
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
   "<defs>" +
   "<linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'>" +
-  "<stop offset='0%' stop-color='#f4f7f5'/>" +
-  "<stop offset='100%' stop-color='#e6ede9'/>" +
+  "<stop offset='0%' stop-color='#F5EFE6'/>" +
+  "<stop offset='100%' stop-color='#EFE5D8'/>" +
   "</linearGradient>" +
   "</defs>" +
   "<rect width='400' height='300' fill='url(#npBg)'/>" +
-  "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
-  "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+  "<circle cx='200' cy='144' r='58' fill='#FCFAF6' fill-opacity='0.85' stroke='#D8C4AE' stroke-width='2'/>" +
+  "<g fill='none' stroke='#6B4636' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
   "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
   "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
   "<line x1='174' y1='162' x2='226' y2='162'/>" +

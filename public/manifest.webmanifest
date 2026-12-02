@@ -8,8 +8,8 @@
   "orientation": "portrait",
   "start_url": "/app",
   "scope": "/",
-  "theme_color": "#064e3b",
-  "background_color": "#f4f9f5",
+  "theme_color": "#F5EFE6",
+  "background_color": "#F5EFE6",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -271,7 +271,7 @@ export function injectLibrarySwipeStyles() {
       border-radius: 18px;
       pointer-events: none;
       opacity: var(--lib-card-shadow-opacity, 0);
-      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.18), 0 6px 14px rgba(15, 23, 42, 0.10);
+      box-shadow: 0 18px 38px rgba(51, 44, 41, 0.16), 0 6px 14px rgba(51, 44, 41, 0.08);
       transition: none;
     }
 
@@ -306,7 +306,7 @@ export function injectLibrarySwipeStyles() {
       visibility: visible;
       pointer-events: none;
       transform-origin: 50% 100%;
-      background: var(--bg, #f8fafc);
+      background: var(--bg, #F5EFE6);
       border-radius: 18px;
     }
 

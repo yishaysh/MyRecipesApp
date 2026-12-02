@@ -266,12 +266,12 @@ class LiveWelcomeTourController {
         direction: rtl;
         font-family: inherit;
       }
-      /* Light translucent frosted backdrop (~18% tint, 3px blur) — app clearly visible underneath, NEVER blocks taps */
+      /* Light translucent frosted backdrop (~35% warm dark tint, 3px blur) — app clearly visible underneath, NEVER blocks taps */
       .wt-backdrop {
         position: fixed;
         inset: 0;
         pointer-events: none;
-        background: rgba(6, 16, 14, 0.18);
+        background: rgba(51, 44, 41, 0.35);
         backdrop-filter: blur(3px);
         -webkit-backdrop-filter: blur(3px);
         transition: opacity 260ms ease;
@@ -284,8 +284,8 @@ class LiveWelcomeTourController {
         border-radius: 50%;
         pointer-events: none;
         box-sizing: border-box;
-        border: 2.5px solid rgba(16, 185, 129, 0.9);
-        box-shadow: 0 0 22px rgba(16, 185, 129, 0.45), inset 0 0 10px rgba(110, 231, 183, 0.25);
+        border: 2.5px solid var(--primary, #A33346);
+        box-shadow: 0 0 22px color-mix(in srgb, var(--primary, #A33346) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--line, #D8C4AE) 35%, transparent);
         transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1), height 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
       }
       /* Frameless floating caption with soft local feathered scrim ONLY behind the text (NO box, NO border) */
@@ -298,8 +298,8 @@ class LiveWelcomeTourController {
         box-sizing: border-box;
         pointer-events: none;
         text-align: center;
-        color: #ffffff;
-        background: radial-gradient(ellipse at center, rgba(6, 16, 14, 0.62) 0%, rgba(6, 16, 14, 0.34) 54%, rgba(6, 16, 14, 0) 80%);
+        color: var(--on-primary, #FCFAF6);
+        background: radial-gradient(ellipse at center, rgba(51, 44, 41, 0.68) 0%, rgba(51, 44, 41, 0.38) 54%, rgba(51, 44, 41, 0) 80%);
         transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
       }
       .wt-intro-wrap {
@@ -312,33 +312,33 @@ class LiveWelcomeTourController {
         padding: 24px;
         text-align: center;
         pointer-events: none;
-        background: radial-gradient(circle at center, rgba(6, 16, 14, 0.56) 0%, rgba(6, 16, 14, 0.22) 48%, rgba(6, 16, 14, 0) 76%);
+        background: radial-gradient(circle at center, rgba(51, 44, 41, 0.60) 0%, rgba(51, 44, 41, 0.28) 48%, rgba(51, 44, 41, 0) 76%);
         transition: opacity 240ms ease;
       }
       .wt-welcome-title {
         font-size: clamp(2.1rem, 8.5vw, 2.9rem);
         font-weight: 900;
-        color: #ffffff;
+        color: var(--on-primary, #FCFAF6);
         margin: 0 0 10px;
         letter-spacing: -0.01em;
-        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.78), 0 1px 4px rgba(0, 0, 0, 0.95);
+        text-shadow: 0 4px 24px rgba(51, 44, 41, 0.78), 0 1px 4px rgba(51, 44, 41, 0.95);
       }
       .wt-welcome-sub {
         font-size: 1.04rem;
         font-weight: 700;
-        color: #ecfdf5;
+        color: var(--surface, #FCFAF6);
         margin: 0 0 24px;
         max-width: 320px;
         line-height: 1.5;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+        text-shadow: 0 2px 16px rgba(51, 44, 41, 0.9);
       }
       .wt-caption-text {
         font-size: 1.12rem;
         font-weight: 800;
         line-height: 1.45;
-        color: #ffffff;
+        color: var(--on-primary, #FCFAF6);
         margin: 0 0 12px;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.98);
+        text-shadow: 0 2px 16px rgba(51, 44, 41, 0.95), 0 1px 4px rgba(51, 44, 41, 0.98);
       }
       .wt-controls {
         display: inline-flex;
@@ -349,8 +349,8 @@ class LiveWelcomeTourController {
         pointer-events: auto;
       }
       .wt-btn-pill {
-        background: linear-gradient(135deg, #10b981, #059669);
-        color: #ffffff;
+        background: var(--primary, #A33346);
+        color: var(--on-primary, #FCFAF6);
         border: none;
         border-radius: 999px;
         padding: 11px 26px;
@@ -359,16 +359,16 @@ class LiveWelcomeTourController {
         font-size: 0.95rem;
         font-weight: 900;
         cursor: pointer;
-        box-shadow: 0 8px 22px rgba(2, 24, 18, 0.45);
+        box-shadow: 0 8px 22px rgba(51, 44, 41, 0.42);
       }
       .wt-btn-pill:hover, .wt-btn-pill:focus-visible {
         filter: brightness(1.07);
-        outline: 2px solid #a7f3d0;
+        outline: 2px solid var(--line, #D8C4AE);
         outline-offset: 3px;
       }
       .wt-btn-text {
-        background: rgba(6, 16, 14, 0.46);
-        color: #f8fafc;
+        background: rgba(51, 44, 41, 0.52);
+        color: var(--on-primary, #FCFAF6);
         border: none;
         border-radius: 999px;
         padding: 10px 16px;
@@ -377,11 +377,11 @@ class LiveWelcomeTourController {
         font-size: 0.9rem;
         font-weight: 700;
         cursor: pointer;
-        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+        text-shadow: 0 1px 6px rgba(51, 44, 41, 0.9);
       }
       .wt-btn-text:hover, .wt-btn-text:focus-visible {
-        background: rgba(6, 16, 14, 0.68);
-        outline: 2px solid #a7f3d0;
+        background: rgba(51, 44, 41, 0.72);
+        outline: 2px solid var(--line, #D8C4AE);
         outline-offset: 2px;
       }
       .wt-dots {
@@ -396,11 +396,11 @@ class LiveWelcomeTourController {
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.48);
+        background: rgba(252, 250, 246, 0.48);
         transition: transform 220ms ease, background 220ms ease;
       }
       .wt-dot.active {
-        background: #34d399;
+        background: var(--primary, #A33346);
         transform: scale(1.35);
       }
       .wt-pointer-svg {
@@ -409,7 +409,7 @@ class LiveWelcomeTourController {
         height: 24px;
         margin: 2px auto 0;
         pointer-events: none;
-        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+        filter: drop-shadow(0 2px 6px rgba(51, 44, 41, 0.7));
       }
       .wt-pointer-svg.up {
         transform: rotate(180deg);
@@ -420,7 +420,7 @@ class LiveWelcomeTourController {
         width: 248px;
         height: 248px;
         border-radius: 50%;
-        background: radial-gradient(circle at 30% 25%, rgba(16, 185, 129, 0.94), rgba(6, 78, 59, 0.95));
+        background: radial-gradient(circle at 30% 25%, var(--primary, #A33346), #6E1F2D);
         padding: 24px 20px;
         box-sizing: border-box;
         display: flex;
@@ -430,7 +430,7 @@ class LiveWelcomeTourController {
         gap: 8px;
         margin: 0 auto 18px;
         pointer-events: auto;
-        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+        box-shadow: 0 20px 44px rgba(51, 44, 41, 0.42);
       }
       @media (prefers-reduced-motion: reduce) {
         .wt-backdrop, .wt-glow-ring, .wt-caption, .wt-intro-wrap, .wt-dot {
@@ -710,7 +710,7 @@ class LiveWelcomeTourController {
         ${TOUR_STOPS.map((_, i) => `<span class="wt-dot ${i === idx ? 'active' : ''}"></span>`).join('')}
       </div>
       <svg class="wt-pointer-svg" viewBox="0 0 36 28" aria-hidden="true">
-        <path d="M18 2 C17 12, 18 18, 18 24 M11 18 L18 25 L25 18" fill="none" stroke="#6ee7b7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18 2 C17 12, 18 18, 18 24 M11 18 L18 25 L25 18" fill="none" stroke="var(--line, #D8C4AE)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     `;
 
@@ -754,9 +754,9 @@ class LiveWelcomeTourController {
     wrap.innerHTML = `
       <div class="wt-demo-orb">
         <span style="font-size:2.1rem;">🍳</span>
-        <div style="font-size:1.05rem; font-weight:900; color:#fff;">${r.title}</div>
-        <div style="font-size:0.8rem; color:#d1fae5;">⏱️ ${r.totalTimeMinutes} דק׳ • 🍽️ ${r.servings} מנות</div>
-        <div style="font-size:0.78rem; color:#ecfdf5; line-height:1.4;">${r.ingredients.map((i) => i.name).join(' • ')}</div>
+        <div style="font-size:1.05rem; font-weight:900; color:var(--on-primary, #FCFAF6);">${r.title}</div>
+        <div style="font-size:0.8rem; color:var(--line, #D8C4AE);">⏱️ ${r.totalTimeMinutes} דק׳ • 🍽️ ${r.servings} מנות</div>
+        <div style="font-size:0.78rem; color:var(--on-primary, #FCFAF6); line-height:1.4;">${r.ingredients.map((i) => i.name).join(' • ')}</div>
       </div>
       <div class="wt-controls">
         <button type="button" class="wt-btn-pill" id="wt-demo-save-btn" ${this.demoSaved ? 'disabled' : ''}>${this.demoSaved ? '✓ נשמר בספר' : 'שמור לספר'}</button>

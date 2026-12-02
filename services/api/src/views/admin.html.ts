@@ -5,7 +5,7 @@ export function getAdminDashboardHtml(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" id="admin-theme-color" content="#064e3b">
+  <meta name="theme-color" id="admin-theme-color" content="#A33346">
   <title>לוח בקרה וניהול | ספר המתכונים שלי</title>
   <script>
     // Apply theme from app localStorage before first paint to prevent flash
@@ -21,78 +21,86 @@ export function getAdminDashboardHtml(): string {
         document.documentElement.setAttribute('data-theme', resolved);
         document.documentElement.classList.toggle('dark-theme', isDark);
         var meta = document.getElementById('admin-theme-color');
-        if (meta) meta.setAttribute('content', isDark ? '#0f172a' : '#064e3b');
+        if (meta) meta.setAttribute('content', isDark ? '#1E1917' : '#A33346');
       } catch (_e) {}
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     /* Light Theme (Default when my_recipes_theme is 'light' or missing) */
     :root,
     html[data-theme="light"] {
-      --adm-bg: #f8fafc;
-      --adm-surface: #ffffff;
-      --adm-surface-2: #f1f5f9;
-      --adm-surface-hover: #e2e8f0;
-      --adm-border: #e2e8f0;
-      --adm-border-strong: #cbd5e1;
-      --adm-border-subtle: rgba(15, 23, 42, 0.08);
-      --adm-border-focus: #059669;
-      --adm-text: #0f172a;
-      --adm-muted: #475569;
-      --adm-dim: #64748b;
-      --adm-primary: #059669;
-      --adm-primary-hover: #047857;
-      --adm-primary-ink: #ffffff;
-      --adm-primary-soft: rgba(5, 150, 105, 0.10);
-      --adm-primary-border: rgba(5, 150, 105, 0.32);
-      --adm-accent: #4f46e5;
-      --adm-danger: #b91c1c;
-      --adm-danger-bg: #fee2e2;
-      --adm-danger-border: #fca5a5;
-      --adm-warning: #b45309;
-      --adm-warning-bg: #fef3c7;
-      --adm-warning-border: #fcd34d;
-      --adm-success: #047857;
-      --adm-success-bg: #d1fae5;
-      --adm-success-border: #6ee7b7;
-      --adm-info: #1d4ed8;
-      --adm-info-bg: #dbeafe;
-      --adm-info-border: #93c5fd;
-      --adm-badge-bg: #f1f5f9;
-      --adm-guide-bg: #eef2ff;
-      --adm-guide-border: #c7d2fe;
-      --adm-guide-title: #3730a3;
-      --adm-guide-text: #312e81;
-      --adm-guide-step-bg: #ffffff;
-      --adm-guide-step-border: #e0e7ff;
-      --adm-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-      --adm-shadow-md: 0 10px 25px rgba(15, 23, 42, 0.12);
-      --adm-shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.18);
-      --adm-overlay-bg: rgba(15, 23, 42, 0.55);
-      --adm-toast-success: #047857;
-      --adm-toast-error: #b91c1c;
+      --bg: #F5EFE6;
+      --surface: #FCFAF6;
+      --surface-card: #FCFAF6;
+      --line: #D8C4AE;
+      --border: #D8C4AE;
+      --text: #332C29;
+      --text-2: #6B4636;
+      --text-muted: #6B4636;
+      --primary: #A33346;
+      --primary-hover: #8E2A3B;
+      --primary-press: #7A2231;
+      --on-primary: #FCFAF6;
+      --accent: #6B4636;
+      --danger: #B3261E;
+      --success: #4A662E;
+      --warning: #8F5B10;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.08);
+
+      --adm-bg: var(--bg);
+      --adm-surface: var(--surface);
+      --adm-surface-2: #EFE6D8;
+      --adm-surface-hover: #E6DAC8;
+      --adm-border: var(--border);
+      --adm-border-strong: #C5AD93;
+      --adm-border-subtle: rgba(51, 44, 41, 0.08);
+      --adm-border-focus: var(--primary);
+      --adm-text: var(--text);
+      --adm-muted: var(--text-2);
+      --adm-dim: #7D5E4F;
+      --adm-primary: var(--primary);
+      --adm-primary-hover: var(--primary-hover);
+      --adm-primary-ink: var(--on-primary);
+      --adm-primary-soft: rgba(163, 51, 70, 0.10);
+      --adm-primary-border: rgba(163, 51, 70, 0.32);
+      --adm-accent: var(--accent);
+      --adm-danger: var(--danger);
+      --adm-danger-bg: rgba(179, 38, 30, 0.10);
+      --adm-danger-border: rgba(179, 38, 30, 0.32);
+      --adm-warning: var(--warning);
+      --adm-warning-bg: rgba(143, 91, 16, 0.12);
+      --adm-warning-border: rgba(143, 91, 16, 0.35);
+      --adm-success: var(--success);
+      --adm-success-bg: rgba(74, 102, 46, 0.12);
+      --adm-success-border: rgba(74, 102, 46, 0.35);
+      --adm-info: #6B4636;
+      --adm-info-bg: rgba(107, 70, 54, 0.10);
+      --adm-info-border: rgba(107, 70, 54, 0.30);
+      --adm-badge-bg: #EFE6D8;
+      --adm-guide-bg: #F3ECE1;
+      --adm-guide-border: #D8C4AE;
+      --adm-guide-title: #6B4636;
+      --adm-guide-text: #332C29;
+      --adm-guide-step-bg: #FCFAF6;
+      --adm-guide-step-border: #D8C4AE;
+      --adm-shadow-sm: 0 2px 6px rgba(51, 44, 41, 0.08);
+      --adm-shadow-md: 0 6px 18px rgba(51, 44, 41, 0.10);
+      --adm-shadow-lg: 0 12px 32px rgba(51, 44, 41, 0.14);
+      --adm-overlay-bg: rgba(51, 44, 41, 0.55);
+      --adm-toast-success: #4A662E;
+      --adm-toast-error: #B3261E;
 
       /* Semantic aliases for backward compatibility */
-      --bg: var(--adm-bg);
       --bg-surface: var(--adm-surface);
       --bg-card: var(--adm-surface-2);
       --bg-card-hover: var(--adm-surface-hover);
-      --border: var(--adm-border);
       --border-focus: var(--adm-border-focus);
-      --primary: var(--adm-primary);
-      --primary-hover: var(--adm-primary-hover);
-      --accent: var(--adm-accent);
-      --text: var(--adm-text);
-      --text-muted: var(--adm-muted);
       --text-dim: var(--adm-dim);
-      --danger: var(--adm-danger);
       --danger-bg: var(--adm-danger-bg);
-      --warning: var(--adm-warning);
       --warning-bg: var(--adm-warning-bg);
-      --success: var(--adm-success);
       --success-bg: var(--adm-success-bg);
       --info: var(--adm-info);
       --info-bg: var(--adm-info-bg);
@@ -106,48 +114,63 @@ export function getAdminDashboardHtml(): string {
     html.dark-theme,
     html[data-theme="dark"],
     body.dark-theme {
-      --adm-bg: #0b0f19;
-      --adm-surface: #111827;
-      --adm-surface-2: #1f2937;
-      --adm-surface-hover: #283548;
-      --adm-border: #1e293b;
-      --adm-border-strong: #334155;
-      --adm-border-subtle: rgba(255, 255, 255, 0.08);
-      --adm-border-focus: #10b981;
-      --adm-text: #f8fafc;
-      --adm-muted: #94a3b8;
-      --adm-dim: #64748b;
-      --adm-primary: #10b981;
-      --adm-primary-hover: #059669;
-      --adm-primary-ink: #042f2e;
-      --adm-primary-soft: rgba(16, 185, 129, 0.14);
-      --adm-primary-border: rgba(16, 185, 129, 0.42);
-      --adm-accent: #818cf8;
-      --adm-danger: #f87171;
-      --adm-danger-bg: rgba(239, 68, 68, 0.16);
-      --adm-danger-border: rgba(239, 68, 68, 0.45);
-      --adm-warning: #fbbf24;
-      --adm-warning-bg: rgba(245, 158, 11, 0.16);
-      --adm-warning-border: rgba(245, 158, 11, 0.45);
-      --adm-success: #34d399;
-      --adm-success-bg: rgba(16, 185, 129, 0.16);
-      --adm-success-border: rgba(16, 185, 129, 0.45);
-      --adm-info: #60a5fa;
-      --adm-info-bg: rgba(59, 130, 246, 0.16);
-      --adm-info-border: rgba(59, 130, 246, 0.45);
-      --adm-badge-bg: #1f2937;
-      --adm-guide-bg: rgba(99, 102, 241, 0.10);
-      --adm-guide-border: rgba(99, 102, 241, 0.35);
-      --adm-guide-title: #a5b4fc;
-      --adm-guide-text: #e0e7ff;
-      --adm-guide-step-bg: rgba(17, 24, 39, 0.72);
-      --adm-guide-step-border: rgba(99, 102, 241, 0.25);
-      --adm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --adm-shadow-md: 0 10px 25px rgba(0, 0, 0, 0.50);
-      --adm-shadow-lg: 0 22px 45px rgba(0, 0, 0, 0.65);
-      --adm-overlay-bg: rgba(0, 0, 0, 0.75);
-      --adm-toast-success: #047857;
-      --adm-toast-error: #b91c1c;
+      --bg: #1E1917;
+      --surface: #26201D;
+      --surface-card: #302824;
+      --line: #4A3E38;
+      --border: #4A3E38;
+      --text: #F5EFE6;
+      --text-2: #D2B8A3;
+      --text-muted: #D2B8A3;
+      --primary: #C84B60;
+      --primary-hover: #B33C50;
+      --primary-press: #9B3042;
+      --on-primary: #FCFAF6;
+      --accent: #D2B8A3;
+      --shadow: 0 4px 16px rgba(51, 44, 41, 0.14);
+
+      --adm-bg: var(--bg);
+      --adm-surface: var(--surface);
+      --adm-surface-2: var(--surface-card);
+      --adm-surface-hover: #3B312C;
+      --adm-border: var(--border);
+      --adm-border-strong: #61524A;
+      --adm-border-subtle: rgba(245, 239, 230, 0.08);
+      --adm-border-focus: var(--primary);
+      --adm-text: var(--text);
+      --adm-muted: var(--text-2);
+      --adm-dim: #A68F7E;
+      --adm-primary: var(--primary);
+      --adm-primary-hover: var(--primary-hover);
+      --adm-primary-ink: var(--on-primary);
+      --adm-primary-soft: rgba(200, 75, 96, 0.16);
+      --adm-primary-border: rgba(200, 75, 96, 0.42);
+      --adm-accent: var(--accent);
+      --adm-danger: #E57368;
+      --adm-danger-bg: rgba(179, 38, 30, 0.22);
+      --adm-danger-border: rgba(229, 115, 104, 0.45);
+      --adm-warning: #E0A84B;
+      --adm-warning-bg: rgba(143, 91, 16, 0.24);
+      --adm-warning-border: rgba(224, 168, 75, 0.45);
+      --adm-success: #8EB368;
+      --adm-success-bg: rgba(74, 102, 46, 0.24);
+      --adm-success-border: rgba(142, 179, 104, 0.45);
+      --adm-info: #D2B8A3;
+      --adm-info-bg: rgba(210, 184, 163, 0.14);
+      --adm-info-border: rgba(210, 184, 163, 0.35);
+      --adm-badge-bg: #302824;
+      --adm-guide-bg: rgba(210, 184, 163, 0.10);
+      --adm-guide-border: rgba(210, 184, 163, 0.28);
+      --adm-guide-title: #F5EFE6;
+      --adm-guide-text: #D2B8A3;
+      --adm-guide-step-bg: rgba(38, 32, 29, 0.80);
+      --adm-guide-step-border: rgba(210, 184, 163, 0.22);
+      --adm-shadow-sm: 0 2px 6px rgba(51, 44, 41, 0.12);
+      --adm-shadow-md: 0 6px 18px rgba(51, 44, 41, 0.14);
+      --adm-shadow-lg: 0 12px 32px rgba(51, 44, 41, 0.14);
+      --adm-overlay-bg: rgba(30, 25, 23, 0.78);
+      --adm-toast-success: #4A662E;
+      --adm-toast-error: #B3261E;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1433,7 +1456,7 @@ export function getAdminDashboardHtml(): string {
       left: 50%;
       transform: translateX(-50%);
       background: var(--adm-toast-success);
-      color: #ffffff;
+      color: var(--on-primary);
       font-weight: 700;
       font-size: 0.88rem;
       padding: 11px 22px;
@@ -2149,13 +2172,13 @@ export function getAdminDashboardHtml(): string {
       "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
       "<defs>" +
       "<linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'>" +
-      "<stop offset='0%' stop-color='#f4f7f5'/>" +
-      "<stop offset='100%' stop-color='#e6ede9'/>" +
+      "<stop offset='0%' stop-color='#F5EFE6'/>" +
+      "<stop offset='100%' stop-color='#EFE6D8'/>" +
       "</linearGradient>" +
       "</defs>" +
       "<rect width='400' height='300' fill='url(#npBg)'/>" +
-      "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
-      "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+      "<circle cx='200' cy='144' r='58' fill='#FCFAF6' fill-opacity='0.88' stroke='#D8C4AE' stroke-width='2'/>" +
+      "<g fill='none' stroke='#6B4636' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
       "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
       "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
       "<line x1='174' y1='162' x2='226' y2='162'/>" +
@@ -2174,13 +2197,13 @@ export function getAdminDashboardHtml(): string {
       "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
       "<defs>" +
       "<linearGradient id='npBgDark' x1='0%' y1='0%' x2='100%' y2='100%'>" +
-      "<stop offset='0%' stop-color='#1e293b'/>" +
-      "<stop offset='100%' stop-color='#0f172a'/>" +
+      "<stop offset='0%' stop-color='#26201D'/>" +
+      "<stop offset='100%' stop-color='#1E1917'/>" +
       "</linearGradient>" +
       "</defs>" +
       "<rect width='400' height='300' fill='url(#npBgDark)'/>" +
-      "<circle cx='200' cy='144' r='58' fill='#334155' fill-opacity='0.64' stroke='#475569' stroke-width='2'/>" +
-      "<g fill='none' stroke='#94a3b8' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
+      "<circle cx='200' cy='144' r='58' fill='#302824' fill-opacity='0.78' stroke='#4A3E38' stroke-width='2'/>" +
+      "<g fill='none' stroke='#D2B8A3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
       "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
       "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
       "<line x1='174' y1='162' x2='226' y2='162'/>" +
@@ -2228,7 +2251,7 @@ export function getAdminDashboardHtml(): string {
 
       const meta = document.getElementById('admin-theme-color') || document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', isDark ? '#0f172a' : '#064e3b');
+        meta.setAttribute('content', isDark ? '#1E1917' : '#A33346');
       }
 
       const placeholderSrc = getAdminNeutralPlaceholderSvg();
@@ -2616,7 +2639,7 @@ export function getAdminDashboardHtml(): string {
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-gradient">צבע / גרדיאנט CSS</label>
-            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="\${esc(existing?.colorGradient || 'linear-gradient(135deg, #065f46 0%, #10b981 100%)')}" />
+            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="\${esc(existing?.colorGradient || 'linear-gradient(135deg, #6B4636 0%, #A33346 100%)')}" />
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-cover">קישור תמונת שער (אופציונלי)</label>
