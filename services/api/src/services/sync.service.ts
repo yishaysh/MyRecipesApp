@@ -954,30 +954,71 @@ export class SyncService {
             __meta: mergedMeta,
           };
 
-          await db.update(schema.recipes).set({
-            title: merged.title,
-            description: merged.description,
-            sourceUrl: cleanSourceUrl,
-            category: merged.category,
-            imageUrl: merged.imageUrl,
-            servings: merged.servings,
-            prepTimeMinutes: merged.prepTimeMinutes,
-            cookTimeMinutes: merged.cookTimeMinutes,
-            totalTimeMinutes: merged.totalTimeMinutes,
+          const existingComparable = JSON.stringify({
+            title: matched.title ?? null,
+            description: matched.description ?? null,
+            sourceUrl: matched.sourceUrl ?? null,
+            category: matched.category ?? 'כללי',
+            imageUrl: matched.imageUrl ?? null,
+            servings: matched.servings ?? 4,
+            prepTimeMinutes: matched.prepTimeMinutes ?? null,
+            cookTimeMinutes: matched.cookTimeMinutes ?? null,
+            totalTimeMinutes: matched.totalTimeMinutes ?? null,
+            difficulty: matched.difficulty || 'קל',
+            nutrition: matched.nutrition ?? null,
+            ingredients: matched.ingredients ?? [],
+            instructions: matched.instructions ?? [],
+            tags: matched.tags ?? [],
+            isBookmarked: Boolean(matched.isBookmarked),
+            isPinned: Boolean(matched.isPinned),
+            isArchived: Boolean(matched.isArchived),
+          });
+          const nextComparable = JSON.stringify({
+            title: merged.title ?? null,
+            description: merged.description ?? null,
+            sourceUrl: cleanSourceUrl ?? null,
+            category: merged.category ?? 'כללי',
+            imageUrl: merged.imageUrl ?? null,
+            servings: merged.servings ?? 4,
+            prepTimeMinutes: merged.prepTimeMinutes ?? null,
+            cookTimeMinutes: merged.cookTimeMinutes ?? null,
+            totalTimeMinutes: merged.totalTimeMinutes ?? null,
             difficulty: merged.difficulty || 'קל',
-            nutrition: mergedNutrition,
-            ingredients: merged.ingredients,
-            instructions: merged.instructions,
-            tags: merged.tags,
-            isBookmarked: merged.isBookmarked,
-            isPinned: merged.isPinned,
-            isArchived: merged.isArchived,
-            updatedAt: new Date(),
-          }).where(and(eq(schema.recipes.id, targetId), eq(schema.recipes.userId, userId)));
+            nutrition: mergedNutrition ?? null,
+            ingredients: merged.ingredients ?? [],
+            instructions: merged.instructions ?? [],
+            tags: merged.tags ?? [],
+            isBookmarked: Boolean(merged.isBookmarked),
+            isPinned: Boolean(merged.isPinned),
+            isArchived: Boolean(merged.isArchived),
+          });
+
+          if (existingComparable !== nextComparable) {
+            await db.update(schema.recipes).set({
+              title: merged.title,
+              description: merged.description,
+              sourceUrl: cleanSourceUrl,
+              category: merged.category,
+              imageUrl: merged.imageUrl,
+              servings: merged.servings,
+              prepTimeMinutes: merged.prepTimeMinutes,
+              cookTimeMinutes: merged.cookTimeMinutes,
+              totalTimeMinutes: merged.totalTimeMinutes,
+              difficulty: merged.difficulty || 'קל',
+              nutrition: mergedNutrition,
+              ingredients: merged.ingredients,
+              instructions: merged.instructions,
+              tags: merged.tags,
+              isBookmarked: merged.isBookmarked,
+              isPinned: merged.isPinned,
+              isArchived: merged.isArchived,
+              updatedAt: new Date(),
+            }).where(and(eq(schema.recipes.id, targetId), eq(schema.recipes.userId, userId)));
+            saved++;
+          }
 
           // Update in-memory references so later items in this batch see merged values
           Object.assign(matched, merged, { sourceUrl: cleanSourceUrl });
-          saved++;
         } else {
           // Insert new unique recipe
           const newId = r.id || `rcp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
