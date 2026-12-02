@@ -379,7 +379,7 @@ export const collections = pgTable('collections', {
   description: text('description'),
   icon: varchar('icon', { length: 64 }).default('🍽️').notNull(),
   coverImage: text('cover_image'),
-  colorGradient: varchar('color_gradient', { length: 160 }).default('linear-gradient(135deg, #065f46 0%, #10b981 100%)').notNull(),
+  colorGradient: varchar('color_gradient', { length: 160 }).default('linear-gradient(135deg, #6B4636 0%, #4A662E 100%)').notNull(),
   sortOrder: integer('sort_order').default(0).notNull(),
   published: boolean('published').default(false).notNull(),
   recipeIds: jsonb('recipe_ids').notNull().default([]),

@@ -235,7 +235,7 @@ function renderHtmlShell(title: string, bodyContent: string): string {
       cursor: not-allowed;
     }
     .btn-success {
-      background: #10b981;
+      background: #4A662E;
       color: #ffffff;
     }
     .btn-fail {

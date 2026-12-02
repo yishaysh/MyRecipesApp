@@ -94,8 +94,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Heebo', sans-serif;
-      background: #f4f9f5;
-      color: #0f172a;
+      background: #F5EFE6;
+      color: #332C29;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -105,16 +105,16 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
       text-align: center;
     }
     .card {
-      background: #ffffff;
+      background: #FCFAF6;
       border-radius: 24px;
       padding: 32px 24px;
       max-width: 420px;
       width: 100%;
-      box-shadow: 0 10px 30px rgba(6, 78, 59, 0.08);
-      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 30px rgba(107, 70, 54, 0.08);
+      border: 1px solid #D8C4AE;
     }
     .icon { font-size: 3rem; margin-bottom: 12px; }
-    h1 { font-size: 1.4rem; font-weight: 800; color: #064e3b; margin-bottom: 8px; }
+    h1 { font-size: 1.4rem; font-weight: 800; color: #6B4636; margin-bottom: 8px; }
     p { font-size: 0.95rem; color: #64748b; line-height: 1.5; margin-bottom: 24px; }
     #g_id_signin { display: flex; justify-content: center; min-height: 48px; margin: 12px 0; }
     .status { margin-top: 16px; font-size: 0.92rem; font-weight: 700; line-height: 1.5; }
@@ -134,13 +134,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
       display: none;
       margin-top: 20px;
       padding: 14px 24px;
-      background: #059669;
+      background: #6B4636;
       color: #ffffff;
       border-radius: 14px;
       text-decoration: none;
       font-weight: 800;
       font-size: 1.05rem;
-      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+      box-shadow: 0 4px 14px rgba(107, 70, 54, 0.35);
       cursor: pointer;
     }
     .copy-btn {
@@ -198,7 +198,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
     function handleCredentialResponse(response) {
       const status = document.getElementById('status-text');
       status.textContent = '⏳ מאמת התחברות עם השרת...';
-      status.style.color = '#059669';
+      status.style.color = '#4A662E';
 
       fetch('/api/v1/auth/google', {
         method: 'POST',

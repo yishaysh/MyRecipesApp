@@ -62,8 +62,8 @@ export function buildApp(): FastifyInstance {
     orientation: 'portrait',
     start_url: '/app',
     scope: '/',
-    theme_color: '#064e3b',
-    background_color: '#f4f9f5',
+    theme_color: '#6B4636',
+    background_color: '#F5EFE6',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -201,10 +201,14 @@ export function buildApp(): FastifyInstance {
     return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/apple-touch-icon.png');
   });
   app.get('/favicon.ico', async (_req, reply) => {
-    return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/favicon.png');
+    return reply.redirect(302, '/favicon.png');
   });
   app.get('/favicon.png', async (_req, reply) => {
-    return reply.redirect(302, 'https://raw.githubusercontent.com/yishaysh/MyRecipesApp/main/apps/mobile/public/favicon.png');
+    const file = resolvePublicFile('favicon.png');
+    if (!file) {
+      return reply.status(404).send({ error: 'favicon.png not found' });
+    }
+    return reply.type('image/png').header('Cache-Control', 'public, max-age=86400').send(fs.readFileSync(file));
   });
 
   // Redirect legacy /manual/:id URLs to /app

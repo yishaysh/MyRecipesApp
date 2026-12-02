@@ -241,7 +241,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'אשתי היקרה',
     subtitle: 'בריאות במקסימום',
     icon: '💚',
-    colorGradient: 'linear-gradient(135deg, #065f46 0%, #10b981 100%)',
+    colorGradient: 'linear-gradient(135deg, #6B4636 0%, #4A662E 100%)',
     sortOrder: 1,
   },
   {
@@ -422,7 +422,7 @@ export class CuratedCollectionsService {
           description TEXT,
           icon VARCHAR(64) NOT NULL DEFAULT '🍽️',
           cover_image TEXT,
-          color_gradient VARCHAR(160) NOT NULL DEFAULT 'linear-gradient(135deg, #065f46 0%, #10b981 100%)',
+          color_gradient VARCHAR(160) NOT NULL DEFAULT 'linear-gradient(135deg, #6B4636 0%, #4A662E 100%)',
           sort_order INTEGER NOT NULL DEFAULT 0,
           published BOOLEAN NOT NULL DEFAULT FALSE,
           recipe_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -838,7 +838,7 @@ export class CuratedCollectionsService {
       description: row.description || null,
       icon: row.icon || '🍽️',
       coverImage: row.coverImage || null,
-      colorGradient: row.colorGradient || 'linear-gradient(135deg, #065f46 0%, #10b981 100%)',
+      colorGradient: row.colorGradient || 'linear-gradient(135deg, #6B4636 0%, #4A662E 100%)',
       sortOrder: Number(row.sortOrder) || 0,
       published: Boolean(row.published),
       recipeIds: Array.isArray(row.recipeIds) ? row.recipeIds : [],
@@ -1125,7 +1125,7 @@ export class CuratedCollectionsService {
       coverImage: typeof input.coverImage === 'string' && input.coverImage.trim() ? input.coverImage.trim() : null,
       colorGradient: typeof input.colorGradient === 'string' && input.colorGradient.trim()
         ? input.colorGradient.trim().slice(0, 160)
-        : 'linear-gradient(135deg, #065f46 0%, #10b981 100%)',
+        : 'linear-gradient(135deg, #6B4636 0%, #4A662E 100%)',
       sortOrder: typeof input.sortOrder === 'number' ? input.sortOrder : 100,
       published: input.scope === 'user' ? true : Boolean(input.published),
       recipeIds: Array.isArray(input.recipeIds) ? Array.from(new Set(input.recipeIds)) : [],
