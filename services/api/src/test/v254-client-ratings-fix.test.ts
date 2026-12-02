@@ -104,7 +104,7 @@ function createMockDom() {
   return { doc, container: new MockElement() };
 }
 
-describe('MyRecipesApp v2.5.4 (Build 68) — Client-Side Ratings Fix', () => {
+describe('MyRecipesApp v2.5.5 (Build 69) — Client-Side Ratings Fix', () => {
   test('renderCardRatingBadge shows both average and count (N) whenever count > 0', async () => {
     console.log('[TEST START]: renderCardRatingBadge count visibility');
     const uiMod = await import(pathToFileURL(RATINGS_UI_PATH).href);

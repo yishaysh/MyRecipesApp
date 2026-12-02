@@ -162,7 +162,7 @@ describe('v2.5.3 Client-Side Durable Tombstones (public/app.html & public/sw.js)
     assert.ok(persistedTombstones, 'Tombstones must be persisted in localStorage');
     assert.equal(JSON.parse(persistedTombstones).length, 2);
 
-    // Phase 2: Simulate stale localStorage / version bump to v2.5.4 (Build 68) & new-build boot
+    // Phase 2: Simulate stale localStorage / version bump to v2.5.5 (Build 69) & new-build boot
     const session2 = loadClientTombstoneHarness({
       my_recipes_app_library: JSON.stringify(bulkImported),
       my_recipes_deleted_tombstones_v1: persistedTombstones,
@@ -248,12 +248,12 @@ describe('v2.5.3 Client-Side Durable Tombstones (public/app.html & public/sw.js)
     console.log('[TEST END]: Explicit restore conflict rule passed');
   });
 
-  it('verifies public/app.html and public/sw.js wiring for v2.5.4 (Build 68)', () => {
+  it('verifies public/app.html and public/sw.js wiring for v2.5.5 (Build 69)', () => {
     console.log('[TEST START]: Verify public/app.html & public/sw.js wiring');
     const html = fs.readFileSync(APP_HTML_PATH, 'utf8');
     const sw = fs.readFileSync(SW_JS_PATH, 'utf8');
 
-    assert.match(sw, /CACHE_VERSION\s*=\s*'v2\.5\.4 \(Build 68\)'/);
+    assert.match(sw, /CACHE_VERSION\s*=\s*'v2\.5\.5 \(Build 69\)'/);
     assert.match(html, /tombstones:\s*localTombstones/);
     assert.match(html, /addLocalRecipeTombstone\(deletedCopy\)/);
     assert.match(html, /entry\.payload\.explicitlyRestored\s*=\s*true/);

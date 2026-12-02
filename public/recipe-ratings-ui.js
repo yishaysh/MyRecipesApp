@@ -36,13 +36,17 @@ function escapeHtml(value) {
  */
 function normalizeSummary(input) {
   if (!input || typeof input !== 'object') return null;
+  let s = input;
   if ('ratingSummary' in input && input.ratingSummary && typeof input.ratingSummary === 'object') {
-    return input.ratingSummary;
+    s = input.ratingSummary;
+  } else if ('rating' in input && input.rating && typeof input.rating === 'object') {
+    s = input.rating;
   }
-  if ('rating' in input && input.rating && typeof input.rating === 'object') {
-    return input.rating;
+  const resolvedUserRating = s.userRating != null ? s.userRating : (s.myRating != null ? s.myRating : null);
+  if (resolvedUserRating !== s.userRating || resolvedUserRating !== s.myRating) {
+    return { ...s, userRating: resolvedUserRating, myRating: resolvedUserRating };
   }
-  return input;
+  return s;
 }
 
 /**
@@ -526,19 +530,22 @@ export function mountRecipeRatingWidget(containerEl, opts = {}) {
 
   function getUserRating() {
     const s = state.summary;
-    if (!s || s.userRating == null) return null;
-    const val = Number(s.userRating);
+    if (!s) return null;
+    const raw = s.userRating != null ? s.userRating : s.myRating;
+    if (raw == null) return null;
+    const val = Number(raw);
     return Number.isInteger(val) && val >= 1 && val <= 5 ? val : null;
   }
 
   function buildOptimisticSummary(prev, newStars) {
     const base = prev ? { ...prev } : { eligible: true };
-    const hadUser = typeof base.userRating === 'number' && base.userRating >= 1 && base.userRating <= 5;
-    const oldStars = hadUser ? base.userRating : 0;
+    const rawPrev = base.userRating != null ? base.userRating : base.myRating;
+    const hadUser = rawPrev != null && Number(rawPrev) >= 1 && Number(rawPrev) <= 5;
+    const oldStars = hadUser ? Number(rawPrev) : 0;
 
     if (newStars == null) {
       // Optimistic removal
-      const next = { ...base, userRating: null };
+      const next = { ...base, userRating: null, myRating: null };
       if (typeof base.count === 'number' && Number.isFinite(base.count) && hadUser) {
         const nextCount = Math.max(0, base.count - 1);
         next.count = nextCount;
@@ -558,7 +565,8 @@ export function mountRecipeRatingWidget(containerEl, opts = {}) {
       ...base,
       eligible: true,
       hasRatings: true,
-      userRating: newStars
+      userRating: newStars,
+      myRating: newStars
     };
 
     if (!base.hasRatings || base.average == null) {

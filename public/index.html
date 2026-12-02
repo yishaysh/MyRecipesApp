@@ -2975,7 +2975,7 @@
         <span class="top-nav-title">ספר המתכונים שלי</span>
       </div>
       <div class="top-nav-actions">
-        <span class="top-nav-badge">v2.5.4 (Build 68)</span>
+        <span class="top-nav-badge">v2.5.5 (Build 69)</span>
         <button type="button" class="top-nav-profile-btn" onclick="switchTab('profile')" title="פרופיל והגדרות">
           <span id="nav-profile-icon">👨‍🍳</span>
         </button>
@@ -3578,7 +3578,7 @@
         <!-- App Info - 5 clicks toggle admin controls -->
         <div id="app-info-footer" onclick="handleVersionTapWeb()"
           style="text-align: center; padding: 14px 0 24px; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          <div>ספר המתכונים שלי • v2.5.4 (Build 68)</div>
+          <div>ספר המתכונים שלי • v2.5.5 (Build 69)</div>
           <div style="margin-top: 4px;">חילוץ ושמירת מתכונים חכמה עם AI</div>
         </div>
       </div>
@@ -10745,7 +10745,7 @@
 
     function getCurrentAppBuildVersion() {
       const el = document.querySelector('.top-nav-badge, .version-badge, #app-version-label');
-      return (el && el.textContent ? el.textContent.trim() : 'v2.5.4 (Build 68)');
+      return (el && el.textContent ? el.textContent.trim() : 'v2.5.5 (Build 69)');
     }
     function parseBuildNumber(versionStr) {
       if (typeof versionStr === 'number' && Number.isFinite(versionStr)) return Math.floor(versionStr);
@@ -11284,6 +11284,7 @@
 
       try {
         const res = await fetch('/api/v1/shares', {
+          cache: 'no-store',
           headers: { 'Authorization': 'Bearer ' + currentAuthToken }
         });
         if (!res.ok) throw new Error('failed');
@@ -11291,39 +11292,43 @@
         const shares = Array.isArray(data.shares) ? data.shares : [];
         window.__mySharesCache = shares;
         window.__mySharesLoadedFor = uid;
-
-        if (shares.length === 0) {
-          listEl.innerHTML = '<div style="font-size: 0.82rem; color: var(--text-muted);">עדיין לא יצרתם קישורי שיתוף. ניתן לשתף מתכון מתוך כרטיס המתכון או את כל הספר ממסך הספרייה.</div>';
-          return;
-        }
-
-        listEl.innerHTML = shares.map(function (s) {
-          const isActive = s.status === 'active';
-          const typeLabel = s.type === 'book' ? ('ספר • ' + Number(s.recipeCount || 0) + ' מתכונים') : 'מתכון בודד';
-          const title = s.bookTitle || s.titleSummary || 'מתכון משותף';
-          const statusColor = isActive ? '#059669' : '#dc2626';
-          const statusLabel = isActive ? ('פעיל • גרסה #' + Number(s.snapshotVersion || 1)) : 'בוטל';
-          return `
-            <div style="border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface);">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
-                <div style="min-width: 0;">
-                  <div style="font-weight: 800; font-size: 0.88rem; color: var(--text);">${escapeHtml(title)}</div>
-                  <div style="font-size: 0.76rem; color: var(--text-muted);">${escapeHtml(typeLabel)}</div>
-                </div>
-                <span style="font-size: 0.74rem; font-weight: 800; color: ${statusColor}; white-space: nowrap;">${escapeHtml(statusLabel)}</span>
-              </div>
-              ${isActive ? `
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                  ${s.type === 'book' ? `<button type="button" class="back-btn" data-share-action="update" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px;">🔄 עדכון גרסה</button>` : ''}
-                  <button type="button" class="back-btn" data-share-action="revoke" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px; color: #dc2626; border-color: rgba(220, 38, 38, 0.3);">⛔ ביטול שיתוף</button>
-                </div>
-              ` : ''}
-            </div>
-          `;
-        }).join('');
+        renderMySharesList(listEl, shares);
       } catch (_err) {
         listEl.innerHTML = '<div style="font-size: 0.82rem; color: var(--text-muted);">לא ניתן לטעון את רשימת השיתופים כרגע.</div>';
       }
+    }
+
+    function renderMySharesList(listEl, shares) {
+      if (!listEl) return;
+      if (!Array.isArray(shares) || shares.length === 0) {
+        listEl.innerHTML = '<div style="font-size: 0.82rem; color: var(--text-muted);">עדיין לא יצרתם קישורי שיתוף. ניתן לשתף מתכון מתוך כרטיס המתכון או את כל הספר ממסך הספרייה.</div>';
+        return;
+      }
+
+      listEl.innerHTML = shares.map(function (s) {
+        const isActive = s.status === 'active';
+        const typeLabel = s.type === 'book' ? ('ספר • ' + Number(s.recipeCount || 0) + ' מתכונים') : 'מתכון בודד';
+        const title = s.bookTitle || s.titleSummary || 'מתכון משותף';
+        const statusColor = isActive ? '#059669' : '#dc2626';
+        const statusLabel = isActive ? ('פעיל • גרסה #' + Number(s.snapshotVersion || 1)) : 'בוטל';
+        return `
+          <div data-share-row-id="${escapeHtml(s.shareId)}" style="border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+              <div style="min-width: 0;">
+                <div style="font-weight: 800; font-size: 0.88rem; color: var(--text);">${escapeHtml(title)}</div>
+                <div style="font-size: 0.76rem; color: var(--text-muted);">${escapeHtml(typeLabel)}</div>
+              </div>
+              <span data-share-status="${escapeHtml(s.status)}" style="font-size: 0.74rem; font-weight: 800; color: ${statusColor}; white-space: nowrap;">${escapeHtml(statusLabel)}</span>
+            </div>
+            ${isActive ? `
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                ${s.type === 'book' ? `<button type="button" class="back-btn" data-share-action="update" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px;">🔄 עדכון גרסה</button>` : ''}
+                <button type="button" class="back-btn" data-share-action="revoke" data-share-id="${escapeHtml(s.shareId)}" style="font-size: 0.75rem; padding: 5px 9px; color: #dc2626; border-color: rgba(220, 38, 38, 0.3);">⛔ ביטול שיתוף</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     function revokeMyShare(shareId) {
@@ -11341,8 +11346,14 @@
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'שגיאה בביטול השיתוף');
+            if (Array.isArray(window.__mySharesCache)) {
+              window.__mySharesCache = window.__mySharesCache.map(function (s) {
+                return s && s.shareId === shareId ? Object.assign({}, s, { status: 'revoked' }) : s;
+              });
+              renderMySharesList(document.getElementById('profile-shares-list'), window.__mySharesCache);
+            }
             showToast(data.notice || 'הקישור בוטל מיד', 'info', '⛔');
-            renderMySharesSection(true);
+            await renderMySharesSection(true);
           } catch (err) {
             showToast(err.message || 'שגיאה בביטול השיתוף', 'danger', '⚠️');
           }
@@ -15550,9 +15561,9 @@
       if (typeof cachedDiscoverTrends !== 'undefined' && Array.isArray(cachedDiscoverTrends)) {
         let changedDiscover = false;
         cachedDiscoverTrends.forEach((t) => {
-          if (t && t.recipe && t.recipe.id === targetRecipeId) {
+          if (t && (t.id === targetRecipeId || (t.recipe && t.recipe.id === targetRecipeId))) {
             t.rating = summary;
-            t.recipe.rating = summary;
+            if (t.recipe) t.recipe.rating = summary;
             changedDiscover = true;
           }
         });
