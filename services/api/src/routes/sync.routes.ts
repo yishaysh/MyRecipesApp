@@ -1,8 +1,92 @@
-import { FastifyInstance, FastifyPluginAsync } from 'fastify';
+import crypto from 'node:crypto';
+import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { AuthService } from '../services/auth.service.js';
 import { SyncService } from '../services/sync.service.js';
 import { EntitlementService } from '../services/entitlement.service.js';
+import { CuratedCollectionsService } from '../services/curated-collections.service.js';
+import { RatingsService } from '../services/ratings.service.js';
 import { buildGuestSetCookieHeader, extractVerifiedGuestIdFromRequest } from '../services/guest-cookie.util.js';
+
+function isRegisteredUserId(userId: string | null | undefined, email?: string | null): boolean {
+  if (!userId) return false;
+  const lowerEmail = String(email || '').toLowerCase();
+  if (
+    userId.startsWith('usr_guest_') ||
+    userId.startsWith('guest_') ||
+    userId.startsWith('anon_') ||
+    userId === 'guest' ||
+    lowerEmail.endsWith('@guest.myrecipes.app') ||
+    lowerEmail.endsWith('@guest.myrecipes.local')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Shared handler for GET /api/v1/bootstrap (and /api/v1/sync/bootstrap).
+ * Hydrates usage, entitlement, user collections/preferences, and showcase in one round-trip.
+ */
+export async function handleBootstrapRequest(request: FastifyRequest, reply: FastifyReply) {
+  let session = null;
+  const authHeader = request.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    session = AuthService.verifySessionToken(authHeader.substring(7));
+  }
+
+  const cookieGuestId = !session
+    ? extractVerifiedGuestIdFromRequest(request.headers as Record<string, string | string[] | undefined>)
+    : null;
+  const effectiveUserId = session?.userId || cookieGuestId || 'guest';
+  const viewerUserId = session && isRegisteredUserId(session.userId, session.email) ? session.userId : null;
+
+  const [
+    entitlement,
+    usage,
+    collections,
+    preferences,
+    ownerBranding,
+    curatedRecipes,
+    curatedCollections,
+  ] = await Promise.all([
+    EntitlementService.getEntitlement(effectiveUserId),
+    SyncService.checkUsageLimit(effectiveUserId),
+    session?.userId ? CuratedCollectionsService.listUserCollections(session.userId) : Promise.resolve([]),
+    session?.userId ? CuratedCollectionsService.getUserPreferences(session.userId) : Promise.resolve(null),
+    CuratedCollectionsService.getOwnerSettings(),
+    CuratedCollectionsService.listCuratedRecipes({ publishedOnly: true }),
+    CuratedCollectionsService.listCuratedCollections({ publishedOnly: true }),
+  ]);
+
+  const ratingsByRecipeId = curatedRecipes.length > 0
+    ? await RatingsService.getBatchRatingSummaries(
+        curatedRecipes.map((r) => r.id),
+        viewerUserId,
+        { skipEligibilityCheck: true }
+      )
+    : {};
+
+  const enrichedRecipes = curatedRecipes.map((r) => ({
+    ...r,
+    rating: ratingsByRecipeId[r.id],
+  }));
+
+  return reply
+    .header('Cache-Control', 'private, no-store')
+    .send({
+      usage,
+      entitlement,
+      collections,
+      preferences,
+      showcase: {
+        ownerBranding,
+        curatedRecipes: enrichedRecipes,
+        collections: curatedCollections,
+        totalPublishedRecipes: enrichedRecipes.length,
+        totalPublishedCollections: curatedCollections.length,
+      },
+    });
+}
 
 export const syncRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // Helper to extract session
@@ -95,6 +179,77 @@ export const syncRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
       savedCount: result.savedCount,
     });
   });
+
+  // GET /api/v1/sync/recipes (Conditional pull with ETag / If-None-Match 304 and optional ?since=<ISO>)
+  fastify.get('/recipes', async (request, reply) => {
+    const session = getSession(request, reply);
+    if (!session) return;
+
+    const query = (request.query || {}) as { since?: string };
+    const sinceRaw = typeof query.since === 'string' ? query.since.trim() : '';
+    const sinceMs = sinceRaw ? Date.parse(sinceRaw) : NaN;
+    const hasValidSince = Number.isFinite(sinceMs);
+
+    const tombstones = await SyncService.getUserTombstones(session.userId);
+    const rawRecipes = await SyncService.pullRecipes(session.userId, tombstones);
+    const allRecipes = SyncService.deduplicateRecipes(rawRecipes)
+      .filter((r) => !SyncService.isRecipeTombstoned(r, tombstones));
+
+    let maxUpdatedMs = 0;
+    for (const r of allRecipes) {
+      const ts = r?.updatedAt ? Date.parse(String(r.updatedAt)) : 0;
+      if (Number.isFinite(ts) && ts > maxUpdatedMs) {
+        maxUpdatedMs = ts;
+      }
+    }
+    for (const t of tombstones) {
+      const ts = t?.deletedAt ? Date.parse(String(t.deletedAt)) : 0;
+      if (Number.isFinite(ts) && ts > maxUpdatedMs) {
+        maxUpdatedMs = ts;
+      }
+    }
+
+    const maxUpdatedAt = maxUpdatedMs > 0 ? new Date(maxUpdatedMs).toISOString() : '0';
+    const etagSeed = `${allRecipes.length}:${maxUpdatedAt}:${tombstones.length}:${hasValidSince ? sinceRaw : ''}`;
+    const etagHash = crypto.createHash('sha1').update(etagSeed).digest('hex').slice(0, 16);
+    const etag = `W/"${allRecipes.length}-${tombstones.length}-${etagHash}"`;
+
+    reply.header('ETag', etag);
+    reply.header('Cache-Control', 'private, no-cache');
+
+    const ifNoneMatch = request.headers['if-none-match'];
+    const ifNoneMatchStr = Array.isArray(ifNoneMatch) ? ifNoneMatch.join(',') : (ifNoneMatch || '');
+    if (ifNoneMatchStr && ifNoneMatchStr.split(',').some((tag) => tag.trim() === etag || tag.trim() === '*')) {
+      return reply.status(304).send();
+    }
+
+    const returnedRecipes = hasValidSince
+      ? allRecipes.filter((r) => {
+          const ts = r?.updatedAt ? Date.parse(String(r.updatedAt)) : NaN;
+          return !Number.isFinite(ts) || ts > sinceMs;
+        })
+      : allRecipes;
+
+    const returnedTombstones = hasValidSince
+      ? tombstones.filter((t) => {
+          const ts = t?.deletedAt ? Date.parse(String(t.deletedAt)) : NaN;
+          return !Number.isFinite(ts) || ts > sinceMs;
+        })
+      : tombstones;
+
+    return reply.send({
+      success: true,
+      recipes: returnedRecipes,
+      tombstones: returnedTombstones,
+      total: allRecipes.length,
+      incremental: hasValidSince,
+      since: hasValidSince ? sinceRaw : null,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  // GET /api/v1/sync/bootstrap (alias for /api/v1/bootstrap)
+  fastify.get('/bootstrap', handleBootstrapRequest);
 
   // POST /api/v1/sync/recipes (Bidirectional cloud sync for web client & mobile)
   fastify.post('/recipes', async (request, reply) => {
@@ -234,8 +389,10 @@ export const syncRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
     const session = getSession(request, reply);
     if (!session) return;
 
-    const usage = await SyncService.checkUsageLimit(session.userId);
-    const entitlement = await EntitlementService.getEntitlement(session.userId);
+    const [usage, entitlement] = await Promise.all([
+      SyncService.checkUsageLimit(session.userId),
+      EntitlementService.getEntitlement(session.userId),
+    ]);
     return reply.send({ ...usage, entitlement });
   });
 

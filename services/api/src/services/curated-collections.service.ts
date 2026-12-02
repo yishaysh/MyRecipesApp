@@ -360,6 +360,7 @@ export class CuratedCollectionsService {
   private static memUserPrefs = new Map<string, UserPreferencesRecord>();
   private static starterUpsertLocks = new Map<string, Promise<unknown>>();
   private static tablesEnsured = false;
+  private static ensurePromise: Promise<void> | null = null;
   private static seededOnce = false;
 
   public static resetForTests(): void {
@@ -367,6 +368,7 @@ export class CuratedCollectionsService {
     this.memCollections.clear();
     this.memUserPrefs.clear();
     this.starterUpsertLocks.clear();
+    this.ensurePromise = null;
     this.memSettings = {
       ownerName: 'מהמטבח של הבעלים',
       ownerLogoText: 'מהמטבח של הבעלים',
@@ -387,6 +389,7 @@ export class CuratedCollectionsService {
   /**
    * Idempotently ensures the v2.1.0 tables exist in Neon DB so production deployments
    * work immediately with zero manual migration blockers.
+   * Deduplicates concurrent cold-start calls with a single shared in-flight promise.
    */
   public static async ensureTables(): Promise<void> {
     if (this.tablesEnsured) return;
@@ -395,84 +398,91 @@ export class CuratedCollectionsService {
       this.tablesEnsured = true;
       return;
     }
-    try {
-      const sql = neon(conn);
-      await sql`
-        CREATE TABLE IF NOT EXISTS curated_recipes (
-          id VARCHAR(128) PRIMARY KEY,
-          slug VARCHAR(255) NOT NULL UNIQUE,
-          recipe_payload JSONB NOT NULL,
-          cover_image TEXT,
-          collection_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
-          tags JSONB NOT NULL DEFAULT '[]'::jsonb,
-          sort_order INTEGER NOT NULL DEFAULT 0,
-          published BOOLEAN NOT NULL DEFAULT FALSE,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
-      await sql`
-        CREATE TABLE IF NOT EXISTS collections (
-          id VARCHAR(128) PRIMARY KEY,
-          slug VARCHAR(255) NOT NULL UNIQUE,
-          scope VARCHAR(32) NOT NULL DEFAULT 'curated',
-          owner_user_id VARCHAR(128),
-          name VARCHAR(120) NOT NULL,
-          subtitle VARCHAR(80),
-          description TEXT,
-          icon VARCHAR(64) NOT NULL DEFAULT '🍽️',
-          cover_image TEXT,
-          color_gradient VARCHAR(160) NOT NULL DEFAULT 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)',
-          sort_order INTEGER NOT NULL DEFAULT 0,
-          published BOOLEAN NOT NULL DEFAULT FALSE,
-          recipe_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
-      await sql`
-        ALTER TABLE collections
-        ADD COLUMN IF NOT EXISTS starter_key TEXT
-      `;
-      await sql`
-        CREATE UNIQUE INDEX IF NOT EXISTS collections_owner_starter_key_unique_idx
-        ON collections (owner_user_id, starter_key)
-        WHERE scope = 'user' AND owner_user_id IS NOT NULL AND starter_key IS NOT NULL
-      `;
-      await sql`
-        CREATE TABLE IF NOT EXISTS curated_settings (
-          id VARCHAR(64) PRIMARY KEY,
-          owner_name VARCHAR(120) NOT NULL DEFAULT 'מהמטבח של הבעלים',
-          owner_logo_text VARCHAR(120) NOT NULL DEFAULT 'מהמטבח של הבעלים',
-          owner_badge_emoji VARCHAR(16) NOT NULL DEFAULT '👨‍🍳',
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
-      await sql`
-        CREATE TABLE IF NOT EXISTS user_preferences (
-          user_id VARCHAR(128) PRIMARY KEY,
-          view_mode VARCHAR(24) NOT NULL DEFAULT 'collections',
-          onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
-          onboarding_step INTEGER NOT NULL DEFAULT 0,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
-      await sql`
-        ALTER TABLE user_preferences
-        ADD COLUMN IF NOT EXISTS auto_group_suggestions_enabled BOOLEAN NOT NULL DEFAULT TRUE
-      `;
-      await sql`
-        ALTER TABLE user_preferences
-        ADD COLUMN IF NOT EXISTS dismissed_group_suggestions JSONB NOT NULL DEFAULT '[]'::jsonb
-      `;
-      await sql`
-        ALTER TABLE user_preferences
-        ADD COLUMN IF NOT EXISTS moved_out_group_signals JSONB NOT NULL DEFAULT '{}'::jsonb
-      `;
-      this.tablesEnsured = true;
-    } catch (err: any) {
-      console.warn('[CURATED] ensureTables warning:', err?.message || err);
+    if (!this.ensurePromise) {
+      this.ensurePromise = (async () => {
+        try {
+          const sql = neon(conn);
+          await sql`
+            CREATE TABLE IF NOT EXISTS curated_recipes (
+              id VARCHAR(128) PRIMARY KEY,
+              slug VARCHAR(255) NOT NULL UNIQUE,
+              recipe_payload JSONB NOT NULL,
+              cover_image TEXT,
+              collection_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+              tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+              sort_order INTEGER NOT NULL DEFAULT 0,
+              published BOOLEAN NOT NULL DEFAULT FALSE,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+          `;
+          await sql`
+            CREATE TABLE IF NOT EXISTS collections (
+              id VARCHAR(128) PRIMARY KEY,
+              slug VARCHAR(255) NOT NULL UNIQUE,
+              scope VARCHAR(32) NOT NULL DEFAULT 'curated',
+              owner_user_id VARCHAR(128),
+              name VARCHAR(120) NOT NULL,
+              subtitle VARCHAR(80),
+              description TEXT,
+              icon VARCHAR(64) NOT NULL DEFAULT '🍽️',
+              cover_image TEXT,
+              color_gradient VARCHAR(160) NOT NULL DEFAULT 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)',
+              sort_order INTEGER NOT NULL DEFAULT 0,
+              published BOOLEAN NOT NULL DEFAULT FALSE,
+              recipe_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+          `;
+          await sql`
+            ALTER TABLE collections
+            ADD COLUMN IF NOT EXISTS starter_key TEXT
+          `;
+          await sql`
+            CREATE UNIQUE INDEX IF NOT EXISTS collections_owner_starter_key_unique_idx
+            ON collections (owner_user_id, starter_key)
+            WHERE scope = 'user' AND owner_user_id IS NOT NULL AND starter_key IS NOT NULL
+          `;
+          await sql`
+            CREATE TABLE IF NOT EXISTS curated_settings (
+              id VARCHAR(64) PRIMARY KEY,
+              owner_name VARCHAR(120) NOT NULL DEFAULT 'מהמטבח של הבעלים',
+              owner_logo_text VARCHAR(120) NOT NULL DEFAULT 'מהמטבח של הבעלים',
+              owner_badge_emoji VARCHAR(16) NOT NULL DEFAULT '👨‍🍳',
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+          `;
+          await sql`
+            CREATE TABLE IF NOT EXISTS user_preferences (
+              user_id VARCHAR(128) PRIMARY KEY,
+              view_mode VARCHAR(24) NOT NULL DEFAULT 'collections',
+              onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+              onboarding_step INTEGER NOT NULL DEFAULT 0,
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+          `;
+          await sql`
+            ALTER TABLE user_preferences
+            ADD COLUMN IF NOT EXISTS auto_group_suggestions_enabled BOOLEAN NOT NULL DEFAULT TRUE
+          `;
+          await sql`
+            ALTER TABLE user_preferences
+            ADD COLUMN IF NOT EXISTS dismissed_group_suggestions JSONB NOT NULL DEFAULT '[]'::jsonb
+          `;
+          await sql`
+            ALTER TABLE user_preferences
+            ADD COLUMN IF NOT EXISTS moved_out_group_signals JSONB NOT NULL DEFAULT '{}'::jsonb
+          `;
+          this.tablesEnsured = true;
+        } catch (err: any) {
+          console.warn('[CURATED] ensureTables warning:', err?.message || err);
+        } finally {
+          this.ensurePromise = null;
+        }
+      })();
     }
+    await this.ensurePromise;
   }
 
   /**

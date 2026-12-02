@@ -11,6 +11,7 @@ import { sharesRoutes } from './routes/shares.routes.js';
 import { affiliateRoutes } from './routes/affiliate.routes.js';
 import { curatedRoutes } from './routes/curated.routes.js';
 import { ratingsRoutes } from './routes/ratings.routes.js';
+import { customImagesRoutes } from './routes/custom-images.routes.js';
 import { getWebClientHtml } from './views/web-client.html.js';
 import { getAdminDashboardHtml } from './views/admin.html.js';
 
@@ -140,7 +141,7 @@ export function buildApp(): FastifyInstance {
       .send(fs.readFileSync(file, 'utf8'));
   });
 
-  for (const modName of ['recipe-ratings-ui.js', 'library-swipe-track.js', 'neutral-placeholder.js']) {
+  for (const modName of ['recipe-ratings-ui.js', 'library-swipe-track.js', 'neutral-placeholder.js', 'custom-photo.js']) {
     app.get(`/${modName}`, async (_req, reply) => {
       const file = resolvePublicFile(modName);
       if (!file) return reply.status(404).send({ error: `${modName} not found` });
@@ -271,6 +272,7 @@ export function buildApp(): FastifyInstance {
   app.register(affiliateRoutes);
   app.register(curatedRoutes);
   app.register(ratingsRoutes);
+  app.register(customImagesRoutes);
 
   return app;
 }

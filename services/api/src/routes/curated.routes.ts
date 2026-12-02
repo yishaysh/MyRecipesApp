@@ -3,6 +3,7 @@ import { AuthService, UserSession } from '../services/auth.service.js';
 import { CuratedCollectionsService } from '../services/curated-collections.service.js';
 import { RatingsService } from '../services/ratings.service.js';
 import { renderPublicCollectionHtml, renderPublicCuratedRecipeHtml } from '../views/public-showcase.html.js';
+import { handleBootstrapRequest } from './sync.routes.js';
 
 // Simple per-IP in-memory rate limiter for public read endpoints (120 req/min/IP)
 const publicReadBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -64,6 +65,9 @@ function getBaseUrl(request: FastifyRequest): string {
 }
 
 export const curatedRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  // 0. Unified Startup Bootstrap API (usage + entitlement + collections + preferences + showcase in 1 round-trip)
+  fastify.get('/api/v1/bootstrap', handleBootstrapRequest);
+
   // 1. Public Showcase API (read-only, cached, rate-limited, batched rating aggregates)
   fastify.get('/api/v1/showcase', async (request, reply) => {
     if (!checkPublicRateLimit(request, reply)) return;
@@ -88,7 +92,7 @@ export const curatedRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     return reply
       .header(
         'Cache-Control',
-        viewerUserId ? 'private, no-store' : 'public, max-age=30, stale-while-revalidate=60'
+        viewerUserId ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=300'
       )
       .send({
         ownerBranding,

@@ -30,9 +30,13 @@ export interface BillingEventRecordInput {
   rawPayload?: Record<string, unknown>;
 }
 
+const ENTITLEMENT_CACHE_TTL_MS = 30_000;
 const inMemoryEntitlements = new Map<string, UserEntitlement>();
 const inMemoryBillingEvents = new Map<string, BillingEventRecordInput>();
+const entitlementTtlCache = new Map<string, { value: UserEntitlement; expiresAt: number }>();
+const inFlightEntitlementLookups = new Map<string, Promise<UserEntitlement>>();
 let entitlementTablesEnsured = false;
+let ensureTablesPromise: Promise<void> | null = null;
 
 export function isBillingTestMode(): boolean {
   const raw = (process.env.BILLING_TEST_MODE ?? '').trim().toLowerCase();
@@ -101,45 +105,63 @@ export class EntitlementService {
     this.legacyProUserWriter = writer;
   }
 
+  static invalidateEntitlementCache(userId?: string): void {
+    if (userId) {
+      entitlementTtlCache.delete(userId);
+      inFlightEntitlementLookups.delete(userId);
+    } else {
+      entitlementTtlCache.clear();
+      inFlightEntitlementLookups.clear();
+    }
+  }
+
   static async ensureTables(): Promise<void> {
     if (entitlementTablesEnsured) return;
     const db = getDb();
     if (!db) return;
 
-    try {
-      await db.execute(sql`
-        CREATE TABLE IF NOT EXISTS user_entitlements (
-          user_id VARCHAR(128) PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-          plan VARCHAR(32) NOT NULL DEFAULT 'free',
-          status VARCHAR(32) NOT NULL DEFAULT 'expired',
-          source VARCHAR(32) NOT NULL DEFAULT 'billing',
-          provider VARCHAR(32) DEFAULT 'cardcom',
-          provider_recurring_id VARCHAR(255),
-          renews_at TIMESTAMPTZ,
-          canceled_at TIMESTAMPTZ,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-      `);
-      await db.execute(sql`
-        CREATE TABLE IF NOT EXISTS billing_events (
-          event_id VARCHAR(255) PRIMARY KEY,
-          provider VARCHAR(32) NOT NULL,
-          event_type VARCHAR(64) NOT NULL,
-          user_id VARCHAR(128),
-          plan VARCHAR(32),
-          provider_recurring_id VARCHAR(255),
-          status VARCHAR(32) NOT NULL,
-          raw_payload JSONB,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-      `);
-      await db.execute(sql`
-        CREATE INDEX IF NOT EXISTS idx_billing_events_user_id ON billing_events(user_id);
-      `);
-      entitlementTablesEnsured = true;
-    } catch (err) {
-      console.error('[EntitlementService] Failed ensuring billing tables:', err);
+    if (!ensureTablesPromise) {
+      ensureTablesPromise = (async () => {
+        try {
+          await db.execute(sql`
+            CREATE TABLE IF NOT EXISTS user_entitlements (
+              user_id VARCHAR(128) PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+              plan VARCHAR(32) NOT NULL DEFAULT 'free',
+              status VARCHAR(32) NOT NULL DEFAULT 'expired',
+              source VARCHAR(32) NOT NULL DEFAULT 'billing',
+              provider VARCHAR(32) DEFAULT 'cardcom',
+              provider_recurring_id VARCHAR(255),
+              renews_at TIMESTAMPTZ,
+              canceled_at TIMESTAMPTZ,
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+          `);
+          await db.execute(sql`
+            CREATE TABLE IF NOT EXISTS billing_events (
+              event_id VARCHAR(255) PRIMARY KEY,
+              provider VARCHAR(32) NOT NULL,
+              event_type VARCHAR(64) NOT NULL,
+              user_id VARCHAR(128),
+              plan VARCHAR(32),
+              provider_recurring_id VARCHAR(255),
+              status VARCHAR(32) NOT NULL,
+              raw_payload JSONB,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+          `);
+          await db.execute(sql`
+            CREATE INDEX IF NOT EXISTS idx_billing_events_user_id ON billing_events(user_id);
+          `);
+          entitlementTablesEnsured = true;
+        } catch (err) {
+          console.error('[EntitlementService] Failed ensuring billing tables:', err);
+        } finally {
+          ensureTablesPromise = null;
+        }
+      })();
     }
+
+    await ensureTablesPromise;
   }
 
   static async ensureUserExists(userId: string, email?: string, name?: string): Promise<void> {
@@ -223,6 +245,7 @@ export class EntitlementService {
   }
 
   private static async persistEntitlement(entitlement: UserEntitlement): Promise<UserEntitlement> {
+    this.invalidateEntitlementCache(entitlement.userId);
     inMemoryEntitlements.set(entitlement.userId, entitlement);
 
     const db = getDb();
@@ -262,6 +285,10 @@ export class EntitlementService {
     }
 
     await this.syncLegacyUserFlags(entitlement);
+    entitlementTtlCache.set(entitlement.userId, {
+      value: entitlement,
+      expiresAt: Date.now() + ENTITLEMENT_CACHE_TTL_MS,
+    });
     return entitlement;
   }
 
@@ -270,6 +297,31 @@ export class EntitlementService {
       return this.defaultFreeEntitlement('guest');
     }
 
+    const cached = entitlementTtlCache.get(userId);
+    if (cached && cached.expiresAt > Date.now()) {
+      const legacyBypass = cached.value.plan === 'free' && this.legacyProUserCheck?.(userId);
+      if (!legacyBypass) {
+        const { normalized, changed } = this.normalizeAndCheckExpiry(cached.value);
+        if (!changed) {
+          return normalized;
+        }
+        entitlementTtlCache.delete(userId);
+      }
+    }
+
+    const inFlight = inFlightEntitlementLookups.get(userId);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const lookupPromise = this.fetchEntitlementUncached(userId).finally(() => {
+      inFlightEntitlementLookups.delete(userId);
+    });
+    inFlightEntitlementLookups.set(userId, lookupPromise);
+    return lookupPromise;
+  }
+
+  private static async fetchEntitlementUncached(userId: string): Promise<UserEntitlement> {
     const db = getDb();
     if (db) {
       try {
@@ -286,6 +338,10 @@ export class EntitlementService {
             return await this.persistEntitlement(normalized);
           }
           inMemoryEntitlements.set(userId, normalized);
+          entitlementTtlCache.set(userId, {
+            value: normalized,
+            expiresAt: Date.now() + ENTITLEMENT_CACHE_TTL_MS,
+          });
           return normalized;
         }
 
@@ -324,6 +380,10 @@ export class EntitlementService {
         inMemoryEntitlements.set(userId, normalized);
         await this.syncLegacyUserFlags(normalized);
       }
+      entitlementTtlCache.set(userId, {
+        value: normalized,
+        expiresAt: Date.now() + ENTITLEMENT_CACHE_TTL_MS,
+      });
       return normalized;
     }
 
@@ -340,10 +400,19 @@ export class EntitlementService {
         updatedAt: new Date().toISOString(),
       };
       inMemoryEntitlements.set(userId, seeded);
+      entitlementTtlCache.set(userId, {
+        value: seeded,
+        expiresAt: Date.now() + ENTITLEMENT_CACHE_TTL_MS,
+      });
       return seeded;
     }
 
-    return this.defaultFreeEntitlement(userId);
+    const freeDefault = this.defaultFreeEntitlement(userId);
+    entitlementTtlCache.set(userId, {
+      value: freeDefault,
+      expiresAt: Date.now() + ENTITLEMENT_CACHE_TTL_MS,
+    });
+    return freeDefault;
   }
 
   static async grantVipEntitlement(userId: string, provider: string = 'vip'): Promise<UserEntitlement> {
@@ -559,5 +628,8 @@ export class EntitlementService {
   static resetMemoryForTests(): void {
     inMemoryEntitlements.clear();
     inMemoryBillingEvents.clear();
+    entitlementTtlCache.clear();
+    inFlightEntitlementLookups.clear();
+    ensureTablesPromise = null;
   }
 }

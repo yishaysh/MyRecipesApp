@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { eq, and, or, sql, desc, inArray } from 'drizzle-orm';
 import { getDb, ensureRecipeTombstonesTable, schema } from '../db/index.js';
-import { EntitlementService, isEntitlementProActive } from './entitlement.service.js';
+import { EntitlementService, isEntitlementProActive, type UserEntitlement } from './entitlement.service.js';
 import { GrowthStoreService } from './growth-store.service.js';
 import { CuratedCollectionsService } from './curated-collections.service.js';
 
@@ -68,6 +68,21 @@ export function hashSourceUrl(url: string | null | undefined): string | null {
 }
 
 export const hashRecipeSourceUrl = hashSourceUrl;
+
+/**
+ * Sanitizes custom recipe image URLs before storing or returning them in sync payloads.
+ * Only permits relative `/api/v1/media/custom/...` paths or `http(s)://` URLs.
+ * Explicitly strips `data:` base64 strings so sync payloads are never bloated.
+ */
+export function sanitizeCustomImageUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^data:/i.test(trimmed)) return null;
+  if (trimmed.startsWith('/api/v1/media/custom/')) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return null;
+}
 
 export const FREE_MONTHLY_EXTRACTIONS = 5;
 
@@ -410,6 +425,32 @@ export class SyncService {
       ? incomingEdited
       : incomingIsNewer;
 
+    const primaryCustomImageUrl = sanitizeCustomImageUrl(
+      primary.customImageUrl ?? primary?.nutrition?.__meta?.customImageUrl
+    );
+    const incomingCustomImageUrl = sanitizeCustomImageUrl(
+      incoming.customImageUrl ?? incoming?.nutrition?.__meta?.customImageUrl
+    );
+    const primaryCustomThumbUrl = sanitizeCustomImageUrl(
+      primary.customThumbUrl ?? primary?.nutrition?.__meta?.customThumbUrl
+    );
+    const incomingCustomThumbUrl = sanitizeCustomImageUrl(
+      incoming.customThumbUrl ?? incoming?.nutrition?.__meta?.customThumbUrl
+    );
+
+    const mergedCustomImageUrl =
+      incomingIsNewer && incoming.customImageUrl === null
+        ? null
+        : preferIncomingContent
+          ? (incomingCustomImageUrl ?? primaryCustomImageUrl)
+          : (primaryCustomImageUrl ?? incomingCustomImageUrl);
+    const mergedCustomThumbUrl =
+      incomingIsNewer && incoming.customThumbUrl === null
+        ? null
+        : preferIncomingContent
+          ? (incomingCustomThumbUrl ?? primaryCustomThumbUrl)
+          : (primaryCustomThumbUrl ?? incomingCustomThumbUrl);
+
     return {
       ...primary,
       title: preferIncomingContent ? (incoming.title || primary.title) : (primary.title || incoming.title),
@@ -417,6 +458,8 @@ export class SyncService {
       sourceUrl: primary.sourceUrl || incoming.sourceUrl,
       category: (incoming.category && incoming.category !== 'כללי') ? incoming.category : (primary.category || incoming.category || 'כללי'),
       imageUrl: preferIncomingContent ? (incoming.imageUrl || primary.imageUrl) : (primary.imageUrl || incoming.imageUrl),
+      customImageUrl: mergedCustomImageUrl,
+      customThumbUrl: mergedCustomThumbUrl,
       servings: preferIncomingContent ? (incoming.servings || primary.servings) : (primary.servings || incoming.servings),
       prepTimeMinutes: preferIncomingContent ? (incoming.prepTimeMinutes ?? primary.prepTimeMinutes) : (primary.prepTimeMinutes ?? incoming.prepTimeMinutes),
       cookTimeMinutes: preferIncomingContent ? (incoming.cookTimeMinutes ?? primary.cookTimeMinutes) : (primary.cookTimeMinutes ?? incoming.cookTimeMinutes),
@@ -463,6 +506,8 @@ export class SyncService {
       } else {
         deduped.push({
           ...r,
+          customImageUrl: sanitizeCustomImageUrl(r.customImageUrl ?? r?.nutrition?.__meta?.customImageUrl),
+          customThumbUrl: sanitizeCustomImageUrl(r.customThumbUrl ?? r?.nutrition?.__meta?.customThumbUrl),
           isBookmarked: Boolean(r.isBookmarked),
           isPinned: Boolean(r.isPinned),
           isArchived: Boolean(r.isArchived),
@@ -475,11 +520,11 @@ export class SyncService {
   /**
    * Check if user is allowed to extract a new recipe based on Freemium quota
    */
-  public static async checkUsageLimit(userId: string): Promise<UsageStatus> {
+  public static async checkUsageLimit(userId: string, preloadedEntitlement?: UserEntitlement): Promise<UsageStatus> {
     const db = getDb();
     const period = getJerusalemYearMonth();
 
-    const entitlement = await EntitlementService.getEntitlement(userId);
+    const entitlement = preloadedEntitlement ?? await EntitlementService.getEntitlement(userId);
     if (isEntitlementProActive(entitlement) || SyncService.inMemoryProUsers.has(userId)) {
       const effectiveTier = entitlement.plan !== 'free' ? entitlement.plan : 'pro_vip';
       return {
@@ -672,11 +717,15 @@ export class SyncService {
   /**
    * Pull all cloud recipes for user (sorted by pinned first, then newest)
    */
-  public static async pullRecipes(userId: string): Promise<any[]> {
-    const activeTombstones = await this.getTombstones(userId);
+  public static async pullRecipes(userId: string, preloadedTombstones?: RecipeTombstone[]): Promise<any[]> {
+    const activeTombstones = preloadedTombstones ?? await this.getTombstones(userId);
     const db = getDb();
     if (!db) {
-      const mem = [...(SyncService.inMemoryUserRecipes.get(userId) || [])];
+      const mem = [...(SyncService.inMemoryUserRecipes.get(userId) || [])].map((r) => ({
+        ...r,
+        customImageUrl: sanitizeCustomImageUrl(r?.customImageUrl ?? r?.nutrition?.__meta?.customImageUrl),
+        customThumbUrl: sanitizeCustomImageUrl(r?.customThumbUrl ?? r?.nutrition?.__meta?.customThumbUrl),
+      }));
       return activeTombstones.length > 0
         ? mem.filter((r) => !this.isRecipeTombstoned(r, activeTombstones))
         : mem;
@@ -700,6 +749,8 @@ export class SyncService {
           platform: r.platform,
           category: r.category,
           imageUrl: r.imageUrl,
+          customImageUrl: sanitizeCustomImageUrl(meta.customImageUrl),
+          customThumbUrl: sanitizeCustomImageUrl(meta.customThumbUrl),
           servings: r.servings,
           prepTimeMinutes: r.prepTimeMinutes,
           cookTimeMinutes: r.cookTimeMinutes,
@@ -775,6 +826,8 @@ export class SyncService {
             ...(typeof merged.cookCount === 'number' && merged.cookCount > 0 ? { cookCount: merged.cookCount } : {}),
             ...(merged.lastCookedAt ? { lastCookedAt: merged.lastCookedAt } : {}),
             ...(merged.lastCookedDate ? { lastCookedDate: merged.lastCookedDate } : {}),
+            ...(sanitizeCustomImageUrl(merged.customImageUrl) ? { customImageUrl: sanitizeCustomImageUrl(merged.customImageUrl) } : {}),
+            ...(sanitizeCustomImageUrl(merged.customThumbUrl) ? { customThumbUrl: sanitizeCustomImageUrl(merged.customThumbUrl) } : {}),
           };
           const baseNutrition = (merged.nutrition && typeof merged.nutrition === 'object') ? { ...merged.nutrition } : {};
           const mergedNutrition = Object.keys(mergedMeta).length > 0
@@ -948,6 +1001,8 @@ export class SyncService {
             sourceCredit: merged.sourceCredit ?? null,
             savedFromShare: merged.savedFromShare ?? null,
             sharedCopyNonce: merged.sharedCopyNonce ?? null,
+            customImageUrl: sanitizeCustomImageUrl(merged.customImageUrl),
+            customThumbUrl: sanitizeCustomImageUrl(merged.customThumbUrl),
           };
           const mergedNutrition = {
             ...(merged.nutrition && typeof merged.nutrition === 'object' ? merged.nutrition : {}),
@@ -1058,6 +1113,8 @@ export class SyncService {
                 sourceCredit: r.sourceCredit ?? null,
                 savedFromShare: r.savedFromShare ?? null,
                 sharedCopyNonce: r.sharedCopyNonce ?? null,
+                customImageUrl: sanitizeCustomImageUrl(r.customImageUrl),
+                customThumbUrl: sanitizeCustomImageUrl(r.customThumbUrl),
               },
             },
             ingredients: r.ingredients || [],
@@ -1718,6 +1775,19 @@ export class SyncService {
 
     const revokedShares = await GrowthStoreService.revokeSharesForDeletedRecipe(userId, recipeId);
     const cleanedCollections = await CuratedCollectionsService.removeRecipeFromUserCollections(userId, recipeId);
+
+    // Clean up any custom uploaded images for this recipe to prevent orphan blobs/files
+    try {
+      const customImageModulePath = './custom-image.service.js';
+      const customImageMod = await import(customImageModulePath).catch(() => null);
+      const CustomImageSvc = (customImageMod as any)?.CustomImageService;
+      if (CustomImageSvc && typeof CustomImageSvc.deleteCustomImagesForRecipe === 'function') {
+        await CustomImageSvc.deleteCustomImagesForRecipe(userId, recipeId);
+      }
+    } catch (err) {
+      console.warn('[SYNC] Failed to clean up custom images for deleted recipe:', err);
+    }
+
     return { deleted, revokedShares, cleanedCollections, tombstone };
   }
 }

@@ -118,7 +118,8 @@ function runSyntaxGate(customTargets) {
       'organize-book-ui.js',
       'recipe-ratings-ui.js',
       'library-swipe-track.js',
-      'neutral-placeholder.js'
+      'neutral-placeholder.js',
+      'custom-photo.js'
     ]) {
       const modPath = path.join(REPO_ROOT, 'public', modName);
       if (fs.existsSync(modPath)) {

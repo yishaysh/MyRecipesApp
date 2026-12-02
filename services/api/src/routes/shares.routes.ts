@@ -14,6 +14,7 @@ import {
 import { renderPublicShareHtml, renderRevokedShareHtml } from '../views/public-share.html.js';
 import { RatingsService } from '../services/ratings.service.js';
 import { isStockPhotoUrl } from '../services/llm-parser.service.js';
+import { CUSTOM_IMAGE_URL_PREFIX, CustomImageService } from '../services/custom-image.service.js';
 
 const ALLOWED_CLIENT_ANALYTICS_EVENTS = new Set([
   'share_link_copied',
@@ -348,6 +349,19 @@ export const sharesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
       const targetUrl = targetRecipe?.imageUrl;
       if (!targetUrl || isStockPhotoUrl(targetUrl)) {
         return reply.type('image/svg+xml').send(PLACEHOLDER_RECIPE_SVG);
+      }
+
+      if (targetUrl.startsWith(CUSTOM_IMAGE_URL_PREFIX)) {
+        const key = targetUrl.slice(CUSTOM_IMAGE_URL_PREFIX.length);
+        const customImg = await CustomImageService.getImageByKey(key);
+        if (!customImg) {
+          return reply.type('image/svg+xml').send(PLACEHOLDER_RECIPE_SVG);
+        }
+        return reply
+          .header('Cache-Control', 'public, max-age=31536000, immutable')
+          .header('X-Content-Type-Options', 'nosniff')
+          .type(customImg.mimeType)
+          .send(customImg.buffer);
       }
 
       try {

@@ -46,6 +46,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Immutable custom recipe photos have unique random keys — cache-first for fast repeat loads
+  if (url.pathname.startsWith('/api/v1/media/custom/')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.ok) {
+              cache.put(req, res.clone()).catch(() => { });
+            }
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+
   // Never cache API, extraction, billing, auth, share links, or store redirect requests
   if (
     url.pathname.startsWith('/api/') ||
@@ -79,6 +97,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/recipe-ratings-ui.js' ||
     url.pathname === '/library-swipe-track.js' ||
     url.pathname === '/neutral-placeholder.js' ||
+    url.pathname === '/custom-photo.js' ||
     url.pathname.endsWith('.html');
 
   if (isNavigation) {

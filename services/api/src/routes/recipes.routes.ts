@@ -980,10 +980,15 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         .map((t, idx) => ({ ...t, rank: idx + 1 }));
     }
 
-    return reply.send({
-      ...trendsResponse,
-      trends: enrichedTrends,
-    });
+    return reply
+      .header(
+        'Cache-Control',
+        viewerUserId ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=300'
+      )
+      .send({
+        ...trendsResponse,
+        trends: enrichedTrends,
+      });
   });
 
   // GET /api/v1/recipes (List all stored recipes)

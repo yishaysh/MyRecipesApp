@@ -40,6 +40,7 @@ export const recipes = pgTable('recipes', {
 }, (table) => ({
   userIdIdx: index('recipes_user_id_idx').on(table.userId),
   sourceUrlIdx: index('recipes_source_url_idx').on(table.sourceUrl),
+  userPinnedCreatedIdx: index('recipes_user_pinned_created_idx').on(table.userId, table.isPinned, table.createdAt),
 }));
 
 export const usageLimits = pgTable('usage_limits', {
@@ -62,6 +63,7 @@ export const globalRecipesCache = pgTable('global_recipes_cache', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   normalizedUrlUniqueIdx: uniqueIndex('global_cache_url_unique_idx').on(table.normalizedUrl),
+  hitCountIdx: index('global_recipes_cache_hit_count_idx').on(table.hitCount),
 }));
 
 export const promoCodes = pgTable('promo_codes', {

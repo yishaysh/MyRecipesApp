@@ -23,8 +23,28 @@
   <!-- Google Font: Heebo -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap"
-    rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet"></noscript>
+  <script>
+    (function () {
+      try {
+        var tok = localStorage.getItem('my_recipes_token');
+        if (tok) {
+          window.__earlyBootstrap = fetch('/api/v1/bootstrap', {
+            headers: { 'Authorization': 'Bearer ' + tok },
+            credentials: 'same-origin'
+          }).then(function (r) {
+            if (r.status === 401 || r.status === 403) return { __authError: r.status };
+            return r.ok ? r.json() : null;
+          }).catch(function () { return null; });
+        } else {
+          window.__earlyShowcase = fetch('/api/v1/showcase')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+        }
+      } catch (_e) {}
+    })();
+  </script>
 
   <style>
     :root {
@@ -2411,6 +2431,47 @@
       background: #e2e8f0;
     }
 
+    .recipe-hero-photo-btn {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 225, 216, 0.9);
+      background: rgba(245, 242, 234, 0.92);
+      color: #393A35;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      max-width: calc(100% - 24px);
+      white-space: nowrap;
+    }
+
+    .recipe-hero-photo-btn:hover {
+      background: #FFFFFF;
+    }
+
+    body.dark-theme .recipe-hero-photo-btn,
+    html.dark-theme .recipe-hero-photo-btn {
+      background: rgba(35, 38, 33, 0.92);
+      color: #F5F2EA;
+      border-color: rgba(135, 151, 131, 0.5);
+    }
+
+    .recipe-card-cover,
+    .trend-cover,
+    .recipe-hero-wrap {
+      background-color: var(--sage-pale, #DCE2D5);
+    }
+
     .recipe-hero-img {
       width: 100%;
       height: 100%;
@@ -2984,7 +3045,6 @@
       }
     }
   </style>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 
 <body>
@@ -5003,9 +5063,9 @@
       }
 
       // Render Upright Vertical Recipe Cards
-      container.innerHTML = filtered.map(r => {
+      container.innerHTML = filtered.map((r, idx) => {
         const originalIdx = savedRecipes.indexOf(r);
-        const imgUrl = resolveSafeRecipeImage(r.imageUrl, r.category, r.title, r.sourceUrl);
+        const imgUrl = resolveRecipeThumbUrl(r);
         const platformBadge = getPlatformBadgeText(r.platform);
         const timeText = r.totalTimeMinutes ? ((r.timeEstimated ? '~' : '') + r.totalTimeMinutes + ' דק׳') : (r.prepTimeMinutes || r.cookTimeMinutes ? ((r.timeEstimated ? '~' : '') + ((r.prepTimeMinutes || 0) + (r.cookTimeMinutes || 0)) + ' דק׳') : '--');
         const recipeTags = (Array.isArray(r.tags) ? r.tags : []).filter(t => t !== r.category);
@@ -5026,7 +5086,7 @@
           <div class="recipe-card" onclick="openSavedRecipe(${originalIdx})" title="לחיצה לצפייה במתכון המלא">
             <!-- Full Width Image Cover with Platform Badge -->
             <div class="recipe-card-cover">
-              <img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" alt="${escapeHtml(r.title)}" class="recipe-card-img" data-category="${escapeHtml(r.category || '')}" data-title="${escapeHtml(r.title || '')}" data-source-url="${escapeHtml(r.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
+              <img src="${escapeHtml(imgUrl)}"${idx >= 6 ? ' loading="lazy"' : (idx < 2 ? ' fetchpriority="high"' : '')} decoding="async" referrerpolicy="no-referrer" alt="${escapeHtml(r.title)}" class="recipe-card-img" data-category="${escapeHtml(r.category || '')}" data-title="${escapeHtml(r.title || '')}" data-source-url="${escapeHtml(r.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
               <div class="recipe-card-platform-pill">${platformBadge}</div>
               ${r.isPinned ? `<div class="recipe-card-pinned-pill">📌 מוצמד</div>` : ''}
             </div>
@@ -5443,8 +5503,24 @@
     const GOOGLE_CLIENT_ID = '1096327742778-q792b51k802ocfbs4f9pcn28bigb63ol.apps.googleusercontent.com';
     let googleAuthInitialized = false;
 
+    let __gsiScriptLoading = false;
+    function ensureGoogleSignInScriptLoaded() {
+      if (typeof google !== 'undefined' && google.accounts && google.accounts.id) return true;
+      if (__gsiScriptLoading) return false;
+      __gsiScriptLoading = true;
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.defer = true;
+      s.onload = () => { __gsiScriptLoading = false; initGoogleAuth(); };
+      s.onerror = () => { __gsiScriptLoading = false; };
+      document.head.appendChild(s);
+      return false;
+    }
+
     function initGoogleAuth() {
       try {
+        if (!ensureGoogleSignInScriptLoaded()) return;
         if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
           if (!googleAuthInitialized) {
             google.accounts.id.initialize({
@@ -6040,7 +6116,8 @@
       lastRenderedLocalDateKey = todayDateKey;
       const authoritativeForCook = (currentRecipe.id && savedRecipes.find(r => r && r.id === currentRecipe.id)) || currentRecipe;
       const isCookedToday = hasRecipeBeenCookedOnDate(authoritativeForCook, todayDateKey);
-      const imgUrl = resolveSafeRecipeImage(currentRecipe.imageUrl, currentRecipe.category, currentRecipe.title, currentRecipe.sourceUrl);
+      const imgUrl = resolveRecipeHeroUrl(currentRecipe);
+      const canChangeCustomPhoto = Boolean(currentRecipe && currentRecipe.id && savedRecipes.some(r => r && r.id === currentRecipe.id) && !currentRecipe.isCurated);
       const totalTimeLabel = currentRecipe.totalTimeMinutes
         ? (currentRecipe.timeEstimated ? '~' + currentRecipe.totalTimeMinutes + " דק'" : currentRecipe.totalTimeMinutes + " דק'")
         : '--';
@@ -6052,8 +6129,9 @@
       container.innerHTML = `
         <!-- Hero Image -->
         <div class="recipe-hero-wrap">
-          <img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" alt="${escapeHtml(currentRecipe.title)}" class="recipe-hero-img" data-category="${escapeHtml(currentRecipe.category || '')}" data-title="${escapeHtml(currentRecipe.title || '')}" data-source-url="${escapeHtml(currentRecipe.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
+          <img src="${escapeHtml(imgUrl)}" decoding="async" fetchpriority="high" referrerpolicy="no-referrer" alt="${escapeHtml(currentRecipe.title)}" class="recipe-hero-img" data-category="${escapeHtml(currentRecipe.category || '')}" data-title="${escapeHtml(currentRecipe.title || '')}" data-source-url="${escapeHtml(currentRecipe.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
           <div class="recipe-card-platform-pill">${getPlatformBadgeText(currentRecipe.platform)}</div>
+          ${canChangeCustomPhoto ? '<button type="button" id="recipe-hero-change-photo-btn" class="recipe-hero-photo-btn" onclick="openCustomPhotoForCurrentRecipe()">📷 החלף תמונה</button>' : ''}
         </div>
 
         <div style="margin-bottom: 14px;">
@@ -9423,6 +9501,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
       if (typeof markLocalRecipesHydrated === 'function') markLocalRecipesHydrated();
       updateLibraryUI();
+      void hydrateGuestCustomPhotosIfNeeded();
 
       if ((!currentRecipe || !currentRecipe.title) && savedRecipes.length > 0) {
         currentRecipe = savedRecipes[0];
@@ -10291,25 +10370,40 @@
         }
         try {
           if (currentAuthToken) {
-            const [usageResult] = await Promise.allSettled([
-              fetch('/api/v1/sync/usage', {
-                headers: { 'Authorization': 'Bearer ' + currentAuthToken },
-                credentials: 'same-origin'
-              }),
-              !currentEntitlement ? refreshBillingEntitlement() : Promise.resolve()
-            ]);
-            if (usageResult.status === 'fulfilled' && usageResult.value) {
-              const uRes = usageResult.value;
-              if (uRes.ok) {
-                const uData = await uRes.json();
-                if (uData && uData.entitlement) currentEntitlement = uData.entitlement;
-                currentUsageQuota = reconcileGuestQuota(uData);
-              } else if (uRes.status === 401 || uRes.status === 403) {
-                localStorage.removeItem(TOKEN_KEY);
-                localStorage.removeItem(USER_KEY);
-                currentAuthToken = null;
-                currentUserProfile = null;
-                currentEntitlement = null;
+            let bootData = null;
+            if (window.__earlyBootstrap) {
+              try { bootData = await window.__earlyBootstrap; } catch (_e) { bootData = null; }
+            }
+            if (bootData && bootData.__authError) {
+              localStorage.removeItem(TOKEN_KEY);
+              localStorage.removeItem(USER_KEY);
+              currentAuthToken = null;
+              currentUserProfile = null;
+              currentEntitlement = null;
+            } else if (bootData && bootData.usage) {
+              if (bootData.entitlement) currentEntitlement = bootData.entitlement;
+              currentUsageQuota = reconcileGuestQuota(bootData.usage);
+            } else {
+              const [usageResult] = await Promise.allSettled([
+                fetch('/api/v1/sync/usage', {
+                  headers: { 'Authorization': 'Bearer ' + currentAuthToken },
+                  credentials: 'same-origin'
+                }),
+                !currentEntitlement ? refreshBillingEntitlement() : Promise.resolve()
+              ]);
+              if (usageResult.status === 'fulfilled' && usageResult.value) {
+                const uRes = usageResult.value;
+                if (uRes.ok) {
+                  const uData = await uRes.json();
+                  if (uData && uData.entitlement) currentEntitlement = uData.entitlement;
+                  currentUsageQuota = reconcileGuestQuota(uData);
+                } else if (uRes.status === 401 || uRes.status === 403) {
+                  localStorage.removeItem(TOKEN_KEY);
+                  localStorage.removeItem(USER_KEY);
+                  currentAuthToken = null;
+                  currentUserProfile = null;
+                  currentEntitlement = null;
+                }
               }
             }
           }
@@ -10578,6 +10672,136 @@
       return m ? m[1] : null;
     }
 
+    window.__guestPhotoUrlCache = window.__guestPhotoUrlCache || {};
+
+    function resolveRecipeHeroUrl(recipe) {
+      if (!recipe) return getCategoryFallbackImage('', '');
+      if (recipe.customImageUrl && typeof recipe.customImageUrl === 'string') {
+        return resolveSafeRecipeImage(recipe.customImageUrl, recipe.category, recipe.title, recipe.sourceUrl);
+      }
+      if (recipe.customPhotoKey && window.__guestPhotoUrlCache[recipe.customPhotoKey + ':full']) {
+        return window.__guestPhotoUrlCache[recipe.customPhotoKey + ':full'];
+      }
+      return resolveSafeRecipeImage(recipe.imageUrl, recipe.category, recipe.title, recipe.sourceUrl);
+    }
+
+    function resolveRecipeThumbUrl(recipe) {
+      if (!recipe) return getCategoryFallbackImage('', '');
+      if (recipe.customThumbUrl && typeof recipe.customThumbUrl === 'string') {
+        return resolveSafeRecipeImage(recipe.customThumbUrl, recipe.category, recipe.title, recipe.sourceUrl);
+      }
+      if (recipe.customImageUrl && typeof recipe.customImageUrl === 'string') {
+        return resolveSafeRecipeImage(recipe.customImageUrl, recipe.category, recipe.title, recipe.sourceUrl);
+      }
+      if (recipe.customPhotoKey && window.__guestPhotoUrlCache[recipe.customPhotoKey + ':thumb']) {
+        return window.__guestPhotoUrlCache[recipe.customPhotoKey + ':thumb'];
+      }
+      return toSmallestThumbUrl(resolveSafeRecipeImage(recipe.imageUrl, recipe.category, recipe.title, recipe.sourceUrl));
+    }
+
+    let __guestPhotosHydrating = false;
+    async function hydrateGuestCustomPhotosIfNeeded() {
+      if (__guestPhotosHydrating || !Array.isArray(savedRecipes)) return;
+      const pending = savedRecipes.filter((r) => r && r.customPhotoKey && !window.__guestPhotoUrlCache[r.customPhotoKey + ':thumb']);
+      if (pending.length === 0) return;
+      __guestPhotosHydrating = true;
+      try {
+        const mod = await import('/custom-photo.js');
+        let hydratedAny = false;
+        for (const r of pending) {
+          const [fullUrl, thumbUrl] = await Promise.all([
+            mod.getGuestCustomPhotoUrl(r.customPhotoKey, 'full'),
+            mod.getGuestCustomPhotoUrl(r.customPhotoKey, 'thumb')
+          ]);
+          if (fullUrl) { window.__guestPhotoUrlCache[r.customPhotoKey + ':full'] = fullUrl; hydratedAny = true; }
+          if (thumbUrl) { window.__guestPhotoUrlCache[r.customPhotoKey + ':thumb'] = thumbUrl; hydratedAny = true; }
+        }
+        if (hydratedAny) {
+          if (typeof updateLibraryUI === 'function') updateLibraryUI();
+          if (typeof renderCollectionsView === 'function') renderCollectionsView();
+          if (currentRecipe && currentRecipe.customPhotoKey && typeof renderRecipe === 'function') renderRecipe();
+        }
+      } catch (_e) { /* ignore */ }
+      finally { __guestPhotosHydrating = false; }
+    }
+
+    async function openCustomPhotoForCurrentRecipe() {
+      if (!currentRecipe || !currentRecipe.id) return;
+      const ownedIdx = savedRecipes.findIndex((r) => r && r.id === currentRecipe.id);
+      if (ownedIdx < 0 || currentRecipe.isCurated) return;
+      const isSignedIn = Boolean(currentAuthToken && currentUserProfile && !currentUserProfile.isGuest);
+      const hasCustomPhoto = Boolean(currentRecipe.customImageUrl || currentRecipe.customPhotoKey);
+      const prevHeroSrc = resolveRecipeHeroUrl(currentRecipe);
+      try {
+        const mod = await import('/custom-photo.js');
+        mod.openCustomPhotoSheet({
+          recipe: currentRecipe,
+          isSignedIn,
+          authToken: currentAuthToken,
+          hasCustomPhoto,
+          onPreview: (url) => {
+            const heroImg = document.querySelector('#recipe-view .recipe-hero-img');
+            if (heroImg && url) heroImg.src = url;
+          },
+          onUploading: (busy) => {
+            const btn = document.getElementById('recipe-hero-change-photo-btn');
+            if (btn) {
+              btn.disabled = Boolean(busy);
+              btn.textContent = busy ? '⏳ מעלה תמונה...' : '📷 החלף תמונה';
+            }
+          },
+          onSuccess: ({ customImageUrl, customThumbUrl, customPhotoKey }) => {
+            const target = savedRecipes[ownedIdx];
+            if (!target) return;
+            if (customImageUrl) {
+              target.customImageUrl = customImageUrl;
+              target.customThumbUrl = customThumbUrl || customImageUrl;
+              delete target.customPhotoKey;
+            } else if (customPhotoKey) {
+              target.customPhotoKey = customPhotoKey;
+              delete target.customImageUrl;
+              delete target.customThumbUrl;
+            }
+            target.updatedAt = new Date().toISOString();
+            currentRecipe = target;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes)); } catch (_e) {}
+            if (customPhotoKey) {
+              void hydrateGuestCustomPhotosIfNeeded();
+            }
+            renderRecipe();
+            updateLibraryUI();
+            if (typeof renderCollectionsView === 'function') renderCollectionsView();
+            if (typeof showToast === 'function') showToast('התמונה עודכנה בהצלחה', 'success');
+          },
+          onRemove: () => {
+            const target = savedRecipes[ownedIdx];
+            if (!target) return;
+            if (target.customPhotoKey) {
+              delete window.__guestPhotoUrlCache[target.customPhotoKey + ':full'];
+              delete window.__guestPhotoUrlCache[target.customPhotoKey + ':thumb'];
+            }
+            delete target.customImageUrl;
+            delete target.customThumbUrl;
+            delete target.customPhotoKey;
+            target.updatedAt = new Date().toISOString();
+            currentRecipe = target;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes)); } catch (_e) {}
+            renderRecipe();
+            updateLibraryUI();
+            if (typeof renderCollectionsView === 'function') renderCollectionsView();
+            if (typeof showToast === 'function') showToast('התמונה המותאמת הוסרה', 'info');
+          },
+          onError: (msg) => {
+            const heroImg = document.querySelector('#recipe-view .recipe-hero-img');
+            if (heroImg && prevHeroSrc) heroImg.src = prevHeroSrc;
+            if (typeof showToast === 'function') showToast(msg || 'לא הצלחנו להעלות את התמונה, נסו שוב', 'error');
+          }
+        });
+      } catch (_err) {
+        if (typeof showToast === 'function') showToast('לא הצלחנו לפתוח את בוחר התמונות, נסו שוב', 'error');
+      }
+    }
+
     function resolveSafeRecipeImage(rawUrl, category, title, sourceUrl) {
       const fallback = getCategoryFallbackImage(category, title);
       if (isStockOrThemedPlaceholderUrlClient(rawUrl)) {
@@ -10587,7 +10811,7 @@
       if (typeof rawUrl === 'string' && rawUrl.trim().startsWith('data:image/')) {
         return rawUrl.trim();
       }
-      if (typeof rawUrl === 'string' && rawUrl.trim().startsWith('/api/v1/recipes/image-proxy')) {
+      if (typeof rawUrl === 'string' && (rawUrl.trim().startsWith('/api/v1/recipes/image-proxy') || rawUrl.trim().startsWith('/api/v1/media/custom/') || rawUrl.trim().startsWith('blob:'))) {
         return rawUrl.trim();
       }
       if (!isSafeHttpUrl(rawUrl)) {
@@ -13660,6 +13884,29 @@
     }
 
     function initLibraryViewModeSynchronously() {
+      try {
+        const rawSaved = localStorage.getItem(STORAGE_KEY);
+        if (rawSaved) {
+          const parsedSaved = JSON.parse(rawSaved);
+          if (Array.isArray(parsedSaved) && parsedSaved.length > 0 && (!Array.isArray(savedRecipes) || savedRecipes.length === 0)) {
+            savedRecipes = parsedSaved;
+          }
+        }
+      } catch (_e) { }
+      try {
+        const rawShowcase = localStorage.getItem(SHOWCASE_CACHE_KEY);
+        if (rawShowcase) {
+          const parsedShowcase = JSON.parse(rawShowcase);
+          if (parsedShowcase && parsedShowcase.data) {
+            showcaseState = {
+              loaded: true,
+              ownerBranding: parsedShowcase.data.ownerBranding || showcaseState.ownerBranding,
+              curatedRecipes: Array.isArray(parsedShowcase.data.curatedRecipes) ? parsedShowcase.data.curatedRecipes : [],
+              collections: Array.isArray(parsedShowcase.data.collections) ? parsedShowcase.data.collections : []
+            };
+          }
+        }
+      } catch (_e) { }
       userCollections = loadUserCollectionsLocal();
       seedDefaultStarterGroupsIfNeeded(false);
       collectionsDataHydrated = true;
@@ -13826,11 +14073,26 @@
       });
       const prevCollectionsSig = JSON.stringify(userCollections || []);
 
-      const showcasePromise = fetch('/api/v1/showcase');
-      const userColsPromise = currentAuthToken
-        ? fetch('/api/v1/user/collections', { headers: { Authorization: 'Bearer ' + currentAuthToken } })
-        : Promise.resolve(null);
-
+      let earlyBoot = null;
+      if (currentAuthToken && window.__earlyBootstrap) {
+        try { earlyBoot = await window.__earlyBootstrap; } catch (_e) { earlyBoot = null; }
+      }
+      let showcasePromise;
+      let userColsPromise;
+      if (earlyBoot && !earlyBoot.__authError && earlyBoot.showcase) {
+        showcasePromise = Promise.resolve({ ok: true, json: async () => earlyBoot.showcase });
+        userColsPromise = earlyBoot.collections
+          ? Promise.resolve({ ok: true, json: async () => ({ collections: earlyBoot.collections, preferences: earlyBoot.preferences || {} }) })
+          : Promise.resolve(null);
+      } else if (!currentAuthToken && window.__earlyShowcase) {
+        showcasePromise = window.__earlyShowcase.then((d) => d ? { ok: true, json: async () => d } : fetch('/api/v1/showcase'));
+        userColsPromise = Promise.resolve(null);
+      } else {
+        showcasePromise = fetch('/api/v1/showcase');
+        userColsPromise = currentAuthToken
+          ? fetch('/api/v1/user/collections', { headers: { Authorization: 'Bearer ' + currentAuthToken } })
+          : Promise.resolve(null);
+      }
       const [showcaseRes, userColsRes] = await Promise.allSettled([showcasePromise, userColsPromise]);
 
       if (showcaseRes.status === 'fulfilled' && showcaseRes.value && showcaseRes.value.ok) {
@@ -14206,7 +14468,7 @@
       const top4 = sortRecipesMostRecentFirst(recipes).slice(0, 4);
       if (top4.length === 0) return { key: 'empty', html: '' };
       const thumbMeta = top4.map((r) => {
-        const resolved = toSmallestThumbUrl(resolveSafeRecipeImage(r.imageUrl, r.category, r.title, r.sourceUrl));
+        const resolved = resolveRecipeThumbUrl(r);
         return {
           src: resolved,
           title: r.title || '',
@@ -15735,33 +15997,35 @@
           idSet.add(String(r.savedFromShare.sourceRecipeId));
         }
       });
-      const ids = Array.from(idSet).slice(0, 100);
-      if (ids.length === 0) return;
+      const allIds = Array.from(idSet).slice(0, 100);
+      if (allIds.length === 0) return;
+      const ids = force ? allIds : allIds.slice(0, 12);
 
       const idsKey = ids.join(',');
       const now = Date.now();
-      if (!force && (__libraryRatingsBatchInFlight || (__libraryRatingsBatchDone && __libraryRatingsBatchLastIdsKey === idsKey && (now - __libraryRatingsBatchLastAt) < 30000))) {
+      if (!force && (__libraryRatingsBatchInFlight || (__libraryRatingsBatchDone && __libraryRatingsBatchLastIdsKey === idsKey && (now - __libraryRatingsBatchLastAt) < 300000))) {
         return;
       }
       __libraryRatingsBatchInFlight = true;
       try {
-        if (!window.__v250RatingsUi) {
-          try {
-            window.__v250RatingsUi = await import('/recipe-ratings-ui.js');
-            if (window.__v250RatingsUi && typeof window.__v250RatingsUi.injectRecipeRatingsStyles === 'function') {
-              window.__v250RatingsUi.injectRecipeRatingsStyles();
-            }
-          } catch (_e) { /* ignore module load error */ }
-        }
         const headers = {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ' + currentAuthToken
         };
-        const res = await fetch('/api/v1/recipes/ratings/batch', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ recipeIds: ids })
-        });
+        const uiImportPromise = !window.__v250RatingsUi
+          ? import('/recipe-ratings-ui.js').then((mod) => {
+              window.__v250RatingsUi = mod;
+              if (mod && typeof mod.injectRecipeRatingsStyles === 'function') mod.injectRecipeRatingsStyles();
+            }).catch(() => {})
+          : Promise.resolve();
+        const [res] = await Promise.all([
+          fetch('/api/v1/recipes/ratings/batch', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ recipeIds: ids })
+          }),
+          uiImportPromise
+        ]);
         __libraryRatingsBatchDone = true;
         __libraryRatingsBatchLastIdsKey = idsKey;
         __libraryRatingsBatchLastAt = Date.now();

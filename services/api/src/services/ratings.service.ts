@@ -592,9 +592,9 @@ export class RatingsService {
       return eligibleMap;
     }
 
-    // Query 1: published curated recipes matching any ID or slug
-    try {
-      const curatedRows = await db
+    // Run independent eligibility lookups in parallel to minimize latency
+    const [curatedRows, trendsResp, shareRows, originRows] = await Promise.all([
+      db
         .select({
           id: schema.curatedRecipes.id,
           slug: schema.curatedRecipes.slug,
@@ -609,97 +609,111 @@ export class RatingsService {
               inArray(schema.curatedRecipes.slug, recipeIds)
             )
           )
-        );
-      for (const row of curatedRows) {
-        const payload = row.recipePayload as Record<string, unknown> | null;
-        const ownerUserId = typeof payload?.ownerUserId === 'string' ? payload.ownerUserId : null;
-        eligibleMap.set(row.id, { eligible: true, ownerUserId, canonicalRecipeId: row.id });
-        eligibleMap.set(row.slug, { eligible: true, ownerUserId, canonicalRecipeId: row.slug });
-      }
-    } catch (err: any) {
-      console.warn('[RATINGS] batch curated eligibility warning:', err?.message || err);
-    }
-
-    // Query 2: Discovery trends matching remaining recipe IDs
-    let remaining = recipeIds.filter((id) => !eligibleMap.has(id));
-    if (remaining.length > 0) {
-      try {
-        const trendsResp = await TrendDiscoveryService.getInstance().getTrends();
-        const trendMap = new Map<string, string>();
-        for (const t of trendsResp.trends) {
-          const canonical = t.recipe?.id || t.id;
-          trendMap.set(t.id, canonical);
-          if (t.recipe?.id) trendMap.set(t.recipe.id, canonical);
-        }
-        for (const id of remaining) {
-          if (trendMap.has(id)) {
-            eligibleMap.set(id, {
-              eligible: true,
-              ownerUserId: null,
-              canonicalRecipeId: trendMap.get(id)!,
-            });
-          }
-        }
-      } catch (err: any) {
-        console.warn('[RATINGS] batch discovery eligibility warning:', err?.message || err);
-      }
-    }
-
-    // Query 3: active share_links matching remaining recipe IDs
-    remaining = recipeIds.filter((id) => !eligibleMap.has(id));
-    if (remaining.length > 0) {
-      try {
-        const shareRows = await db
-          .select({
-            id: schema.shareLinks.id,
-            sourceRecipeId: schema.shareLinks.sourceRecipeId,
-            ownerUserId: schema.shareLinks.ownerUserId,
-          })
-          .from(schema.shareLinks)
-          .where(
-            and(
-              eq(schema.shareLinks.status, 'active'),
-              or(
-                inArray(schema.shareLinks.sourceRecipeId, remaining),
-                inArray(schema.shareLinks.id, remaining)
-              )
+        )
+        .catch((err: any) => {
+          console.warn('[RATINGS] batch curated eligibility warning:', err?.message || err);
+          return [];
+        }),
+      TrendDiscoveryService.getInstance()
+        .getTrends()
+        .catch((err: any) => {
+          console.warn('[RATINGS] batch discovery eligibility warning:', err?.message || err);
+          return null;
+        }),
+      db
+        .select({
+          id: schema.shareLinks.id,
+          sourceRecipeId: schema.shareLinks.sourceRecipeId,
+          ownerUserId: schema.shareLinks.ownerUserId,
+        })
+        .from(schema.shareLinks)
+        .where(
+          and(
+            eq(schema.shareLinks.status, 'active'),
+            or(
+              inArray(schema.shareLinks.sourceRecipeId, recipeIds),
+              inArray(schema.shareLinks.id, recipeIds)
             )
-          );
-        for (const row of shareRows) {
-          const ownerUserId = row.ownerUserId || null;
-          if (row.sourceRecipeId) {
-            eligibleMap.set(row.sourceRecipeId, {
-              eligible: true,
-              ownerUserId,
-              canonicalRecipeId: row.sourceRecipeId,
-            });
-          }
-          eligibleMap.set(row.id, {
+          )
+        )
+        .catch((err: any) => {
+          console.warn('[RATINGS] batch share_links eligibility warning:', err?.message || err);
+          return [];
+        }),
+      db
+        .select({
+          savedRecipeId: schema.savedRecipeOrigins.savedRecipeId,
+          sourceRecipeId: schema.savedRecipeOrigins.sourceRecipeId,
+          sourceShareId: schema.savedRecipeOrigins.sourceShareId,
+        })
+        .from(schema.savedRecipeOrigins)
+        .where(inArray(schema.savedRecipeOrigins.savedRecipeId, recipeIds))
+        .catch((err: any) => {
+          console.warn('[RATINGS] batch saved_recipe_origins eligibility warning:', err?.message || err);
+          return [];
+        }),
+    ]);
+
+    // 1. Apply published curated recipes
+    for (const row of curatedRows) {
+      const payload = row.recipePayload as Record<string, unknown> | null;
+      const ownerUserId = typeof payload?.ownerUserId === 'string' ? payload.ownerUserId : null;
+      eligibleMap.set(row.id, { eligible: true, ownerUserId, canonicalRecipeId: row.id });
+      eligibleMap.set(row.slug, { eligible: true, ownerUserId, canonicalRecipeId: row.slug });
+    }
+
+    // 2. Apply Discovery trends for remaining recipe IDs
+    if (trendsResp) {
+      const trendMap = new Map<string, string>();
+      for (const t of trendsResp.trends) {
+        const canonical = t.recipe?.id || t.id;
+        trendMap.set(t.id, canonical);
+        if (t.recipe?.id) trendMap.set(t.recipe.id, canonical);
+      }
+      for (const id of recipeIds) {
+        if (!eligibleMap.has(id) && trendMap.has(id)) {
+          eligibleMap.set(id, {
             eligible: true,
-            ownerUserId,
-            canonicalRecipeId: row.sourceRecipeId || row.id,
+            ownerUserId: null,
+            canonicalRecipeId: trendMap.get(id)!,
           });
         }
-      } catch (err: any) {
-        console.warn('[RATINGS] batch share_links eligibility warning:', err?.message || err);
       }
     }
 
-    // Query 4: saved_recipe_origins for remaining IDs (saved shared copies -> canonical sourceRecipeId)
-    remaining = recipeIds.filter((id) => !eligibleMap.has(id));
-    if (remaining.length > 0) {
-      try {
-        const originRows = await db
-          .select({
-            savedRecipeId: schema.savedRecipeOrigins.savedRecipeId,
-            sourceRecipeId: schema.savedRecipeOrigins.sourceRecipeId,
-            sourceShareId: schema.savedRecipeOrigins.sourceShareId,
-          })
-          .from(schema.savedRecipeOrigins)
-          .where(inArray(schema.savedRecipeOrigins.savedRecipeId, remaining));
+    // 3. Apply active share_links for remaining recipe IDs
+    const activeShareOwnersById = new Map<string, string | null>();
+    for (const row of shareRows) {
+      const ownerUserId = row.ownerUserId || null;
+      activeShareOwnersById.set(row.id, ownerUserId);
+      if (row.sourceRecipeId && !eligibleMap.has(row.sourceRecipeId)) {
+        eligibleMap.set(row.sourceRecipeId, {
+          eligible: true,
+          ownerUserId,
+          canonicalRecipeId: row.sourceRecipeId,
+        });
+      }
+      if (!eligibleMap.has(row.id)) {
+        eligibleMap.set(row.id, {
+          eligible: true,
+          ownerUserId,
+          canonicalRecipeId: row.sourceRecipeId || row.id,
+        });
+      }
+    }
 
-        if (originRows.length > 0) {
-          const shareIds = Array.from(new Set(originRows.map((o) => o.sourceShareId)));
+    // 4. Resolve saved_recipe_origins for remaining IDs (saved shared copies -> canonical sourceRecipeId)
+    const unresolvedOrigins = originRows.filter((o) => !eligibleMap.has(o.savedRecipeId));
+    if (unresolvedOrigins.length > 0) {
+      const missingShareIds = Array.from(
+        new Set(
+          unresolvedOrigins
+            .map((o) => o.sourceShareId)
+            .filter((sid) => !activeShareOwnersById.has(sid))
+        )
+      );
+      if (missingShareIds.length > 0) {
+        try {
           const activeShareRows = await db
             .select({
               id: schema.shareLinks.id,
@@ -709,25 +723,24 @@ export class RatingsService {
             .where(
               and(
                 eq(schema.shareLinks.status, 'active'),
-                inArray(schema.shareLinks.id, shareIds)
+                inArray(schema.shareLinks.id, missingShareIds)
               )
             );
-          const activeById = new Map<string, string | null>();
           for (const s of activeShareRows) {
-            activeById.set(s.id, s.ownerUserId || null);
+            activeShareOwnersById.set(s.id, s.ownerUserId || null);
           }
-          for (const o of originRows) {
-            if (activeById.has(o.sourceShareId)) {
-              eligibleMap.set(o.savedRecipeId, {
-                eligible: true,
-                ownerUserId: activeById.get(o.sourceShareId) ?? null,
-                canonicalRecipeId: o.sourceRecipeId,
-              });
-            }
-          }
+        } catch (err: any) {
+          console.warn('[RATINGS] batch saved_recipe_origins share lookup warning:', err?.message || err);
         }
-      } catch (err: any) {
-        console.warn('[RATINGS] batch saved_recipe_origins eligibility warning:', err?.message || err);
+      }
+      for (const o of unresolvedOrigins) {
+        if (activeShareOwnersById.has(o.sourceShareId)) {
+          eligibleMap.set(o.savedRecipeId, {
+            eligible: true,
+            ownerUserId: activeShareOwnersById.get(o.sourceShareId) ?? null,
+            canonicalRecipeId: o.sourceRecipeId,
+          });
+        }
       }
     }
 

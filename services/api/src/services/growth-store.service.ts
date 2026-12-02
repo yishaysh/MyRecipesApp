@@ -425,10 +425,17 @@ export function sanitizeRecipeForSnapshot(raw: any): PublicShareRecipe {
     }
   }
 
+  const CUSTOM_IMAGE_URL_RE = /^\/api\/v1\/media\/custom\/[A-Za-z0-9_-]+\.(webp|jpg|png)$/;
   let safeImageUrl: string | null = null;
-  if (typeof raw?.imageUrl === 'string' && raw.imageUrl.trim()) {
+  const rawCustomImageUrl = typeof raw?.customImageUrl === 'string' ? raw.customImageUrl.trim() : '';
+  const rawImageUrl = typeof raw?.imageUrl === 'string' ? raw.imageUrl.trim() : '';
+  if (CUSTOM_IMAGE_URL_RE.test(rawCustomImageUrl)) {
+    safeImageUrl = rawCustomImageUrl;
+  } else if (CUSTOM_IMAGE_URL_RE.test(rawImageUrl)) {
+    safeImageUrl = rawImageUrl;
+  } else if (rawImageUrl) {
     try {
-      const parsed = new URL(raw.imageUrl.trim());
+      const parsed = new URL(rawImageUrl);
       if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
         safeImageUrl = parsed.toString();
       }

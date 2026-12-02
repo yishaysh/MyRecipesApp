@@ -279,8 +279,10 @@ export async function billingApiRoutes(fastify: FastifyInstance) {
    */
   fastify.get('/entitlement', async (request: FastifyRequest, reply: FastifyReply) => {
     const resolved = resolveUserFromHeaders(request.headers as Record<string, string | string[] | undefined>);
-    const entitlement = await EntitlementService.getEntitlement(resolved.userId);
-    const usage = await SyncService.checkUsageLimit(resolved.userId);
+    const [entitlement, usage] = await Promise.all([
+      EntitlementService.getEntitlement(resolved.userId),
+      SyncService.checkUsageLimit(resolved.userId),
+    ]);
 
     return reply.status(200).send({
       success: true,
@@ -382,6 +384,7 @@ export async function billingApiRoutes(fastify: FastifyInstance) {
         });
       }
 
+      EntitlementService.invalidateEntitlementCache(event.userId);
       let entitlement = await EntitlementService.getEntitlement(event.userId);
       if (event.status === 'succeeded') {
         entitlement = await EntitlementService.activatePaidEntitlement(
