@@ -4662,8 +4662,9 @@
           try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) { }
           openPaywallModal();
         } else {
-          await initSaasAuth();
-          checkPendingShareSaveIntent();
+          void initSaasAuth().then(() => {
+            if (typeof checkPendingShareSaveIntent === 'function') checkPendingShareSaveIntent();
+          });
         }
       }
     }
@@ -5514,6 +5515,71 @@
       });
     }
 
+    const LAST_CLOUD_SYNC_SIG_KEY = 'my_recipes_last_cloud_sync_sig_v1';
+    const LAST_CLOUD_SYNC_USER_KEY = 'my_recipes_last_cloud_sync_uid_v1';
+
+    function computeLocalLibrarySyncSignature() {
+      try {
+        const tombstones = typeof loadLocalRecipeTombstones === 'function' ? loadLocalRecipeTombstones() : [];
+        const listPart = (Array.isArray(savedRecipes) ? savedRecipes : []).map((r) => {
+          if (!r) return '';
+          return [r.id || '', r.updatedAt || '', r.title || '', r.category || '', r.isBookmarked ? 1 : 0, r.isPinned ? 1 : 0, r.isArchived ? 1 : 0, r.explicitlyRestored ? 1 : 0].join(':');
+        }).join('|');
+        const tombPart = (Array.isArray(tombstones) ? tombstones : []).map((t) => (t ? (t.id || '') + ':' + (t.deletedAt || '') : '')).join('|');
+        const raw = listPart + '#' + tombPart;
+        let h = 2166136261;
+        for (let i = 0; i < raw.length; i++) {
+          h ^= raw.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36) + ':' + (Array.isArray(savedRecipes) ? savedRecipes.length : 0) + ':' + (Array.isArray(tombstones) ? tombstones.length : 0);
+      } catch (_e) {
+        return String(Date.now());
+      }
+    }
+
+    function getCurrentSyncUserKey() {
+      if (typeof currentUserProfile !== 'undefined' && currentUserProfile) {
+        return String(currentUserProfile.userId || currentUserProfile.id || '');
+      }
+      return currentAuthToken ? 'tok' : '';
+    }
+
+    function markCloudSyncClean() {
+      try {
+        const uid = getCurrentSyncUserKey();
+        if (uid) localStorage.setItem(LAST_CLOUD_SYNC_USER_KEY, uid);
+        localStorage.setItem(LAST_CLOUD_SYNC_SIG_KEY, computeLocalLibrarySyncSignature());
+      } catch (_e) { }
+    }
+
+    function isLocalLibraryDirtyForSync() {
+      try {
+        const uid = getCurrentSyncUserKey();
+        const lastUid = localStorage.getItem(LAST_CLOUD_SYNC_USER_KEY) || '';
+        const lastSig = localStorage.getItem(LAST_CLOUD_SYNC_SIG_KEY) || '';
+        if (!uid || uid !== lastUid || !lastSig) return true;
+        return computeLocalLibrarySyncSignature() !== lastSig;
+      } catch (_e) {
+        return true;
+      }
+    }
+
+    function scheduleDeferredStartupSync() {
+      const run = () => {
+        if (currentAuthToken && isLocalLibraryDirtyForSync()) {
+          void syncCloudRecipes({ silent: true });
+        } else if (typeof markCloudRecipesHydrated === 'function') {
+          markCloudRecipesHydrated();
+        }
+      };
+      if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 2000 });
+      } else {
+        setTimeout(run, 1500);
+      }
+    }
+
     let isSyncingWebCloud = false;
 
     async function syncCloudRecipes(options = {}) {
@@ -5560,21 +5626,28 @@
           ? mergeServerRecipeTombstones(data.tombstones)
           : loadLocalRecipeTombstones();
         if (Array.isArray(data.mergedRecipes)) {
+          const prevJson = JSON.stringify(savedRecipes || []);
           const filteredMerged = filterRecipesByLocalTombstones(data.mergedRecipes, effectiveTombstones);
-          savedRecipes = deduplicateRecipesList(filteredMerged);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecipes));
-          if (currentRecipe && currentRecipe.id) {
-            const refreshedCurrent = savedRecipes.find(r => r && r.id === currentRecipe.id);
-            if (refreshedCurrent) currentRecipe = refreshedCurrent;
+          const nextRecipes = deduplicateRecipesList(filteredMerged);
+          const nextJson = JSON.stringify(nextRecipes);
+          const recipesChanged = prevJson !== nextJson;
+          savedRecipes = nextRecipes;
+          if (recipesChanged) {
+            localStorage.setItem(STORAGE_KEY, nextJson);
+            if (currentRecipe && currentRecipe.id) {
+              const refreshedCurrent = savedRecipes.find(r => r && r.id === currentRecipe.id);
+              if (refreshedCurrent) currentRecipe = refreshedCurrent;
+            }
+            if (typeof runOneTimeRecipeImagePlaceholderMigration === 'function') {
+              runOneTimeRecipeImagePlaceholderMigration();
+            }
+            updateLibraryUI();
           }
-          if (typeof runOneTimeRecipeImagePlaceholderMigration === 'function') {
-            runOneTimeRecipeImagePlaceholderMigration();
-          }
-          updateLibraryUI();
           if (typeof batchFetchLibraryRatings === 'function') {
             void batchFetchLibraryRatings(true);
           }
         }
+        markCloudSyncClean();
 
         if (currentAuthToken && typeof syncUserCollectionsWithCloud === 'function') {
           await syncUserCollectionsWithCloud();
@@ -10192,20 +10265,26 @@
         }
         try {
           if (currentAuthToken) {
-            const uRes = await fetch('/api/v1/sync/usage', {
-              headers: { 'Authorization': 'Bearer ' + currentAuthToken },
-              credentials: 'same-origin'
-            });
-            if (uRes.ok) {
-              const uData = await uRes.json();
-              if (uData && uData.entitlement) currentEntitlement = uData.entitlement;
-              currentUsageQuota = reconcileGuestQuota(uData);
-            } else if (uRes.status === 401 || uRes.status === 403) {
-              localStorage.removeItem(TOKEN_KEY);
-              localStorage.removeItem(USER_KEY);
-              currentAuthToken = null;
-              currentUserProfile = null;
-              currentEntitlement = null;
+            const [usageResult] = await Promise.allSettled([
+              fetch('/api/v1/sync/usage', {
+                headers: { 'Authorization': 'Bearer ' + currentAuthToken },
+                credentials: 'same-origin'
+              }),
+              !currentEntitlement ? refreshBillingEntitlement() : Promise.resolve()
+            ]);
+            if (usageResult.status === 'fulfilled' && usageResult.value) {
+              const uRes = usageResult.value;
+              if (uRes.ok) {
+                const uData = await uRes.json();
+                if (uData && uData.entitlement) currentEntitlement = uData.entitlement;
+                currentUsageQuota = reconcileGuestQuota(uData);
+              } else if (uRes.status === 401 || uRes.status === 403) {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+                currentAuthToken = null;
+                currentUserProfile = null;
+                currentEntitlement = null;
+              }
             }
           }
           if (!currentAuthToken) {
@@ -10225,15 +10304,15 @@
               localStorage.setItem(USER_KEY, JSON.stringify(currentUserProfile));
               if (data.usage) currentUsageQuota = reconcileGuestQuota(data.usage);
             }
-          }
-          if (!currentEntitlement) {
-            await refreshBillingEntitlement();
+            if (!currentEntitlement) {
+              void refreshBillingEntitlement();
+            }
           }
         } catch (e) { }
         updateQuotaExhaustedBanner();
         renderProfileTab();
         if (!options.skipSync && currentAuthToken) {
-          syncCloudRecipes({ silent: true });
+          scheduleDeferredStartupSync();
         } else if (typeof markCloudRecipesHydrated === 'function') {
           markCloudRecipesHydrated();
         }
@@ -13343,6 +13422,7 @@
 
     function markLocalRecipesHydrated() {
       localRecipesHydrated = true;
+      collectionsDataHydrated = true;
       checkCollectionsHydrationComplete();
     }
 
@@ -13556,12 +13636,7 @@
     function initLibraryViewModeSynchronously() {
       userCollections = loadUserCollectionsLocal();
       seedDefaultStarterGroupsIfNeeded(false);
-      // Fallback timer (5s): never leave the hydrating placeholder indefinitely if network/sync fails
-      if (!collectionsDataHydrated && !collectionsHydrationTimeoutId) {
-        collectionsHydrationTimeoutId = setTimeout(() => {
-          markCollectionsDataHydrated();
-        }, 5000);
-      }
+      collectionsDataHydrated = true;
       // Owner rule (B2): if more than 2 groups are defined, open directly in groups mode; otherwise list mode.
       // Decided synchronously before first paint — no async fetch may flip the view after render.
       activeLibraryViewMode = (userCollections || []).length > 2 ? 'collections' : 'grid';
@@ -13693,61 +13768,94 @@
       } catch (_e) { }
     }
 
+    const SHOWCASE_CACHE_KEY = 'my_recipes_showcase_cache_v1';
+    const SHOWCASE_CACHE_TTL_MS = 10 * 60 * 1000;
+
     async function loadShowcaseAndUserCollections() {
       userCollections = loadUserCollectionsLocal();
       seedDefaultStarterGroupsIfNeeded(true);
+
+      // Hydrate showcase immediately from localStorage cache (10-min TTL) if available
+      let cachedShowcaseFresh = false;
       try {
-        const res = await fetch('/api/v1/showcase');
-        if (res.ok) {
-          const data = await res.json();
+        const rawCache = localStorage.getItem(SHOWCASE_CACHE_KEY);
+        if (rawCache) {
+          const parsed = JSON.parse(rawCache);
+          if (parsed && parsed.data && typeof parsed.ts === 'number') {
+            showcaseState = {
+              loaded: true,
+              ownerBranding: parsed.data.ownerBranding || showcaseState.ownerBranding,
+              curatedRecipes: Array.isArray(parsed.data.curatedRecipes) ? parsed.data.curatedRecipes : [],
+              collections: Array.isArray(parsed.data.collections) ? parsed.data.collections : []
+            };
+            renderOwnerShowcaseSection();
+            cachedShowcaseFresh = (Date.now() - parsed.ts) < SHOWCASE_CACHE_TTL_MS;
+          }
+        }
+      } catch (_e) { }
+
+      const prevShowcaseSig = JSON.stringify({
+        curated: (showcaseState.curatedRecipes || []).map(r => r && (r.id || r.slug)),
+        cols: (showcaseState.collections || []).map(c => c && c.id)
+      });
+      const prevCollectionsSig = JSON.stringify(userCollections || []);
+
+      const showcasePromise = fetch('/api/v1/showcase');
+      const userColsPromise = currentAuthToken
+        ? fetch('/api/v1/user/collections', { headers: { Authorization: 'Bearer ' + currentAuthToken } })
+        : Promise.resolve(null);
+
+      const [showcaseRes, userColsRes] = await Promise.allSettled([showcasePromise, userColsPromise]);
+
+      if (showcaseRes.status === 'fulfilled' && showcaseRes.value && showcaseRes.value.ok) {
+        try {
+          const data = await showcaseRes.value.json();
           showcaseState = {
             loaded: true,
             ownerBranding: data.ownerBranding || showcaseState.ownerBranding,
             curatedRecipes: Array.isArray(data.curatedRecipes) ? data.curatedRecipes : [],
             collections: Array.isArray(data.collections) ? data.collections : []
           };
-        }
-      } catch (_e) { }
+          try {
+            localStorage.setItem(SHOWCASE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+          } catch (_ce) { }
+        } catch (_e) { }
+      }
 
       let cloudPrefs = null;
-      if (currentAuthToken) {
+      if (userColsRes.status === 'fulfilled' && userColsRes.value && userColsRes.value.ok) {
         try {
-          const uRes = await fetch('/api/v1/user/collections', {
-            headers: { Authorization: 'Bearer ' + currentAuthToken }
-          });
-          if (uRes.ok) {
-            const uData = await uRes.json();
-            if (Array.isArray(uData.collections)) {
-              const cloudById = new Map();
-              const cloudByName = new Map();
-              uData.collections.forEach((c) => {
-                if (!c || !c.id) return;
-                cloudById.set(c.id, c);
-                const normName = String(c.name || '').trim().toLowerCase();
-                if (normName && !cloudByName.has(normName)) cloudByName.set(normName, c);
-              });
-              const merged = new Map(cloudById);
-              for (const localCol of (userCollections || [])) {
-                if (!localCol || !localCol.id || cloudById.has(localCol.id)) continue;
-                const normName = String(localCol.name || '').trim().toLowerCase();
-                const matchingCloud = normName ? cloudByName.get(normName) : null;
-                if (matchingCloud) {
-                  const combinedIds = Array.from(new Set([...(matchingCloud.recipeIds || []), ...(localCol.recipeIds || [])]));
-                  if (combinedIds.length !== (matchingCloud.recipeIds || []).length) {
-                    matchingCloud.recipeIds = combinedIds;
-                    void persistUserCollectionToCloud(matchingCloud);
-                  }
-                  merged.set(matchingCloud.id, matchingCloud);
-                } else {
-                  merged.set(localCol.id, localCol);
-                  void persistUserCollectionToCloud(localCol);
+          const uData = await userColsRes.value.json();
+          if (Array.isArray(uData.collections)) {
+            const cloudById = new Map();
+            const cloudByName = new Map();
+            uData.collections.forEach((c) => {
+              if (!c || !c.id) return;
+              cloudById.set(c.id, c);
+              const normName = String(c.name || '').trim().toLowerCase();
+              if (normName && !cloudByName.has(normName)) cloudByName.set(normName, c);
+            });
+            const merged = new Map(cloudById);
+            for (const localCol of (userCollections || [])) {
+              if (!localCol || !localCol.id || cloudById.has(localCol.id)) continue;
+              const normName = String(localCol.name || '').trim().toLowerCase();
+              const matchingCloud = normName ? cloudByName.get(normName) : null;
+              if (matchingCloud) {
+                const combinedIds = Array.from(new Set([...(matchingCloud.recipeIds || []), ...(localCol.recipeIds || [])]));
+                if (combinedIds.length !== (matchingCloud.recipeIds || []).length) {
+                  matchingCloud.recipeIds = combinedIds;
+                  void persistUserCollectionToCloud(matchingCloud);
                 }
+                merged.set(matchingCloud.id, matchingCloud);
+              } else {
+                merged.set(localCol.id, localCol);
+                void persistUserCollectionToCloud(localCol);
               }
-              userCollections = deduplicateLocalStarterGroups(Array.from(merged.values())).collections;
-              saveUserCollectionsLocal();
             }
-            cloudPrefs = uData.preferences || null;
+            userCollections = deduplicateLocalStarterGroups(Array.from(merged.values())).collections;
+            saveUserCollectionsLocal();
           }
+          cloudPrefs = uData.preferences || null;
         } catch (_e) { }
       }
 
@@ -13755,9 +13863,18 @@
       seedDefaultStarterGroupsIfNeeded(true);
       showcaseAndCollectionsHydrated = true;
       checkCollectionsHydrationComplete();
-      // Never flip activeLibraryViewMode asynchronously after first paint (prevents list->groups flicker).
-      renderOwnerShowcaseSection();
-      if (typeof renderCollectionsView === 'function') {
+
+      const nextShowcaseSig = JSON.stringify({
+        curated: (showcaseState.curatedRecipes || []).map(r => r && (r.id || r.slug)),
+        cols: (showcaseState.collections || []).map(c => c && c.id)
+      });
+      const nextCollectionsSig = JSON.stringify(userCollections || []);
+
+      // Never flip activeLibraryViewMode asynchronously after first paint, and re-render only if data actually changed.
+      if (!cachedShowcaseFresh || nextShowcaseSig !== prevShowcaseSig) {
+        renderOwnerShowcaseSection();
+      }
+      if ((nextCollectionsSig !== prevCollectionsSig || nextShowcaseSig !== prevShowcaseSig) && typeof renderCollectionsView === 'function') {
         renderCollectionsView();
       }
 
