@@ -198,7 +198,7 @@
 
     .top-nav-badge {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
       color: #5E7259;
       font-size: 0.72rem;
       font-weight: 800;
@@ -209,9 +209,9 @@
 
     body.dark-theme .top-nav,
     html.dark-theme .top-nav {
-      background: #0f172a;
-      border-bottom-color: #1e293b;
-      color: #f8fafc;
+      background: var(--nav-bg);
+      border-bottom-color: var(--nav-border);
+      color: var(--text);
     }
 
     body.dark-theme .top-nav-title,
@@ -221,8 +221,8 @@
 
     body.dark-theme .top-nav-badge,
     html.dark-theme .top-nav-badge {
-      background: #1e293b;
-      border-color: #334155;
+      background: var(--surface-card);
+      border-color: var(--border);
       color: #A8B5A0;
     }
 
@@ -242,9 +242,9 @@
 
     body.dark-theme .top-nav-profile-btn,
     html.dark-theme .top-nav-profile-btn {
-      background: #1e293b;
-      border-color: #334155;
-      color: #f8fafc;
+      background: var(--surface-card);
+      border-color: var(--border);
+      color: var(--text);
     }
 
     .top-nav-profile-btn:active {
@@ -652,7 +652,7 @@
       position: relative;
       width: 100%;
       height: 125px;
-      background: #e2e8f0;
+      background: var(--border);
       overflow: hidden;
     }
 
@@ -672,7 +672,7 @@
       position: absolute;
       top: 8px;
       right: 8px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(47, 51, 45, 0.80);
       backdrop-filter: blur(8px);
       color: #ffffff;
       padding: 3px 8px;
@@ -730,8 +730,8 @@
     }
 
     .recipe-tag-pill {
-      background: #f1f5f9;
-      color: #475569;
+      background: var(--sage-pale);
+      color: var(--text-muted);
       font-size: 0.68rem;
       font-weight: 600;
       padding: 2px 5px;
@@ -743,8 +743,8 @@
     }
 
     body.dark-theme .recipe-tag-pill {
-      background: #1e293b;
-      color: #cbd5e1;
+      background: var(--surface-card);
+      color: var(--text-muted);
     }
 
     .recipe-card-title {
@@ -932,7 +932,7 @@
       position: relative;
       width: 100%;
       height: 180px;
-      background: #e2e8f0;
+      background: var(--border);
     }
 
     .trend-cover img {
@@ -1248,14 +1248,14 @@
       width: 100%;
       height: 10px;
       border-radius: 999px;
-      background: #e2e8f0;
+      background: var(--border);
       overflow: hidden;
       margin: 8px 0 10px;
       direction: rtl;
     }
 
     body.dark-theme .extract-progress-track {
-      background: #334155;
+      background: var(--border);
     }
 
     .extract-progress-fill {
@@ -1434,7 +1434,7 @@
       height: 44px;
       padding: 3px;
       margin-bottom: 10px;
-      background: #eef2f5;
+      background: var(--beige);
       border: 1px solid var(--border);
       border-radius: 14px;
       box-sizing: border-box;
@@ -1505,7 +1505,7 @@
     html.dark-theme .view-mode-btn.active,
     body.dark-theme .view-mode-btn[aria-selected="true"],
     html.dark-theme .view-mode-btn[aria-selected="true"] {
-      color: #06281e;
+      color: var(--btn-hover);
     }
 
     .view-mode-btn:focus-visible {
@@ -1570,7 +1570,7 @@
     }
 
     .library-action-btn--secondary:active {
-      background: #e2e8f0;
+      background: var(--border);
     }
 
     body.dark-theme .library-action-btn--secondary,
@@ -1582,13 +1582,13 @@
 
     body.dark-theme .library-action-btn--secondary:hover,
     html.dark-theme .library-action-btn--secondary:hover {
-      background: #273549;
+      background: var(--border);
       border-color: var(--primary);
     }
 
     body.dark-theme .library-action-btn--secondary:active,
     html.dark-theme .library-action-btn--secondary:active {
-      background: #334155;
+      background: var(--border);
     }
 
     .library-action-btn--primary {
@@ -1603,14 +1603,14 @@
     }
 
     .library-action-btn--primary:active {
-      background: #04392b;
-      border-color: #04392b;
+      background: var(--btn-hover);
+      border-color: var(--btn-hover);
     }
 
     body.dark-theme .library-action-btn--primary,
     html.dark-theme .library-action-btn--primary {
       background: var(--primary);
-      color: #06281e;
+      color: var(--btn-hover);
       border-color: var(--primary);
     }
 
@@ -1672,7 +1672,7 @@
 
     .library-swipe-viewport {
       width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
       overflow-y: visible;
       position: relative;
       direction: ltr;
@@ -1743,7 +1743,7 @@
 
     body.dark-theme .organize-book-entry-badge,
     html.dark-theme .organize-book-entry-badge {
-      color: #06281e;
+      color: var(--btn-hover);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1851,7 +1851,7 @@
       overflow: hidden;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
       border: 2px solid rgba(255, 255, 255, 0.72);
-      background: #1e293b;
+      background: var(--sage-pale);
     }
 
     .collection-collage-tile img {
@@ -1996,7 +1996,7 @@
     .collection-card:hover,
     .collection-card:focus-visible {
       transform: translateY(-2px);
-      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 12px 24px rgba(47, 51, 45, 0.14);
       outline: 2px solid #5E7259;
       outline-offset: 2px;
     }
@@ -2080,6 +2080,14 @@
       }
     }
 
+    .library-swipe-viewport.is-collection-open {
+      overflow: visible;
+    }
+
+    #collection-detail-section {
+      scroll-margin-top: calc(56px + env(safe-area-inset-top, 0px));
+    }
+
     .collection-detail-header {
       position: sticky;
       top: calc(56px + env(safe-area-inset-top, 0px));
@@ -2094,7 +2102,7 @@
       align-items: center;
       gap: 8px;
       direction: rtl;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 4px 14px rgba(47, 51, 45, 0.14);
     }
 
     .collection-detail-back-btn,
@@ -2114,6 +2122,54 @@
       justify-content: center;
       cursor: pointer;
       line-height: 1;
+    }
+
+    .collection-detail-back-btn:hover,
+    .collection-detail-menu-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .collection-detail-back-btn:active,
+    .collection-detail-menu-btn:active {
+      background: rgba(255, 255, 255, 0.36);
+      transform: scale(0.96);
+    }
+
+    .collection-detail-back-btn:focus-visible,
+    .collection-detail-menu-btn:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+
+    body.dark-theme .collection-detail-header,
+    html.dark-theme .collection-detail-header {
+      background: var(--surface-card) !important;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    }
+
+    body.dark-theme .collection-detail-back-btn,
+    body.dark-theme .collection-detail-menu-btn,
+    html.dark-theme .collection-detail-back-btn,
+    html.dark-theme .collection-detail-menu-btn {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    body.dark-theme .collection-detail-back-btn:hover,
+    body.dark-theme .collection-detail-menu-btn:hover,
+    html.dark-theme .collection-detail-back-btn:hover,
+    html.dark-theme .collection-detail-menu-btn:hover {
+      background: var(--border);
+    }
+
+    body.dark-theme .collection-detail-count-pill,
+    html.dark-theme .collection-detail-count-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
     }
 
     .collection-detail-title-wrap {
@@ -2165,7 +2221,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 4px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 12px 28px rgba(47, 51, 45, 0.18);
       z-index: 30;
       flex-direction: column;
       gap: 2px;
@@ -2296,7 +2352,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.62);
+      background: rgba(27, 29, 25, 0.62);
       z-index: 9990;
     }
 
@@ -2304,7 +2360,7 @@
       position: fixed;
       border: 3px solid #5E7259;
       border-radius: 14px;
-      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.58);
+      box-shadow: 0 0 0 9999px rgba(27, 29, 25, 0.58);
       pointer-events: none;
       z-index: 9991;
       transition: all 0.25s ease;
@@ -2347,8 +2403,8 @@
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #e2e8f0;
-      color: #64748b;
+      background: var(--border);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2366,7 +2422,7 @@
     .step-line {
       flex: 1;
       height: 3px;
-      background: #e2e8f0;
+      background: var(--border);
       margin: 0 8px;
     }
 
@@ -2428,7 +2484,7 @@
       border-radius: 16px;
       overflow: hidden;
       margin-bottom: 16px;
-      background: #e2e8f0;
+      background: var(--border);
     }
 
     .recipe-hero-photo-btn {
@@ -2538,8 +2594,8 @@
 
     body.dark-theme .source-url-banner,
     html.dark-theme .source-url-banner {
-      background: #1e293b;
-      border-color: #334155;
+      background: var(--surface-card);
+      border-color: var(--border);
       color: #A8B5A0;
     }
 
@@ -2686,7 +2742,7 @@
       width: 20px;
       height: 20px;
       border-radius: 6px;
-      border: 1.5px solid #cbd5e1;
+      border: 1.5px solid var(--sage-light);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2811,7 +2867,7 @@
 
     .kitchen-progress-track {
       height: 6px;
-      background: #e2e8f0;
+      background: var(--border);
       border-radius: 3px;
       margin: 12px 0;
       overflow: hidden;
@@ -2903,7 +2959,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(27, 29, 25, 0.65);
       backdrop-filter: blur(4px);
       z-index: 10000;
       display: flex;
@@ -3007,7 +3063,7 @@
     }
 
     .toast-msg {
-      background: #0f172a;
+      background: var(--sage-text);
       color: #ffffff;
       padding: 12px 18px;
       border-radius: 12px;
@@ -3761,7 +3817,7 @@
                 style="flex: 1; background: #5E7259; color: #ffffff; border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer;">▶️
                 התחל טיימר</button>
               <button type="button" onclick="resetKitchenModalTimer()"
-                style="background: #334155; color: #cbd5e1; border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;">איפוס</button>
+                style="background: #3D4239; color: var(--cream); border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;">איפוס</button>
             </div>
           </div>
         </div>
@@ -3851,7 +3907,7 @@
           <span style="font-weight: 800; font-size: 1.05rem;">מנוי שנתי (המשתלם ביותר) 🌟</span>
           <span style="font-weight: 900; color: #f59e0b; font-size: 1.15rem;">149.90 ₪ / שנה</span>
         </div>
-        <div style="font-size: 0.82rem; color: #64748b; margin-top: 4px;">רק 12.49 ₪ לחודש • 7 ימי ניסיון חינם</div>
+        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">רק 12.49 ₪ לחודש • 7 ימי ניסיון חינם</div>
       </div>
 
       <div class="paywall-plan-card" onclick="selectPaywallPlan('monthly')" id="plan-monthly">
@@ -3859,7 +3915,7 @@
           <span style="font-weight: 800; font-size: 1.05rem;">מנוי חודשי גמיש</span>
           <span style="font-weight: 900; color: #f59e0b; font-size: 1.15rem;">19.90 ₪ / חודש</span>
         </div>
-        <div style="font-size: 0.82rem; color: #64748b; margin-top: 4px;">ביטול בכל עת בהגדרות</div>
+        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">ביטול בכל עת בהגדרות</div>
       </div>
 
       <button type="button" id="paywall-checkout-btn" class="app-dialog-btn"
@@ -3868,7 +3924,7 @@
         💳 המשך לתשלום מאובטח
       </button>
 
-      <p style="font-size: 0.78rem; color: #64748b; line-height: 1.45; margin: 4px 0 12px;">
+      <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; margin: 4px 0 12px;">
         החיוב מחודש אוטומטית וניתן לבטלו בכל עת במסך הפרופיל.
       </p>
 
@@ -4143,7 +4199,7 @@
 
   <!-- Round 7 Blocking Save Loader (prevents repeated clicks while saving shared books/recipes) -->
   <div id="growth-blocking-loader" class="app-dialog-backdrop"
-    style="display: none; z-index: 100000; background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(4px); pointer-events: all;"
+    style="display: none; z-index: 100000; background: rgba(27, 29, 25, 0.68); backdrop-filter: blur(4px); pointer-events: all;"
     role="alertdialog" aria-modal="true" aria-live="polite">
     <div class="app-dialog-card" style="max-width: 340px; width: 90%; text-align: center; padding: 24px 20px;">
       <div
@@ -4675,7 +4731,7 @@
         document.documentElement.classList.add('dark-theme');
         document.body.classList.add('dark-theme');
         const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', '#0f172a');
+        if (metaTheme) metaTheme.setAttribute('content', '#1B1D19');
         const dt = document.getElementById('dark-mode-toggle');
         if (dt) dt.checked = true;
       }
@@ -4760,11 +4816,160 @@
     let pantrySearchModulePromise = null;
     let pantrySearchController = null;
 
-    function goBackFromRecipe() {
-      if (recipeReturnContext && recipeReturnContext.tab === 'pantry-search') {
-        const savedScroll = recipeReturnContext.scrollY || 0;
-        recipeReturnContext = null;
-        switchTab('pantry-search');
+    
+    // --- Unified History API In-App Back Navigation Stack (Build 69) ---
+    (function initAppNavStack() {
+      const stack = [];
+      let currentHistoryDepth = 0;
+      let ignorePopstateCount = 0;
+      let reconcileScheduled = false;
+      let inPopstateClose = false;
+      let tokenSeq = 1;
+
+      function ensureRootState() {
+        try {
+          if (!history.state || typeof history.state.__navDepth !== 'number') {
+            history.replaceState({ ...(history.state || {}), __appNavRoot: true, __navDepth: 0 }, '');
+            currentHistoryDepth = 0;
+          } else {
+            currentHistoryDepth = history.state.__navDepth;
+          }
+        } catch (_e) {}
+      }
+
+      function getDesiredDepth() {
+        return stack.length === 0 ? 0 : stack[stack.length - 1].depth;
+      }
+
+      function scheduleReconcile() {
+        if (reconcileScheduled) return;
+        reconcileScheduled = true;
+        const run = () => {
+          reconcileScheduled = false;
+          const desired = getDesiredDepth();
+          if (currentHistoryDepth > desired) {
+            const delta = desired - currentHistoryDepth;
+            ignorePopstateCount += 1;
+            currentHistoryDepth = desired;
+            try { history.go(delta); } catch (_e) { ignorePopstateCount = Math.max(0, ignorePopstateCount - 1); }
+          }
+        };
+        if (typeof queueMicrotask === 'function') queueMicrotask(run);
+        else Promise.resolve().then(run);
+      }
+
+      function push(id, closeFn, opts = {}) {
+        if (!id || typeof closeFn !== 'function') return;
+        const existingTop = stack.length > 0 ? stack[stack.length - 1] : null;
+        if (existingTop && existingTop.id === id) {
+          existingTop.close = closeFn;
+          existingTop.canClose = opts.canClose || null;
+          return;
+        }
+        // Remove any stale duplicate lower in stack
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].id === id) stack.splice(i, 1);
+        }
+        ensureRootState();
+        const nextDepth = (stack.length > 0 ? stack[stack.length - 1].depth : 0) + 1;
+        const token = tokenSeq++;
+        stack.push({ id, depth: nextDepth, token, close: closeFn, canClose: opts.canClose || null });
+        reconcileScheduled = false;
+        try {
+          if (currentHistoryDepth === nextDepth) {
+            history.replaceState({ __navDepth: nextDepth, __navToken: token, __navId: id }, '');
+          } else if (currentHistoryDepth < nextDepth) {
+            currentHistoryDepth = nextDepth;
+            history.pushState({ __navDepth: nextDepth, __navToken: token, __navId: id }, '');
+          } else {
+            scheduleReconcile();
+          }
+        } catch (_e) {}
+      }
+
+      function remove(id) {
+        if (!id || inPopstateClose) return;
+        let idx = -1;
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].id === id) { idx = i; break; }
+        }
+        if (idx === -1) return;
+        stack.splice(idx, 1);
+        scheduleReconcile();
+      }
+
+      function clearScreens(ids = ['recipe-view', 'pantry-search', 'organize-book', 'collection-detail']) {
+        if (inPopstateClose) return;
+        const set = new Set(ids);
+        let removed = false;
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (set.has(stack[i].id)) {
+            stack.splice(i, 1);
+            removed = true;
+          }
+        }
+        if (removed) scheduleReconcile();
+      }
+
+      window.addEventListener('popstate', (event) => {
+        const incomingDepth = (event.state && typeof event.state.__navDepth === 'number') ? event.state.__navDepth : 0;
+        if (ignorePopstateCount > 0) {
+          ignorePopstateCount -= 1;
+          currentHistoryDepth = incomingDepth;
+          return;
+        }
+        currentHistoryDepth = incomingDepth;
+        const desired = getDesiredDepth();
+        // Forward-button onto an old closed entry -> step back cleanly
+        if (incomingDepth > desired) {
+          scheduleReconcile();
+          return;
+        }
+        // Root screen: do nothing so browser/PWA exits naturally
+        if (stack.length === 0) return;
+
+        const top = stack[stack.length - 1];
+        if (typeof top.canClose === 'function' && !top.canClose()) {
+          // Locked (e.g. upload/save in flight): keep user on current layer
+          try {
+            currentHistoryDepth = top.depth;
+            history.pushState({ __navDepth: top.depth, __navToken: top.token, __navId: top.id }, '');
+          } catch (_e) {}
+          return;
+        }
+
+        stack.pop();
+        inPopstateClose = true;
+        try {
+          top.close({ fromPopstate: true });
+        } catch (_e) {
+        } finally {
+          inPopstateClose = false;
+        }
+        const nextDesired = getDesiredDepth();
+        if (currentHistoryDepth > nextDesired) {
+          scheduleReconcile();
+        }
+      });
+
+      window.__appNavStack = {
+        push,
+        remove,
+        clearScreens,
+        has: (id) => stack.some((e) => e.id === id),
+        depth: () => stack.length
+      };
+    })();
+
+    function goBackFromRecipe(opts = {}) {
+      const ret = recipeReturnContext;
+      recipeReturnContext = null;
+      if (!opts.fromPopstate) {
+        window.__appNavStack?.remove('recipe-view');
+      }
+      if (ret && ret.tab === 'pantry-search') {
+        const savedScroll = ret.scrollY || 0;
+        switchTab('pantry-search', { preserveStack: true });
         setTimeout(() => {
           if (pantrySearchController && typeof pantrySearchController.restoreScroll === 'function') {
             pantrySearchController.restoreScroll(savedScroll);
@@ -4773,10 +4978,47 @@
         }, 40);
         return;
       }
-      switchTab('library');
+      const targetTab = (ret && ret.tab && ret.tab !== 'recipe') ? ret.tab : 'library';
+      switchTab(targetTab, { preserveStack: true });
+      if (ret && typeof ret.scrollY === 'number' && ret.scrollY > 0) {
+        setTimeout(() => window.scrollTo(0, ret.scrollY), 20);
+      }
     }
 
-    function switchTab(tabId) {
+    function switchTab(tabId, opts = {}) {
+      const prevTab = currentActiveTabId;
+      const preserveStack = Boolean(opts && opts.preserveStack);
+
+      if (tabId === 'recipe' && prevTab !== 'recipe') {
+        if (!recipeReturnContext || recipeReturnContext.tab !== 'pantry-search') {
+          recipeReturnContext = { tab: prevTab || 'library', scrollY: window.scrollY || 0 };
+        }
+        window.__appNavStack?.push('recipe-view', () => goBackFromRecipe({ fromPopstate: true }));
+      } else if (tabId === 'pantry-search' && prevTab !== 'pantry-search' && !preserveStack) {
+        window.__appNavStack?.push('pantry-search', () => {
+          const targetCol = pantryReturnCollection;
+          pantryReturnCollection = null;
+          switchTab('library', { preserveStack: true });
+          if (targetCol && targetCol.id) {
+            activeLibraryViewMode = 'collections';
+            activeOpenCollection = { id: targetCol.id, scope: targetCol.scope };
+            applyLibraryViewModeUI();
+          }
+        });
+      } else if (tabId === 'organize-book' && prevTab !== 'organize-book' && !preserveStack) {
+        window.__appNavStack?.push('organize-book', () => {
+          switchTab('library', { preserveStack: true });
+          if (typeof refreshOrganizeBookEntryButton === 'function') void refreshOrganizeBookEntryButton();
+        });
+      } else if (!preserveStack && (tabId === 'library' || tabId === 'discover' || tabId === 'extract' || tabId === 'shopping' || tabId === 'profile')) {
+        if (tabId !== 'library' && typeof activeOpenCollection !== 'undefined' && activeOpenCollection) {
+          closeCollectionDetail({ fromPopstate: true });
+          window.__appNavStack?.clearScreens(['recipe-view', 'pantry-search', 'organize-book', 'collection-detail']);
+        } else {
+          window.__appNavStack?.clearScreens(['recipe-view', 'pantry-search', 'organize-book']);
+        }
+      }
+
       currentActiveTabId = tabId;
       if (tabId !== 'recipe' && tabId !== 'pantry-search') {
         recipeReturnContext = null;
@@ -5830,7 +6072,7 @@
       if (isDark) {
         document.documentElement.classList.add('dark-theme');
         document.body.classList.add('dark-theme');
-        if (metaTheme) metaTheme.setAttribute('content', '#0f172a');
+        if (metaTheme) metaTheme.setAttribute('content', '#1B1D19');
         localStorage.setItem(THEME_STORAGE_KEY, 'dark');
       } else {
         document.documentElement.classList.remove('dark-theme');
@@ -6235,7 +6477,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
             <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin: 0;">🥗 מצרכים דרושים:</h3>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              ${currentRecipe.ingredients && currentRecipe.ingredients.length > 0 ? `<button type="button" class="btn-paste" onclick="openIngredientBasketModal()" style="font-size: 0.75rem; background: #0f766e; color: #fff; border-color: #0f766e;">🛍️ קניית המצרכים</button>` : ''}
+              ${currentRecipe.ingredients && currentRecipe.ingredients.length > 0 ? `<button type="button" class="btn-paste" onclick="openIngredientBasketModal()" style="font-size: 0.75rem; background: var(--btn); color: #fff; border-color: var(--btn);">🛍️ קניית המצרכים</button>` : ''}
               <button type="button" class="btn-paste" onclick="addAllCurrentIngredientsToShopping()" style="font-size: 0.75rem;">
                 🛒 הוסף הכל לרשימת הקניות
               </button>
@@ -6559,9 +6801,11 @@
       (currentRecipe.instructions || []).forEach(st => addEditStepRow(st));
 
       document.getElementById('recipe-edit-modal').style.display = 'flex';
+      window.__appNavStack?.push('recipe-edit-modal', () => closeRecipeEditModal({ fromPopstate: true }));
     }
 
-    function closeRecipeEditModal() {
+    function closeRecipeEditModal(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('recipe-edit-modal');
       const m = document.getElementById('recipe-edit-modal');
       if (m) m.style.display = 'none';
     }
@@ -7127,9 +7371,13 @@
     function openPantryModal() {
       renderPantryModalChips();
       const m = document.getElementById('pantry-modal');
-      if (m) m.style.display = 'flex';
+      if (m) {
+        m.style.display = 'flex';
+        window.__appNavStack?.push('pantry-modal', () => closePantryModal({ fromPopstate: true }));
+      }
     }
-    function closePantryModal() {
+    function closePantryModal(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('pantry-modal');
       const m = document.getElementById('pantry-modal');
       if (m) m.style.display = 'none';
     }
@@ -7974,11 +8222,13 @@
         if (sheet) {
           sheet.style.display = 'flex';
           document.body.classList.add('has-cloud-nudge-sheet');
+          window.__appNavStack?.push('cloud-nudge-sheet', () => dismissCloudNudge({ fromPopstate: true }));
         }
       } catch (_e) { }
     }
 
-    function dismissCloudNudge() {
+    function dismissCloudNudge(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('cloud-nudge-sheet');
       try {
         const state = JSON.parse(localStorage.getItem(CLOUD_NUDGE_KEY) || '{}');
         if (state.shown3) state.dismissed3 = true;
@@ -7991,6 +8241,7 @@
     }
 
     function openProfileForGoogleSignIn() {
+      window.__appNavStack?.remove('cloud-nudge-sheet');
       const sheet = document.getElementById('cloud-nudge-sheet');
       if (sheet) sheet.style.display = 'none';
       document.body.classList.remove('has-cloud-nudge-sheet');
@@ -8297,10 +8548,13 @@
       if (desc && existingRecipe) {
         desc.textContent = 'המתכון "' + (existingRecipe.title || '') + '" כבר שמור בספר המתכונים שלך.\nהאם ברצונך לחלץ מחדש (מתאים לקרוסלות מתכונים) או לצפות במתכון?';
       }
-      if (modal) modal.style.display = 'flex';
+      if (modal) {
+        modal.style.display = 'flex';
+        window.__appNavStack?.push('duplicate-recipe-modal', () => handleDuplicateModalAction('close', { fromPopstate: true }));
+      }
     }
-
-    function handleDuplicateModalAction(action) {
+    function handleDuplicateModalAction(action, opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('duplicate-recipe-modal');
       const modal = document.getElementById('duplicate-recipe-modal');
       if (modal) modal.style.display = 'none';
       const existing = pendingDuplicateRecipe;
@@ -9564,7 +9818,7 @@
           if (liveIdx < 0) return;
           deleteSavedRecipe(liveIdx);
           if (opts && opts.returnToLibrary) {
-            switchTab('library');
+            goBackFromRecipe();
           }
         }
       });
@@ -9748,9 +10002,11 @@
       renderTagModalChips();
       document.getElementById('tag-new-input').value = '';
       document.getElementById('tag-editor-modal').style.display = 'flex';
+      window.__appNavStack?.push('tag-editor-modal', () => closeTagModal({ fromPopstate: true }));
     }
 
-    function closeTagModal() {
+    function closeTagModal(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('tag-editor-modal');
       document.getElementById('tag-editor-modal').style.display = 'none';
       editingTagRecipeIdx = null;
     }
@@ -10153,6 +10409,7 @@
         showToast('מתכון זה אינו מכיל שלבי הכנה מפורטים', 'warning', '⚠️');
         return;
       }
+      window.__appNavStack?.push('kitchen-modal', () => closeKitchenMode({ fromPopstate: true }));
       kitchenStepIndex = 0;
       kitchenShowIngredientsPeek = false;
       kitchenShowAllIngredients = false;
@@ -10162,7 +10419,8 @@
       acquireKitchenWakeLock();
     }
 
-    function closeKitchenMode() {
+    function closeKitchenMode(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('kitchen-modal');
       stopKitchenModalTimer();
       releaseKitchenWakeLock();
       document.getElementById('kitchen-modal').style.display = 'none';
@@ -10255,10 +10513,14 @@
       const modal = document.getElementById('celebration-modal');
       const title = document.getElementById('celebration-recipe-name');
       if (title && currentRecipe) title.textContent = currentRecipe.title;
-      if (modal) modal.style.display = 'flex';
+      if (modal) {
+        modal.style.display = 'flex';
+        window.__appNavStack?.push('celebration-modal', () => closeKitchenCompletionModal({ fromPopstate: true }));
+      }
     }
 
-    function closeKitchenCompletionModal() {
+    function closeKitchenCompletionModal(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('celebration-modal');
       const modal = document.getElementById('celebration-modal');
       if (modal) modal.style.display = 'none';
     }
@@ -10444,14 +10706,18 @@
 
     function openPromoModal() {
       document.getElementById('promo-code-modal').style.display = 'flex';
+      window.__appNavStack?.push('promo-code-modal', () => closePromoModal({ fromPopstate: true }));
     }
-    function closePromoModal() {
+    function closePromoModal(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('promo-code-modal');
       document.getElementById('promo-code-modal').style.display = 'none';
     }
     function openPaywallModal() {
       document.getElementById('paywall-modal').style.display = 'flex';
+      window.__appNavStack?.push('paywall-modal', () => closePaywallModal({ fromPopstate: true }));
     }
-    function closePaywallModal() {
+    function closePaywallModal(opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('paywall-modal');
       document.getElementById('paywall-modal').style.display = 'none';
     }
     function selectPaywallPlan(plan) {
@@ -10566,9 +10832,10 @@
       document.getElementById('confirm-dialog-cancel').textContent = opts.cancelLabel || 'ביטול';
       pendingConfirmCallback = opts.onConfirm;
       modal.style.display = 'flex';
+      window.__appNavStack?.push('confirm-dialog-modal', () => closeAppConfirm(false, { fromPopstate: true }));
     }
-
-    function closeAppConfirm(accepted) {
+    function closeAppConfirm(accepted, opts = {}) {
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('confirm-dialog-modal');
       const modal = document.getElementById('confirm-dialog-modal');
       modal.style.display = 'none';
       if (accepted && typeof pendingConfirmCallback === 'function') {
@@ -11301,6 +11568,7 @@
       titleEl.textContent = title || '';
       bodyEl.innerHTML = htmlContent || '';
       backdrop.style.display = 'flex';
+      window.__appNavStack?.push('growth-modal', () => closeGrowthModal({ fromPopstate: true }), { canClose: () => !window.__shareSaveInFlight });
       if (typeof onMount === 'function') onMount(bodyEl);
     }
 
@@ -11319,8 +11587,9 @@
       if (el) el.style.display = 'none';
     }
 
-    function closeGrowthModal() {
+    function closeGrowthModal(opts = {}) {
       if (window.__shareSaveInFlight) return;
+      if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('growth-modal');
       const backdrop = document.getElementById('growth-modal-backdrop');
       if (backdrop) backdrop.style.display = 'none';
       window.__basketState = null;
@@ -11529,7 +11798,7 @@
               resultArea.innerHTML = `
                 <div style="background: rgba(94, 114, 89, 0.1); border: 1.5px solid #5E7259; border-radius: 12px; padding: 12px; margin-bottom: 8px;">
                   <div style="font-weight: 800; color: #5E7259; margin-bottom: 6px;">✅ השיתוף נוצר בהצלחה (גרסה #${Number(data.snapshotVersion || 1)})</div>
-                  <input type="text" readonly id="growth-created-share-url" value="${escapeHtml(fullUrl)}" style="width: 100%; padding: 8px 10px; border: 1px solid #DCE2D5; border-radius: 8px; font-size: 0.82rem; background: #fff; color: #0f172a; direction: ltr; text-align: left; margin-bottom: 10px;">
+                  <input type="text" readonly id="growth-created-share-url" value="${escapeHtml(fullUrl)}" style="width: 100%; padding: 8px 10px; border: 1px solid #DCE2D5; border-radius: 8px; font-size: 0.82rem; background: #fff; color: var(--text); direction: ltr; text-align: left; margin-bottom: 10px;">
                   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" class="app-dialog-btn confirm-primary" style="flex: 1;" id="growth-copy-created-link-btn">📋 העתקת קישור</button>
                     <button type="button" class="app-dialog-btn" style="flex: 1; background: #16a34a; color: #fff; border: none;" id="growth-wa-created-link-btn">💬 שליחה בוואטסאפ</button>
@@ -12971,14 +13240,14 @@
               </button>
             ` : ''}
           </div>
-          <div style="font-size:0.76rem;color:#0f172a;line-height:1.4;margin-bottom:9px;">
+          <div style="font-size:0.76rem;color: var(--text);line-height:1.4;margin-bottom:9px;">
             העתיקו את הרשימה הנקייה בלחיצה אחת והדביקו בכלי הקנייה המהירה של ${escapeHtml(selectedMerchant.displayName)}.
           </div>
           ${(guide && state.showHandoffDetails) ? `
-            <div style="background:#ffffff;border:1px solid #DCE2D5;border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:0.75rem;line-height:1.48;color:#0f172a;">
+            <div style="background:#ffffff;border:1px solid #DCE2D5;border-radius:10px;padding:9px 10px;margin-bottom:10px;font-size:0.75rem;line-height:1.48;color: var(--text);">
               <div style="font-weight:900;color:#51644C;margin-bottom:3px;">🧭 נתיב בחנות: ${escapeHtml(guide.menuPathHe)}</div>
               <div style="font-weight:700;margin-bottom:4px;">${escapeHtml(guide.summaryHe)}</div>
-              <ol style="margin:0 0 6px;padding-right:18px;color:#334155;font-size:0.73rem;">
+              <ol style="margin:0 0 6px;padding-right:18px;color:var(--text-muted);font-size:0.73rem;">
                 ${(guide.stepsHe || []).map(function (st) { return '<li>' + escapeHtml(st) + '</li>'; }).join('')}
               </ol>
               <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:6px;padding:6px 8px;font-size:0.71rem;font-weight:800;">
@@ -13004,16 +13273,16 @@
           </div>
 
           ${scopedFeedback ? `
-            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:0.76rem;font-weight:700;background:${scopedFeedback.tone === 'success' ? '#DCE2D5' : (scopedFeedback.tone === 'warning' ? '#fef3c7' : '#fee2e2')};border:1px solid ${scopedFeedback.tone === 'success' ? '#5E7259' : (scopedFeedback.tone === 'warning' ? '#d97706' : '#dc2626')};color:#0f172a;">
+            <div style="margin-top:8px;padding:9px 10px;border-radius:9px;font-size:0.76rem;font-weight:700;background:${scopedFeedback.tone === 'success' ? '#DCE2D5' : (scopedFeedback.tone === 'warning' ? '#fef3c7' : '#fee2e2')};border:1px solid ${scopedFeedback.tone === 'success' ? '#5E7259' : (scopedFeedback.tone === 'warning' ? '#d97706' : '#dc2626')};color: var(--text);">
               <div>${escapeHtml(scopedFeedback.message)}</div>
               ${scopedFeedback.fallbackUrl ? `<a href="${escapeHtml(scopedFeedback.fallbackUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:6px;background:#5E7259;color:#fff;text-align:center;padding:7px 10px;border-radius:8px;text-decoration:none;font-weight:900;">לחצו כאן לפתיחת ${escapeHtml(selectedMerchant.displayName)} ↗</a>` : ''}
             </div>
           ` : ''}
 
           ${state.showPlainCopyBox ? `
-            <div style="margin-top:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:9px;padding:8px;">
-              <div style="font-size:0.72rem;font-weight:800;color:#334155;margin-bottom:4px;">רשימה נקייה להדבקה בסופר (מצרך אחד בכל שורה, ללא כמויות):</div>
-              <textarea readonly rows="5" id="growth-basket-plain-textarea" onclick="this.select()" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:6px;font-family:inherit;font-size:0.82rem;background:#f8fafc;color:#0f172a;">${escapeHtml(cleanStoreListText)}</textarea>
+            <div style="margin-top:8px;background:#ffffff;border:1px solid var(--border);border-radius:9px;padding:8px;">
+              <div style="font-size:0.72rem;font-weight:800;color:var(--text-muted);margin-bottom:4px;">רשימה נקייה להדבקה בסופר (מצרך אחד בכל שורה, ללא כמויות):</div>
+              <textarea readonly rows="5" id="growth-basket-plain-textarea" onclick="this.select()" style="width:100%;padding:8px;border: 1px solid var(--border);border-radius:6px;font-family:inherit;font-size:0.82rem;background:#f8fafc;color: var(--text);">${escapeHtml(cleanStoreListText)}</textarea>
             </div>
           ` : ''}
         </div>
@@ -13098,7 +13367,7 @@
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;">
-                  <button type="button" class="back-btn" data-basket-toggle-home="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isAtHome ? 'background:#0f172a;color:#fff;border-color:#0f172a;' : ''}">${isAtHome ? '✓ יש בבית 🏠' : 'יש בבית 🏠'}</button>
+                  <button type="button" class="back-btn" data-basket-toggle-home="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isAtHome ? 'background:#0f172a;color:#fff;border-color: var(--text);' : ''}">${isAtHome ? '✓ יש בבית 🏠' : 'יש בבית 🏠'}</button>
                   <button type="button" class="back-btn" data-basket-skip="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isSkipped ? 'background:#d97706;color:#fff;border-color:#d97706;' : ''}">${isSkipped ? 'בטל דילוג ↩️' : 'דלג'}</button>
                   ${!isExcluded ? `<button type="button" class="back-btn" data-basket-edit="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;">✏️ עריכת שם/כמות</button>` : ''}
                   ${(state.fromShoppingList && !isExcluded) ? `<button type="button" class="back-btn" data-basket-self-bought="${escapeHtml(it.key)}" style="font-size:0.72rem;padding:4px 8px;${isSelfBought ? 'background:#5E7259;color:#fff;border-color:#5E7259;' : ''}">${isSelfBought ? '✓ סומן שנקנה ברשימה שלי' : 'סמן שנקנה ברשימה שלי'}</button>` : ''}
@@ -13166,16 +13435,16 @@
             </div>
 
             ${state.showChainDetails ? `
-              <div style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;font-size:0.73rem;color:#334155;line-height:1.48;">
+              <div style="margin-top:8px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:0.73rem;color:var(--text-muted);line-height:1.48;">
                 ${selectedMerchant && selectedStats ? `
-                  <div style="font-weight:900;color:#0f172a;margin-bottom:4px;">איך חושב הסכום ב-${escapeHtml(selectedMerchant.displayName)}:</div>
+                  <div style="font-weight:900;color: var(--text);margin-bottom:4px;">איך חושב הסכום ב-${escapeHtml(selectedMerchant.displayName)}:</div>
                   ${selectedStats.estimateUnavailable ? `
                     <div style="color:#b91c1c;font-weight:800;">⚠️ אומדן המחיר אינו זמין כרגע עקב אי-התאמה בנתונים.</div>
                   ` : (selectedStats.matchedCount > 0 ? `
                     <div>• <strong>אומדן קנייה בקופה${selectedStats.hasUnknownPackSize ? ' (מינימום — גודל מארז לא ידוע לחלק מהפריטים)' : ''}:</strong> ~₪${selectedStats.purchasableTotal.toFixed(2)} (${selectedStats.matchedCount} מתוך ${selectedStats.totalCount} מצרכים זוהו)</div>
                     <div>• <strong>עלות יחסית למתכון:</strong> ~₪${selectedStats.consumptionTotal.toFixed(2)}</div>
-                    <div style="margin-top:5px;padding-top:5px;border-top:1px dashed #cbd5e1;">
-                      <div style="font-weight:800;color:#0f172a;margin-bottom:3px;">פירוט שורות שנכללו בסכום (${selectedStats.countedRows.length}):</div>
+                    <div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);">
+                      <div style="font-weight:800;color: var(--text);margin-bottom:3px;">פירוט שורות שנכללו בסכום (${selectedStats.countedRows.length}):</div>
                       ${selectedStats.countedRows.map(function (cr) {
         return `<div style="font-size:0.71rem;display:flex;justify-content:space-between;gap:6px;padding:1px 0;">
           <span>• ${escapeHtml(cr.productName)}${cr.packSizeLabel ? ' (' + escapeHtml(cr.packSizeLabel) + ')' : ''}${cr.packsNeeded > 1 ? ' × ' + cr.packsNeeded : ''}${cr.packSizeUnknown ? ' ⚠️' : ''}</span>
@@ -13185,9 +13454,9 @@
                     </div>
                   ` : `<div>• לא נמצאו התאמות בביטחון גבוה בקטלוג הרשת (זמין להעברת רשימה מרוכזת).</div>`)}
                   ${selectedStats.missingItems.length > 0 ? `<div style="color:#b45309;font-weight:700;margin-top:5px;">• חסר / דורש בחירה ידנית (${selectedStats.missingItems.length}, לא נכלל בסכום): ${escapeHtml(selectedStats.missingItems.join(', '))}</div>` : ''}
-                  <hr style="border:none;border-top:1px solid #e2e8f0;margin:7px 0;">
+                  <hr style="border:none;border-top:1px solid var(--border);margin:7px 0;">
                 ` : ''}
-                <div style="font-size:0.7rem;color:#475569;">
+                <div style="font-size:0.7rem;color:var(--text-muted);">
                   ℹ️ ${escapeHtml(BASKET_PROVENANCE_NOTE_HE)} • 🔗 ${escapeHtml(disclosureText || 'קישור לחנות, ללא שותפות מסחרית פעילה')}
                 </div>
               </div>
@@ -13525,7 +13794,7 @@
     const DEFAULT_STARTER_GROUPS = [
       { id: 'col_starter_friday', starterKey: 'friday-meals', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'השולחן שכולם מחכים לו', icon: '🍽️', colorGradient: 'linear-gradient(135deg, #5E7259 0%, #5E7259 100%)' },
       { id: 'col_starter_desserts', starterKey: 'weekly-desserts', slug: 'starter-desserts', name: 'קינוחים של פעם בשבוע', subtitle: 'מתוק בלי רגשי אשמה', icon: '🍰', colorGradient: 'linear-gradient(135deg, #9d174d 0%, #ec4899 100%)' },
-      { id: 'col_starter_wife_healthy', starterKey: 'my-dear-wife', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)' },
+      { id: 'col_starter_wife_healthy', starterKey: 'my-dear-wife', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'linear-gradient(135deg, #5E7259 0%, #71836D 100%)' },
       { id: 'col_starter_quick15', starterKey: 'quick-busy-day', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתה גיבור', icon: '⚡', colorGradient: 'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)' }
     ];
     const STARTER_KEY_BY_NAME = new Map(
@@ -14194,7 +14463,10 @@
 
     function setLibraryViewMode(mode, persist = true) {
       activeLibraryViewMode = mode === 'collections' ? 'collections' : 'grid';
-      activeOpenCollection = null;
+      if (activeOpenCollection) {
+        activeOpenCollection = null;
+        window.__appNavStack?.remove('collection-detail');
+      }
       if (persist) {
         try { localStorage.setItem(VIEW_MODE_KEY, activeLibraryViewMode); } catch (_e) { }
         if (currentAuthToken) {
@@ -14513,6 +14785,9 @@
       const detailSec = document.getElementById('collection-detail-section');
       if (!carouselSec || !detailSec) return;
 
+      const swipeViewport = document.getElementById('library-swipe-viewport');
+      if (swipeViewport) swipeViewport.classList.toggle('is-collection-open', Boolean(activeOpenCollection));
+
       if (activeOpenCollection) {
         carouselSec.style.display = 'none';
         detailSec.style.display = 'block';
@@ -14705,16 +14980,31 @@
       if (track) track.scrollBy({ left: deltaX, behavior: 'smooth' });
     }
 
+    let collectionsGridScrollY = 0;
+
     function openCollectionDetail(colId, scope) {
+      if (!activeOpenCollection) {
+        collectionsGridScrollY = window.scrollY || 0;
+      }
       activeOpenCollection = { id: colId, scope };
+      window.__appNavStack?.push('collection-detail', () => closeCollectionDetail({ fromPopstate: true }));
       renderCollectionsView();
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    function closeCollectionDetail() {
+    function closeCollectionDetail(opts = {}) {
       closeCollectionDetailMenu();
       activeOpenCollection = null;
+      if (!opts || !opts.fromPopstate) {
+        window.__appNavStack?.remove('collection-detail');
+      }
       syncLibraryTopControlsVisibility();
       renderCollectionsView();
+      if (collectionsGridScrollY > 0) {
+        const y = collectionsGridScrollY;
+        collectionsGridScrollY = 0;
+        window.scrollTo({ top: y, behavior: 'auto' });
+      }
     }
 
     function toggleCollectionDetailMenu(ev) {
@@ -14762,7 +15052,7 @@
         const ids = new Set(col?.recipeIds || []);
         recipes = (savedRecipes || []).filter((r) => r && ids.has(r.id));
       } else {
-        col = { id: '__uncategorized__', name: 'ללא קבוצה', subtitle: 'מחכים לבית חדש', icon: '📂', colorGradient: 'linear-gradient(135deg,#475569,#64748b)' };
+        col = { id: '__uncategorized__', name: 'ללא קבוצה', subtitle: 'מחכים לבית חדש', icon: '📂', colorGradient: 'linear-gradient(135deg, var(--coffee, #6B5548) 0%, var(--btn, #5E7259) 100%)' };
         const assigned = new Set();
         (userCollections || []).forEach((c) => (c.recipeIds || []).forEach((id) => assigned.add(id)));
         recipes = (savedRecipes || []).filter((r) => r && r.id && !assigned.has(r.id));
@@ -14841,7 +15131,7 @@
       }
 
       detailSec.innerHTML = `
-        <div class="collection-detail-header" id="collection-detail-header" style="background:${escapeHtml(col.colorGradient || 'linear-gradient(135deg,#5E7259,#5E7259)')};">
+        <div class="collection-detail-header" id="collection-detail-header" style="background:${escapeHtml((!col.colorGradient || /#475569|#64748b|#1d4ed8|#3b82f6|#334155|#1e293b/i.test(String(col.colorGradient))) ? 'linear-gradient(135deg, var(--btn, #5E7259) 0%, var(--btn-hover, #51644C) 100%)' : col.colorGradient)};">
           <button type="button" class="collection-detail-back-btn" onclick="closeCollectionDetail()" aria-label="חזרה לקבוצות" title="חזרה לקבוצות">→</button>
           <div class="collection-detail-title-wrap">
             <span class="collection-detail-emoji" aria-hidden="true">${escapeHtml(col.icon || '🍽️')}</span>
@@ -14928,7 +15218,7 @@
       if (existingModal) existingModal.remove();
       const div = document.createElement('div');
       div.id = 'user-col-create-modal';
-      div.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
+      div.style.cssText = 'position:fixed; inset:0; background: rgba(27, 29, 25, 0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
       div.innerHTML = `
         <div style="background:var(--surface-card); color:var(--text); border:1px solid var(--border); border-radius:18px; padding:18px; width:min(380px,100%); text-align:right;">
           <h3 style="margin-bottom:10px; color:var(--primary);">➕ קבוצת מתכונים חדשה</h3>
@@ -14941,14 +15231,22 @@
           </div>
         </div>
       `;
+      const closeCreate = (opts = {}) => {
+        if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('user-col-create-modal');
+        div.remove();
+      };
+      const cancelCreateBtn = div.querySelector('button[onclick*="user-col-create-modal"]');
+      if (cancelCreateBtn) { cancelCreateBtn.removeAttribute('onclick'); cancelCreateBtn.onclick = () => closeCreate(); }
+      div.addEventListener('click', (e) => { if (e.target === div) closeCreate(); });
       document.body.appendChild(div);
+      window.__appNavStack?.push('user-col-create-modal', () => closeCreate({ fromPopstate: true }));
       document.getElementById('new-ucol-save-btn').onclick = async () => {
         const name = (document.getElementById('new-ucol-name')?.value || '').trim();
         const subtitle = (document.getElementById('new-ucol-sub')?.value || '').trim();
         const icon = (document.getElementById('new-ucol-icon')?.value || '🍲').trim() || '🍲';
         if (!name) { showToast('נא להזין שם לקבוצה', 'warning', '⚠️'); return; }
         const col = await createUserCollection({ name, subtitle, icon });
-        div.remove();
+        closeCreate();
         if (onCreatedCb && col) onCreatedCb(col);
       };
     }
@@ -14956,7 +15254,7 @@
     async function createUserCollection({ name, subtitle, icon, recipeIds = [] }) {
       const gradients = [
         'linear-gradient(135deg, #5E7259 0%, #5E7259 100%)',
-        'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)',
+        'linear-gradient(135deg, #5E7259 0%, #71836D 100%)',
         'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)',
         'linear-gradient(135deg, #6b21a8 0%, #a855f7 100%)'
       ];
@@ -15001,7 +15299,7 @@
       div.id = 'user-col-rename-modal';
       div.setAttribute('role', 'dialog');
       div.setAttribute('aria-modal', 'true');
-      div.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
+      div.style.cssText = 'position:fixed; inset:0; background: rgba(27, 29, 25, 0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
       div.innerHTML = `
         <div style="background:var(--surface-card); color:var(--text); border:1px solid var(--border); border-radius:18px; padding:18px; width:min(380px,100%); text-align:right;">
           <h3 style="margin-bottom:10px; color:var(--primary);">✏️ עריכת קבוצה</h3>
@@ -15016,8 +15314,12 @@
       document.body.appendChild(div);
       const nameInp = div.querySelector('#rename-ucol-name');
       const subInp = div.querySelector('#rename-ucol-sub');
-      const closeModal = () => div.remove();
-      div.querySelector('#rename-ucol-cancel-btn').onclick = closeModal;
+      const closeModal = (opts = {}) => {
+        if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('user-col-rename-modal');
+        div.remove();
+      };
+      window.__appNavStack?.push('user-col-rename-modal', () => closeModal({ fromPopstate: true }));
+      div.querySelector('#rename-ucol-cancel-btn').onclick = () => closeModal();
       div.addEventListener('click', (e) => { if (e.target === div) closeModal(); });
       const commitRename = () => {
         const nextName = (nameInp ? nameInp.value : '').trim().slice(0, 60);
@@ -15131,7 +15433,7 @@
       modal.id = 'recipe-assign-col-modal';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
-      modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.style.cssText = 'position:fixed; inset:0; background: rgba(27, 29, 25, 0.55); z-index:9950; display:flex; align-items:center; justify-content:center; padding:16px;';
       const renderModal = () => {
         const chipsHtml = (userCollections || []).map((c) => `
           <button type="button" class="collection-chip-pick ${selected.has(c.id) ? 'selected' : ''}" data-col-id="${escapeHtml(c.id)}" style="min-height:40px;">
@@ -15162,16 +15464,21 @@
         const newBtn = modal.querySelector('#assign-modal-new-col');
         if (newBtn) newBtn.onclick = () => openCreateUserCollectionModal((col) => { if (col && col.id) selected.add(col.id); renderModal(); });
         const cancelBtn = modal.querySelector('#assign-modal-cancel');
-        if (cancelBtn) cancelBtn.onclick = () => modal.remove();
+        if (cancelBtn) cancelBtn.onclick = () => closeAssign();
         const saveBtn = modal.querySelector('#assign-modal-save');
         if (saveBtn) saveBtn.onclick = async () => {
           await assignRecipeToUserCollections(recipeId, Array.from(selected));
-          modal.remove();
+          closeAssign();
           showToast('השיוך לקבוצות עודכן! 🗂️', 'success', '🗂️');
         };
       };
-      modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+      const closeAssign = (opts = {}) => {
+        if (!opts || !opts.fromPopstate) window.__appNavStack?.remove('recipe-assign-col-modal');
+        modal.remove();
+      };
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeAssign(); });
       document.body.appendChild(modal);
+      window.__appNavStack?.push('recipe-assign-col-modal', () => closeAssign({ fromPopstate: true }));
       renderModal();
     }
 
@@ -15422,9 +15729,10 @@
             onAddMissingToShopping: (missingItems) => addMissingIngredientsToShopping(missingItems, { silent: true }),
             onOpenDiscover: () => switchTab('discover'),
             onBack: () => {
+              window.__appNavStack?.remove('pantry-search');
               const targetCol = pantryReturnCollection;
               pantryReturnCollection = null;
-              switchTab('library');
+              switchTab('library', { preserveStack: true });
               if (targetCol && targetCol.id) {
                 activeLibraryViewMode = 'collections';
                 activeOpenCollection = { id: targetCol.id, scope: targetCol.scope };
@@ -15881,9 +16189,10 @@
             },
             onApplyBatch: (assignments) => applyBulkGroupAssignments(assignments),
             onBack: () => {
-              switchTab('library');
-              void refreshOrganizeBookEntryButton();
-            }
+                window.__appNavStack?.remove('organize-book');
+                switchTab('library', { preserveStack: true });
+                void refreshOrganizeBookEntryButton();
+              }
           });
         }
         if (organizeBookController && typeof organizeBookController.open === 'function') {

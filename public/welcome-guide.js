@@ -368,7 +368,7 @@ class LiveWelcomeTourController {
       }
       .wt-btn-text {
         background: rgba(6, 16, 14, 0.46);
-        color: #f8fafc;
+        color: var(--cream, #F5F2EA);
         border: none;
         border-radius: 999px;
         padding: 10px 16px;
@@ -458,6 +458,7 @@ class LiveWelcomeTourController {
   }
 
   destroyDom(restoreTab = true) {
+    if (typeof window !== 'undefined') window.__appNavStack?.remove('welcome-guide');
     this.clearRuntime();
     this.restoreExtractSnapshot(restoreTab);
     if (this.root) { this.root.remove(); this.root = null; }
@@ -797,6 +798,12 @@ class LiveWelcomeTourController {
     };
     document.addEventListener('keydown', onKey);
     this.cleanupFns.push(() => document.removeEventListener('keydown', onKey));
+    if (typeof window !== 'undefined') {
+      window.__appNavStack?.push('welcome-guide', () => {
+        this.markDone();
+        this.destroyDom(true);
+      });
+    }
 
     this.renderIntro();
   }

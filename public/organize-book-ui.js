@@ -35,8 +35,8 @@ function injectStyles() {
     .ob-root {
       direction: rtl;
       text-align: start;
-      color: var(--text, #1f2937);
-      background: var(--surface, #f8fafc);
+      color: var(--text, #393A35);
+      background: var(--surface, #F5F2EA);
       display: flex;
       flex-direction: column;
       min-height: 100%;
@@ -61,7 +61,7 @@ function injectStyles() {
       flex-direction: column;
       gap: 10px;
       background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      border: 1px solid var(--border, #E5E1D8);
       border-radius: 16px;
       padding: 14px 16px;
     }
@@ -82,7 +82,7 @@ function injectStyles() {
       min-height: 44px;
       padding-inline: 14px;
       border-radius: 12px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+      border: 1px solid var(--border, #E5E1D8);
       background: var(--surface, transparent);
       color: var(--text, inherit);
       font-family: inherit;
@@ -93,7 +93,7 @@ function injectStyles() {
     }
 
     .ob-back-btn:hover {
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #5E7259);
     }
 
     .ob-back-btn:active {
@@ -112,7 +112,7 @@ function injectStyles() {
       margin: 0;
       font-size: 0.9rem;
       line-height: 1.45;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
     }
 
     .ob-filter-chip {
@@ -123,8 +123,8 @@ function injectStyles() {
       gap: 8px;
       padding: 4px 12px 4px 6px;
       border-radius: 12px;
-      background: color-mix(in srgb, var(--primary, #e07a5f) 12%, transparent);
-      border: 1px solid color-mix(in srgb, var(--primary, #e07a5f) 32%, var(--border, rgba(148, 163, 184, 0.3)));
+      background: color-mix(in srgb, var(--primary, #5E7259) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary, #5E7259) 32%, var(--border, #E5E1D8));
       font-size: 0.86rem;
       color: var(--text, inherit);
       align-self: flex-start;
@@ -134,9 +134,9 @@ function injectStyles() {
       min-height: 44px;
       padding-inline: 12px;
       border-radius: 10px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+      border: 1px solid var(--border, #E5E1D8);
       background: var(--surface-card, var(--surface, #ffffff));
-      color: var(--primary, #e07a5f);
+      color: var(--primary, #5E7259);
       font-family: inherit;
       font-size: 0.85rem;
       font-weight: 600;
@@ -145,7 +145,7 @@ function injectStyles() {
     }
 
     .ob-filter-clear-btn:hover {
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #5E7259);
     }
 
     .ob-toolbar {
@@ -155,7 +155,7 @@ function injectStyles() {
       flex-wrap: wrap;
       gap: 8px;
       background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      border: 1px solid var(--border, #E5E1D8);
       border-radius: 14px;
       padding: 8px 12px;
     }
@@ -171,7 +171,7 @@ function injectStyles() {
       min-height: 44px;
       padding-inline: 14px;
       border-radius: 10px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+      border: 1px solid var(--border, #E5E1D8);
       background: var(--surface, transparent);
       color: var(--text, inherit);
       font-family: inherit;
@@ -182,13 +182,13 @@ function injectStyles() {
     }
 
     .ob-tool-btn:hover {
-      border-color: var(--primary, #e07a5f);
+      border-color: var(--primary, #5E7259);
     }
 
     .ob-counter {
       font-size: 0.88rem;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
       padding-inline: 4px;
     }
 
@@ -210,12 +210,12 @@ function injectStyles() {
       padding: 12px;
       border-radius: 14px;
       background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      border: 1px solid var(--border, #E5E1D8);
       transition: border-color 0.16s ease, background-color 0.16s ease, opacity 0.16s ease;
     }
 
     .ob-row.is-checked {
-      border-color: color-mix(in srgb, var(--primary, #e07a5f) 55%, var(--border, rgba(148, 163, 184, 0.3)));
+      border-color: color-mix(in srgb, var(--primary, #5E7259) 55%, var(--border, #E5E1D8));
     }
 
     .ob-row.is-skipped {
@@ -240,7 +240,7 @@ function injectStyles() {
       width: 22px;
       height: 22px;
       margin: 0;
-      accent-color: var(--primary, #e07a5f);
+      accent-color: var(--primary, #5E7259);
       cursor: pointer;
     }
 
@@ -250,8 +250,8 @@ function injectStyles() {
       height: 48px;
       border-radius: 10px;
       overflow: hidden;
-      background: var(--surface, rgba(148, 163, 184, 0.14));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+      background: var(--surface, #F5F2EA);
+      border: 1px solid var(--border, #E5E1D8);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -299,7 +299,7 @@ function injectStyles() {
       gap: 6px;
       font-size: 0.8rem;
       line-height: 1.35;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
     }
 
     .ob-reason {
@@ -316,15 +316,15 @@ function injectStyles() {
       font-size: 0.74rem;
       font-weight: 600;
       white-space: nowrap;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      border: 1px solid var(--border, #E5E1D8);
       background: var(--surface, transparent);
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
     }
 
     .ob-confidence.is-high {
-      border-color: color-mix(in srgb, var(--primary, #e07a5f) 45%, var(--border, rgba(148, 163, 184, 0.3)));
-      background: color-mix(in srgb, var(--primary, #e07a5f) 12%, transparent);
-      color: var(--primary, #e07a5f);
+      border-color: color-mix(in srgb, var(--primary, #5E7259) 45%, var(--border, #E5E1D8));
+      background: color-mix(in srgb, var(--primary, #5E7259) 12%, transparent);
+      color: var(--primary, #5E7259);
     }
 
     .ob-select-wrap {
@@ -337,7 +337,7 @@ function injectStyles() {
       min-height: 44px;
       padding: 8px 12px;
       border-radius: 10px;
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+      border: 1px solid var(--border, #E5E1D8);
       background: var(--surface, #ffffff);
       color: var(--text, inherit);
       font-family: inherit;
@@ -364,7 +364,7 @@ function injectStyles() {
       margin-top: auto;
       border-radius: 16px;
       background: color-mix(in srgb, var(--surface-card, var(--surface, #ffffff)) 94%, transparent);
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+      border: 1px solid var(--border, #E5E1D8);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -408,7 +408,7 @@ function injectStyles() {
       padding: 36px 20px;
       border-radius: 16px;
       background: var(--surface-card, var(--surface, #ffffff));
-      border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+      border: 1px solid var(--border, #E5E1D8);
     }
 
     .ob-empty-title {
@@ -422,7 +422,7 @@ function injectStyles() {
       margin: 0;
       font-size: 0.92rem;
       line-height: 1.5;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
       max-width: 38ch;
     }
 

@@ -1280,6 +1280,7 @@ export function openCustomPhotoSheet(opts = {}) {
     if (isClosed) return;
     if (isBusy && !force) return;
     isClosed = true;
+    if (typeof window !== 'undefined') window.__appNavStack?.remove('custom-photo-sheet');
     document.removeEventListener('keydown', handleKeyDown);
     if (activeSheetController && activeSheetController.backdrop === backdrop) {
       activeSheetController = null;
@@ -1452,6 +1453,9 @@ export function openCustomPhotoSheet(opts = {}) {
   document.addEventListener('keydown', handleKeyDown);
 
   activeSheetController = { backdrop, close };
+  if (typeof window !== 'undefined') {
+    window.__appNavStack?.push('custom-photo-sheet', () => close(false), { canClose: () => !isBusy });
+  }
 
   requestAnimationFrame(() => {
     if (!isClosed) {

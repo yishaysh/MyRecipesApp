@@ -69,16 +69,16 @@ function ensureStylesInjected() {
       direction: rtl;
       text-align: start;
       font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--text, #0f172a);
+      color: var(--text, #393A35);
       background: var(--surface, #ffffff);
       background: color-mix(in srgb, var(--surface, #ffffff) 88%, transparent);
       -webkit-backdrop-filter: blur(18px) saturate(150%);
       backdrop-filter: blur(18px) saturate(150%);
-      border: 1px solid color-mix(in srgb, var(--border, #e2e8f0) 75%, transparent);
+      border: 1px solid color-mix(in srgb, var(--border, #E5E1D8) 75%, transparent);
       border-radius: 22px;
       box-shadow:
-        0 12px 32px rgba(15, 23, 42, 0.14),
-        0 2px 8px rgba(15, 23, 42, 0.06);
+        0 12px 32px rgba(47, 51, 45, 0.14),
+        0 2px 8px rgba(47, 51, 45, 0.06);
       padding-block: 14px;
       padding-inline: 16px;
       opacity: 0;
@@ -101,9 +101,9 @@ function ensureStylesInjected() {
 
     body.dark-theme #${SHEET_ELEMENT_ID},
     html.dark-theme #${SHEET_ELEMENT_ID} {
-      background: var(--surface-card, #1e293b);
-      background: color-mix(in srgb, var(--surface-card, #1e293b) 88%, transparent);
-      border-color: color-mix(in srgb, var(--border, #334155) 85%, transparent);
+      background: var(--surface-card, #2B2F28);
+      background: color-mix(in srgb, var(--surface-card, #2B2F28) 88%, transparent);
+      border-color: color-mix(in srgb, var(--border, #3D4239) 85%, transparent);
       box-shadow:
         0 14px 36px rgba(0, 0, 0, 0.45),
         0 2px 10px rgba(0, 0, 0, 0.25);
@@ -131,7 +131,7 @@ function ensureStylesInjected() {
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-sheet-icon,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-sheet-icon {
-      background: color-mix(in srgb, var(--primary, #879783) 16%, var(--surface, #0f172a));
+      background: color-mix(in srgb, var(--primary, #879783) 16%, var(--surface, #232621));
     }
 
     #${SHEET_ELEMENT_ID} .gs-sheet-copy {
@@ -144,7 +144,7 @@ function ensureStylesInjected() {
       font-size: 0.98rem;
       font-weight: 700;
       line-height: 1.35;
-      color: var(--text, #0f172a);
+      color: var(--text, #393A35);
       word-break: break-word;
     }
 
@@ -153,7 +153,7 @@ function ensureStylesInjected() {
       font-size: 0.82rem;
       font-weight: 400;
       line-height: 1.4;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
       word-break: break-word;
     }
 
@@ -219,25 +219,25 @@ function ensureStylesInjected() {
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--secondary {
-      background: var(--surface-card, #f8fafc);
-      color: var(--text, #0f172a);
-      border-color: var(--border, #e2e8f0);
+      background: var(--surface-card, #FFFFFF);
+      color: var(--text, #393A35);
+      border-color: var(--border, #E5E1D8);
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--secondary:hover {
-      background: color-mix(in srgb, var(--surface-card, #f8fafc) 82%, var(--border, #e2e8f0));
+      background: color-mix(in srgb, var(--surface-card, #FFFFFF) 82%, var(--border, #E5E1D8));
     }
 
     body.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--secondary,
     html.dark-theme #${SHEET_ELEMENT_ID} .gs-btn--secondary {
-      background: color-mix(in srgb, var(--surface, #0f172a) 72%, transparent);
-      color: var(--text, #f8fafc);
-      border-color: var(--border, #334155);
+      background: color-mix(in srgb, var(--surface, #232621) 72%, transparent);
+      color: var(--text, #F5F2EA);
+      border-color: var(--border, #3D4239);
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--link {
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
       padding-inline: 10px;
       font-size: 0.85rem;
       font-weight: 500;
@@ -245,7 +245,7 @@ function ensureStylesInjected() {
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--link:hover {
-      color: var(--text, #0f172a);
+      color: var(--text, #393A35);
     }
 
     #${SHEET_ELEMENT_ID}.gs-sheet--carousel {
@@ -267,7 +267,7 @@ function ensureStylesInjected() {
       font-size: 0.9rem;
       font-weight: 600;
       line-height: 1.35;
-      color: var(--text, #0f172a);
+      color: var(--text, #393A35);
       margin: 0;
     }
 
@@ -284,14 +284,14 @@ function ensureStylesInjected() {
       padding: 0;
       border-radius: 999px;
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #6B5548);
       font-size: 1rem;
       font-weight: 600;
     }
 
     #${SHEET_ELEMENT_ID} .gs-btn--close:hover {
-      background: color-mix(in srgb, var(--border, #e2e8f0) 45%, transparent);
-      color: var(--text, #0f172a);
+      background: color-mix(in srgb, var(--border, #E5E1D8) 45%, transparent);
+      color: var(--text, #393A35);
     }
 
     @media (max-width: 400px) {
@@ -541,11 +541,15 @@ function mountSheetElement(element, autoHideMs, onClose) {
   const close = (immediate = false, reason = 'close') => {
     if (state.settled) return;
     state.settled = true;
+    if (typeof window !== 'undefined') window.__appNavStack?.remove('group-suggestion-sheet');
     disableAllActionButtons(state.element);
     teardownSheetState(state, immediate);
     safeInvoke(state.onClose, reason);
   };
   state.close = close;
+  if (typeof window !== 'undefined') {
+    window.__appNavStack?.push('group-suggestion-sheet', () => close(false, 'close'));
+  }
 
   if (hasAutoHide) {
     const pauseTimer = () => {

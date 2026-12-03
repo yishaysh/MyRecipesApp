@@ -237,7 +237,7 @@ export function injectLibrarySwipeStyles() {
   style.textContent = `
     .library-swipe-viewport {
       width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
       overflow-y: visible;
       position: relative;
       direction: ltr;
@@ -271,7 +271,7 @@ export function injectLibrarySwipeStyles() {
       border-radius: 18px;
       pointer-events: none;
       opacity: var(--lib-card-shadow-opacity, 0);
-      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.18), 0 6px 14px rgba(15, 23, 42, 0.10);
+      box-shadow: 0 18px 38px rgba(47, 51, 45, 0.18), 0 6px 14px rgba(47, 51, 45, 0.10);
       transition: none;
     }
 
@@ -306,7 +306,7 @@ export function injectLibrarySwipeStyles() {
       visibility: visible;
       pointer-events: none;
       transform-origin: 50% 100%;
-      background: var(--bg, #f8fafc);
+      background: var(--bg, #F5F2EA);
       border-radius: 18px;
     }
 
