@@ -4817,7 +4817,7 @@
     let pantrySearchController = null;
 
     
-    // --- Unified History API In-App Back Navigation Stack (Build 69) ---
+    // --- Unified History API In-App Back Navigation Stack + Root Exit Sentinel (Build 69) ---
     (function initAppNavStack() {
       const stack = [];
       let currentHistoryDepth = 0;
@@ -4825,27 +4825,49 @@
       let reconcileScheduled = false;
       let inPopstateClose = false;
       let tokenSeq = 1;
+      let sentinelInitialized = false;
+      let isExitingApp = false;
+      let exitConfirmModulePromise = null;
 
-      function ensureRootState() {
+      function loadExitConfirmModule() {
+        if (window.__exitConfirmMod) return Promise.resolve(window.__exitConfirmMod);
+        if (!exitConfirmModulePromise) {
+          exitConfirmModulePromise = import('/exit-confirm.js').then((mod) => {
+            window.__exitConfirmMod = mod;
+            return mod;
+          }).catch(() => null);
+        }
+        return exitConfirmModulePromise;
+      }
+
+      function ensureRootAndSentinel() {
+        if (isExitingApp) return;
         try {
-          if (!history.state || typeof history.state.__navDepth !== 'number') {
-            history.replaceState({ ...(history.state || {}), __appNavRoot: true, __navDepth: 0 }, '');
-            currentHistoryDepth = 0;
+          const st = history.state;
+          if (!st || (!st.__appNavRoot && !st.__appNavSentinel && typeof st.__navDepth !== 'number')) {
+            history.replaceState({ ...(st || {}), __appNavRoot: true, __navDepth: 0 }, '');
+            history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
+            currentHistoryDepth = 1;
+          } else if (st.__appNavRoot || st.__navDepth === 0) {
+            history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
+            currentHistoryDepth = 1;
           } else {
-            currentHistoryDepth = history.state.__navDepth;
+            currentHistoryDepth = st.__navDepth;
           }
+          sentinelInitialized = true;
         } catch (_e) {}
       }
 
       function getDesiredDepth() {
-        return stack.length === 0 ? 0 : stack[stack.length - 1].depth;
+        return stack.length === 0 ? (sentinelInitialized ? 1 : 0) : stack[stack.length - 1].depth;
       }
 
       function scheduleReconcile() {
-        if (reconcileScheduled) return;
+        if (reconcileScheduled || isExitingApp) return;
         reconcileScheduled = true;
         const run = () => {
           reconcileScheduled = false;
+          if (isExitingApp) return;
           const desired = getDesiredDepth();
           if (currentHistoryDepth > desired) {
             const delta = desired - currentHistoryDepth;
@@ -4866,12 +4888,11 @@
           existingTop.canClose = opts.canClose || null;
           return;
         }
-        // Remove any stale duplicate lower in stack
         for (let i = stack.length - 1; i >= 0; i--) {
           if (stack[i].id === id) stack.splice(i, 1);
         }
-        ensureRootState();
-        const nextDepth = (stack.length > 0 ? stack[stack.length - 1].depth : 0) + 1;
+        ensureRootAndSentinel();
+        const nextDepth = (stack.length > 0 ? stack[stack.length - 1].depth : 1) + 1;
         const token = tokenSeq++;
         stack.push({ id, depth: nextDepth, token, close: closeFn, canClose: opts.canClose || null });
         reconcileScheduled = false;
@@ -4911,7 +4932,30 @@
         if (removed) scheduleReconcile();
       }
 
+      async function showExitConfirmOnRoot() {
+        const mod = await loadExitConfirmModule();
+        if (!mod || typeof mod.openExitConfirmDialog !== 'function') return;
+        if (typeof mod.isExitConfirmDialogOpen === 'function' && mod.isExitConfirmDialogOpen()) return;
+        mod.openExitConfirmDialog({
+          onStay: () => {
+            // Sentinel is already active at depth 1; next Back press will show dialog again.
+          },
+          onExit: () => {
+            isExitingApp = true;
+            try {
+              if (history.length > 2) {
+                history.go(-2);
+              } else {
+                history.go(-1);
+                try { window.close(); } catch (_e) {}
+              }
+            } catch (_e) {}
+          }
+        });
+      }
+
       window.addEventListener('popstate', (event) => {
+        if (isExitingApp) return;
         const incomingDepth = (event.state && typeof event.state.__navDepth === 'number') ? event.state.__navDepth : 0;
         if (ignorePopstateCount > 0) {
           ignorePopstateCount -= 1;
@@ -4920,17 +4964,32 @@
         }
         currentHistoryDepth = incomingDepth;
         const desired = getDesiredDepth();
+
+        // Root Back (sentinel popped -> landed on root depth 0 with empty layer stack)
+        if (stack.length === 0 && incomingDepth === 0 && sentinelInitialized) {
+          try {
+            currentHistoryDepth = 1;
+            history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
+          } catch (_e) {}
+          const mod = window.__exitConfirmMod;
+          if (mod && typeof mod.isExitConfirmDialogOpen === 'function' && mod.isExitConfirmDialogOpen()) {
+            // Pressing Back while dialog is open = Stay
+            mod.closeExitConfirmDialog('stay');
+            return;
+          }
+          void showExitConfirmOnRoot();
+          return;
+        }
+
         // Forward-button onto an old closed entry -> step back cleanly
         if (incomingDepth > desired) {
           scheduleReconcile();
           return;
         }
-        // Root screen: do nothing so browser/PWA exits naturally
         if (stack.length === 0) return;
 
         const top = stack[stack.length - 1];
         if (typeof top.canClose === 'function' && !top.canClose()) {
-          // Locked (e.g. upload/save in flight): keep user on current layer
           try {
             currentHistoryDepth = top.depth;
             history.pushState({ __navDepth: top.depth, __navToken: top.token, __navId: top.id }, '');
@@ -4956,6 +5015,9 @@
         push,
         remove,
         clearScreens,
+        ensureSentinel: ensureRootAndSentinel,
+        preloadExitConfirm: loadExitConfirmModule,
+        isExiting: () => isExitingApp,
         has: (id) => stack.some((e) => e.id === id),
         depth: () => stack.length
       };
@@ -16709,6 +16771,16 @@
       setTimeout(() => { void refreshOrganizeBookEntryButton(); }, 350);
       registerAppServiceWorker();
       loadShowcaseAndUserCollections();
+      if (window.__appNavStack && typeof window.__appNavStack.ensureSentinel === 'function') {
+        setTimeout(() => window.__appNavStack.ensureSentinel(), 60);
+      }
+      if (window.__appNavStack && typeof window.__appNavStack.preloadExitConfirm === 'function') {
+        if (typeof requestIdleCallback === 'function') {
+          requestIdleCallback(() => void window.__appNavStack.preloadExitConfirm(), { timeout: 2000 });
+        } else {
+          setTimeout(() => void window.__appNavStack.preloadExitConfirm(), 1200);
+        }
+      }
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', bootstrapAppOnce, { once: true });

@@ -8,7 +8,8 @@ const APP_SHELL_URLS = [
   '/icon-192.png?v=sage1',
   '/icon-512.png?v=sage1',
   '/brand/logo-sage.svg?v=sage1',
-  '/favicon.png?v=sage1'
+  '/favicon.png?v=sage1',
+  '/exit-confirm.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -98,6 +99,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/library-swipe-track.js' ||
     url.pathname === '/neutral-placeholder.js' ||
     url.pathname === '/custom-photo.js' ||
+    url.pathname === '/exit-confirm.js' ||
     url.pathname.endsWith('.html');
 
   if (isNavigation) {
