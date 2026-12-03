@@ -4821,12 +4821,12 @@
     (function initAppNavStack() {
       const stack = [];
       let currentHistoryDepth = 0;
-      let appHistoryOffset = 0;
       let ignorePopstateCount = 0;
       let reconcileScheduled = false;
       let inPopstateClose = false;
       let tokenSeq = 1;
       let sentinelInitialized = false;
+      let sentinelGestureActivated = false;
       let navState = 'idle'; // 'idle' | 'dialogOpen' | 'exiting'
       let exitAllowed = false;
       let exitConfirmModulePromise = null;
@@ -4834,7 +4834,7 @@
       const isDevHost = typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
       function devLog(event, detail) {
         if (!isDevHost) return;
-        try { console.debug('[NavStack]', event, { navState, appHistoryOffset, depth: currentHistoryDepth, stackLen: stack.length, ...(detail || {}) }); } catch (_e) {}
+        try { console.debug('[NavStack]', event, { navState, depth: currentHistoryDepth, stackLen: stack.length, exitAllowed, ...(detail || {}) }); } catch (_e) {}
       }
 
       function loadExitConfirmModule() {
@@ -4861,15 +4861,34 @@
             }
             history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
             currentHistoryDepth = 1;
-            appHistoryOffset = 1;
             devLog('sentinel-armed', { forceRearm });
           } else {
             currentHistoryDepth = st.__navDepth || 1;
-            if (appHistoryOffset < 1) appHistoryOffset = 1;
           }
           sentinelInitialized = true;
         } catch (_e) {}
       }
+
+      // First real user gesture listener: ensures sentinel is armed once with user activation
+      // so Chrome's history-manipulation intervention does not skip it on real Back gestures.
+      function onFirstUserGesture() {
+        if (exitAllowed || navState === 'exiting' || sentinelGestureActivated) return;
+        sentinelGestureActivated = true;
+        if (stack.length === 0) {
+          ensureRootAndSentinel(false);
+          devLog('sentinel-gesture-confirmed');
+        }
+      }
+      ['pointerdown', 'touchstart', 'keydown'].forEach((evtName) => {
+        window.addEventListener(evtName, onFirstUserGesture, { capture: true, once: true, passive: true });
+      });
+
+      // Re-ensure sentinel when returning to foreground (PWA / tab switch)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !exitAllowed && navState !== 'exiting' && stack.length === 0) {
+          ensureRootAndSentinel(false);
+        }
+      });
 
       function getDesiredDepth() {
         return stack.length === 0 ? (sentinelInitialized ? 1 : 0) : stack[stack.length - 1].depth;
@@ -4886,7 +4905,6 @@
             const delta = desired - currentHistoryDepth;
             ignorePopstateCount += 1;
             currentHistoryDepth = desired;
-            appHistoryOffset = Math.max(1, appHistoryOffset + delta);
             devLog('reconcile', { delta, desired });
             try { history.go(delta); } catch (_e) { ignorePopstateCount = Math.max(0, ignorePopstateCount - 1); }
           }
@@ -4916,7 +4934,6 @@
             history.replaceState({ __navDepth: nextDepth, __navToken: token, __navId: id }, '');
           } else if (currentHistoryDepth < nextDepth) {
             currentHistoryDepth = nextDepth;
-            appHistoryOffset += 1;
             history.pushState({ __navDepth: nextDepth, __navToken: token, __navId: id }, '');
           } else {
             scheduleReconcile();
@@ -4962,22 +4979,20 @@
         if (navState !== 'dialogOpen' || exitAllowed) return;
         mod.openExitConfirmDialog({
           onStay: () => {
-            if (navState === 'exiting') return;
+            if (navState === 'exiting' || exitAllowed) return;
             navState = 'idle';
             devLog('stay->idle');
-            ensureRootAndSentinel(false);
+            // Re-arm sentinel inside user-gesture click handler (or Esc/backdrop)
+            ensureRootAndSentinel(true);
           },
           onExit: () => {
+            // Disarm sentinel completely, disable popstate, and call history.back() once (never about:blank)
             navState = 'exiting';
             exitAllowed = true;
+            sentinelInitialized = false;
             window.removeEventListener('popstate', onPopstate);
-            const stepsBack = Math.max(1, appHistoryOffset + 1);
-            devLog('exit->exiting', { stepsBack, historyLen: history.length });
-            try { history.go(-stepsBack); } catch (_e) {}
-            setTimeout(() => {
-              try { window.close(); } catch (_e) {}
-              try { location.replace('about:blank'); } catch (_e) {}
-            }, 160);
+            devLog('exit->disarmed-history-back');
+            try { history.back(); } catch (_e) {}
           }
         });
       }
@@ -4990,27 +5005,28 @@
           currentHistoryDepth = incomingDepth;
           return;
         }
-        appHistoryOffset = Math.max(0, appHistoryOffset - 1);
         currentHistoryDepth = incomingDepth;
         const desired = getDesiredDepth();
         devLog('popstate', { incomingDepth, desired });
 
         // Root Back (sentinel popped -> landed on root depth 0 with empty layer stack)
         if (stack.length === 0 && incomingDepth === 0 && sentinelInitialized) {
-          try {
-            currentHistoryDepth = 1;
-            appHistoryOffset += 1;
-            history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
-          } catch (_e) {}
           const mod = window.__exitConfirmMod;
           if (navState === 'dialogOpen' || (mod && typeof mod.isExitConfirmDialogOpen === 'function' && mod.isExitConfirmDialogOpen())) {
+            // Back while dialog is open = Stay: close dialog and re-arm sentinel
             navState = 'idle';
             devLog('back-while-dialog->stay');
             if (mod && typeof mod.closeExitConfirmDialog === 'function') {
               mod.closeExitConfirmDialog('stay');
             }
+            ensureRootAndSentinel(true);
             return;
           }
+          // Re-arm sentinel so Back while dialog is open is caught, and show dialog
+          try {
+            currentHistoryDepth = 1;
+            history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
+          } catch (_e) {}
           void showExitConfirmOnRoot();
           return;
         }
@@ -5026,7 +5042,6 @@
         if (typeof top.canClose === 'function' && !top.canClose()) {
           try {
             currentHistoryDepth = top.depth;
-            appHistoryOffset += 1;
             history.pushState({ __navDepth: top.depth, __navToken: top.token, __navId: top.id }, '');
           } catch (_e) {}
           return;
@@ -5048,7 +5063,7 @@
 
       window.addEventListener('popstate', onPopstate);
 
-      // Arm root + sentinel synchronously on load so immediate Back is always intercepted
+      // Arm root + sentinel synchronously on load
       ensureRootAndSentinel(false);
 
       window.__appNavStack = {

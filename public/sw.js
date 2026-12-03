@@ -1,5 +1,6 @@
 const CACHE_VERSION = 'v2.5.5 (Build 69)';
-const CACHE_NAME = 'my-recipes-sage1-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
+const SW_REV = 'exit3';
+const CACHE_NAME = 'my-recipes-' + SW_REV + '-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
 const APP_SHELL_URLS = [
   '/app',
   '/app/',
