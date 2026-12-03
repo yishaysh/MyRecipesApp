@@ -226,6 +226,23 @@ export interface UserPreferencesRecord {
   updatedAt: string;
 }
 
+export const EARTHY_GROUP_GRADIENTS = [
+  'linear-gradient(135deg, #5E7259 0%, #4A5D46 100%)', // Sage
+  'linear-gradient(135deg, #5C6342 0%, #484E33 100%)', // Olive
+  'linear-gradient(135deg, #8F5442 0%, #754233 100%)', // Dusty Terracotta
+  'linear-gradient(135deg, #6B5548 0%, #574439 100%)', // Warm Coffee / Sand
+  'linear-gradient(135deg, #7D5E4F 0%, #654B3E 100%)', // Muted Clay
+  'linear-gradient(135deg, #4E645D 0%, #3E504A 100%)', // Soft Slate-Green
+  'linear-gradient(135deg, #86575C 0%, #6E454A 100%)', // Dusty Rose
+  'linear-gradient(135deg, #7C6438 0%, #64502B 100%)', // Muted Ochre
+] as const;
+
+export const DEFAULT_EARTHY_GROUP_GRADIENT = EARTHY_GROUP_GRADIENTS[0];
+
+const EARTHY_GRADIENT_BY_LOWER = new Map<string, string>(
+  EARTHY_GROUP_GRADIENTS.map((g) => [g.toLowerCase(), g])
+);
+
 export const SEEDED_CURATED_COLLECTIONS: Array<{
   id: string;
   slug: string;
@@ -241,7 +258,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'אשתי היקרה',
     subtitle: 'בריאות במקסימום',
     icon: '💚',
-    colorGradient: 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[0],
     sortOrder: 1,
   },
   {
@@ -250,7 +267,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'המתכונים שלי לאשתי',
     subtitle: 'אהבה בכל ביס',
     icon: '❤️',
-    colorGradient: 'linear-gradient(135deg, #9f1239 0%, #f43f5e 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[6],
     sortOrder: 2,
   },
   {
@@ -259,7 +276,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'מתכוני רוח ביתי',
     subtitle: 'כמו אצל סבתא, רק יותר טוב',
     icon: '🍲',
-    colorGradient: 'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[2],
     sortOrder: 3,
   },
   {
@@ -268,7 +285,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'כמה טוב שהגיע שבת',
     subtitle: 'שולחן שבת שאי אפשר לפספס',
     icon: '🕯️',
-    colorGradient: 'linear-gradient(135deg, #312e81 0%, #6366f1 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[7],
     sortOrder: 4,
   },
   {
@@ -277,7 +294,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'ילדים מרוצים',
     subtitle: 'מנות שנעלמות מהצלחת',
     icon: '😋',
-    colorGradient: 'linear-gradient(135deg, #0369a1 0%, #38bdf8 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[4],
     sortOrder: 5,
   },
   {
@@ -286,7 +303,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'ארוחת ערב ב-20 דקות',
     subtitle: 'מהיר, פשוט, בלי ויתורים',
     icon: '⚡',
-    colorGradient: 'linear-gradient(135deg, #0f766e 0%, #14b8a6 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[5],
     sortOrder: 6,
   },
   {
@@ -295,7 +312,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'בלילה אחרי שהילדים נרדמו',
     subtitle: 'קינוחים וקטנים לנשמה',
     icon: '🌙',
-    colorGradient: 'linear-gradient(135deg, #4c1d95 0%, #8b5cf6 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[3],
     sortOrder: 7,
   },
   {
@@ -304,7 +321,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'האש בוערת',
     subtitle: 'על האש, בגריל ובעשן',
     icon: '🔥',
-    colorGradient: 'linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[2],
     sortOrder: 8,
   },
   {
@@ -313,7 +330,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'מאפייה ביתית',
     subtitle: 'בצק, התפחה וריח של לחם',
     icon: '🥖',
-    colorGradient: 'linear-gradient(135deg, #78350f 0%, #d97706 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[7],
     sortOrder: 9,
   },
   {
@@ -322,7 +339,7 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'לאורחים מרשימים',
     subtitle: 'שמרגישים כמו מסעדה',
     icon: '✨',
-    colorGradient: 'linear-gradient(135deg, #1e293b 0%, #0f766e 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[5],
     sortOrder: 10,
   },
   {
@@ -331,10 +348,48 @@ export const SEEDED_CURATED_COLLECTIONS: Array<{
     name: 'קלילים וירוקים',
     subtitle: 'קל, רענן ובריא',
     icon: '🥗',
-    colorGradient: 'linear-gradient(135deg, #3f6212 0%, #65a30d 100%)',
+    colorGradient: EARTHY_GROUP_GRADIENTS[1],
     sortOrder: 11,
   },
 ];
+
+const SEEDED_GRADIENT_BY_KEY = new Map<string, string>(
+  SEEDED_CURATED_COLLECTIONS.flatMap((item) => [
+    [item.id.toLowerCase(), item.colorGradient],
+    [item.slug.toLowerCase(), item.colorGradient],
+  ])
+);
+
+/**
+ * Deterministically maps any group/collection gradient to the curated Sage & Cream
+ * muted earthy palette (>= 4.5:1 contrast with white text), preserving valid earthy
+ * gradients and replacing legacy saturated or low-contrast gradients at read/render time.
+ */
+export function normalizeEarthyGroupGradient(
+  idOrSlug: string | null | undefined,
+  existingGradient?: string | null
+): string {
+  if (typeof existingGradient === 'string') {
+    const trimmed = existingGradient.trim();
+    if (trimmed) {
+      const canonical = EARTHY_GRADIENT_BY_LOWER.get(trimmed.toLowerCase());
+      if (canonical) return canonical;
+    }
+  }
+
+  const key = String(idOrSlug || '').trim().toLowerCase();
+  if (!key) return DEFAULT_EARTHY_GROUP_GRADIENT;
+
+  const seeded = SEEDED_GRADIENT_BY_KEY.get(key);
+  if (seeded) return seeded;
+
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return EARTHY_GROUP_GRADIENTS[(hash >>> 0) % EARTHY_GROUP_GRADIENTS.length];
+}
 
 export function makeSlug(input: string, fallbackPrefix = 'item'): string {
   const cleaned = String(input || '')
@@ -427,7 +482,7 @@ export class CuratedCollectionsService {
               description TEXT,
               icon VARCHAR(64) NOT NULL DEFAULT '🍽️',
               cover_image TEXT,
-              color_gradient VARCHAR(160) NOT NULL DEFAULT 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)',
+              color_gradient VARCHAR(160) NOT NULL DEFAULT 'linear-gradient(135deg, #5E7259 0%, #4A5D46 100%)',
               sort_order INTEGER NOT NULL DEFAULT 0,
               published BOOLEAN NOT NULL DEFAULT FALSE,
               recipe_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -848,7 +903,7 @@ export class CuratedCollectionsService {
       description: row.description || null,
       icon: row.icon || '🍽️',
       coverImage: row.coverImage || null,
-      colorGradient: row.colorGradient || 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)',
+      colorGradient: normalizeEarthyGroupGradient(row.slug || row.id, row.colorGradient),
       sortOrder: Number(row.sortOrder) || 0,
       published: Boolean(row.published),
       recipeIds: Array.isArray(row.recipeIds) ? row.recipeIds : [],
@@ -862,7 +917,12 @@ export class CuratedCollectionsService {
     const db = getDb();
     let list: CollectionRecord[];
     if (!db) {
-      list = Array.from(this.memCollections.values()).filter((c) => c.scope === 'curated');
+      list = Array.from(this.memCollections.values())
+        .filter((c) => c.scope === 'curated')
+        .map((c) => ({
+          ...c,
+          colorGradient: normalizeEarthyGroupGradient(c.slug || c.id, c.colorGradient),
+        }));
       if (opts.publishedOnly) list = list.filter((c) => c.published);
       list.sort((a, b) => a.sortOrder - b.sortOrder);
     } else {
@@ -1133,9 +1193,7 @@ export class CuratedCollectionsService {
       description: typeof input.description === 'string' && input.description.trim() ? input.description.trim() : null,
       icon: typeof input.icon === 'string' && input.icon.trim() ? input.icon.trim().slice(0, 64) : '🍽️',
       coverImage: typeof input.coverImage === 'string' && input.coverImage.trim() ? input.coverImage.trim() : null,
-      colorGradient: typeof input.colorGradient === 'string' && input.colorGradient.trim()
-        ? input.colorGradient.trim().slice(0, 160)
-        : 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)',
+      colorGradient: normalizeEarthyGroupGradient(slug || id, input.colorGradient),
       sortOrder: typeof input.sortOrder === 'number' ? input.sortOrder : 100,
       published: input.scope === 'user' ? true : Boolean(input.published),
       recipeIds: Array.isArray(input.recipeIds) ? Array.from(new Set(input.recipeIds)) : [],
@@ -1256,7 +1314,12 @@ export class CuratedCollectionsService {
       description: patch.description !== undefined ? patch.description : existing.description,
       icon: typeof patch.icon === 'string' && patch.icon.trim() ? patch.icon.trim().slice(0, 64) : existing.icon,
       coverImage: patch.coverImage !== undefined ? patch.coverImage : existing.coverImage,
-      colorGradient: typeof patch.colorGradient === 'string' && patch.colorGradient.trim() ? patch.colorGradient.trim().slice(0, 160) : existing.colorGradient,
+      colorGradient: normalizeEarthyGroupGradient(
+        existing.slug || existing.id,
+        typeof patch.colorGradient === 'string' && patch.colorGradient.trim()
+          ? patch.colorGradient.trim().slice(0, 160)
+          : existing.colorGradient
+      ),
       sortOrder: typeof patch.sortOrder === 'number' ? patch.sortOrder : existing.sortOrder,
       published: typeof patch.published === 'boolean' ? patch.published : existing.published,
       recipeIds: Array.isArray(patch.recipeIds) ? Array.from(new Set(patch.recipeIds)) : existing.recipeIds,
@@ -1484,6 +1547,10 @@ export class CuratedCollectionsService {
     if (!db) {
       list = Array.from(this.memCollections.values())
         .filter((c) => c.scope === 'user' && c.ownerUserId === userId)
+        .map((c) => ({
+          ...c,
+          colorGradient: normalizeEarthyGroupGradient(c.slug || c.id, c.colorGradient),
+        }))
         .sort((a, b) => a.sortOrder - b.sortOrder);
     } else {
       const rows = await db.select().from(schema.collections)

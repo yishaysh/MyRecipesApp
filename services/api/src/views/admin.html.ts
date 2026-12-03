@@ -2616,7 +2616,7 @@ export function getAdminDashboardHtml(): string {
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-gradient">צבע / גרדיאנט CSS</label>
-            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="\${esc(existing?.colorGradient || 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)')}" />
+            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="\${esc(existing?.colorGradient || 'linear-gradient(135deg, #5E7259 0%, #4A5D46 100%)')}" />
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-cover">קישור תמונת שער (אופציונלי)</label>

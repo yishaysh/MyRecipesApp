@@ -4691,7 +4691,7 @@
 
       if (window.history && typeof window.history.replaceState === 'function') {
         try {
-          window.history.replaceState(null, '', '/app');
+          window.history.replaceState(null, '', '/app'); window.__appNavStack?.rearmSentinelAfterUrlCleanup?.();
         } catch (_e) { }
       }
 
@@ -4784,12 +4784,12 @@
               }));
             }
           } catch (_e) { }
-          try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) { }
+          try { window.history.replaceState({}, '', window.location.pathname); window.__appNavStack?.rearmSentinelAfterUrlCleanup?.(); } catch (_e) { }
         }
         if (billingParam === 'success' || billingParam === 'failed') {
           await initSaasAuth();
           await refreshBillingEntitlement();
-          try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) { }
+          try { window.history.replaceState({}, '', window.location.pathname); window.__appNavStack?.rearmSentinelAfterUrlCleanup?.(); } catch (_e) { }
           if (billingParam === 'success') {
             if (isUserProOrUnlimited()) {
               showToast('שודרגת ל-Chef Pro! 👑🎉', 'success', '👑');
@@ -4801,7 +4801,7 @@
           }
         } else if (paywallParam === '1') {
           await initSaasAuth();
-          try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) { }
+          try { window.history.replaceState({}, '', window.location.pathname); window.__appNavStack?.rearmSentinelAfterUrlCleanup?.(); } catch (_e) { }
           openPaywallModal();
         } else {
           void initSaasAuth().then(() => {
@@ -4817,17 +4817,25 @@
     let pantrySearchController = null;
 
     
-    // --- Unified History API In-App Back Navigation Stack + Root Exit Sentinel (Build 69) ---
+    // --- Unified History API In-App Back Navigation Stack + Root Exit State Machine (Build 69) ---
     (function initAppNavStack() {
       const stack = [];
       let currentHistoryDepth = 0;
+      let appHistoryOffset = 0;
       let ignorePopstateCount = 0;
       let reconcileScheduled = false;
       let inPopstateClose = false;
       let tokenSeq = 1;
       let sentinelInitialized = false;
-      let isExitingApp = false;
+      let navState = 'idle'; // 'idle' | 'dialogOpen' | 'exiting'
+      let exitAllowed = false;
       let exitConfirmModulePromise = null;
+
+      const isDevHost = typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      function devLog(event, detail) {
+        if (!isDevHost) return;
+        try { console.debug('[NavStack]', event, { navState, appHistoryOffset, depth: currentHistoryDepth, stackLen: stack.length, ...(detail || {}) }); } catch (_e) {}
+      }
 
       function loadExitConfirmModule() {
         if (window.__exitConfirmMod) return Promise.resolve(window.__exitConfirmMod);
@@ -4840,19 +4848,24 @@
         return exitConfirmModulePromise;
       }
 
-      function ensureRootAndSentinel() {
-        if (isExitingApp) return;
+      function ensureRootAndSentinel(forceRearm = false) {
+        if (navState === 'exiting' || exitAllowed) return;
         try {
           const st = history.state;
-          if (!st || (!st.__appNavRoot && !st.__appNavSentinel && typeof st.__navDepth !== 'number')) {
-            history.replaceState({ ...(st || {}), __appNavRoot: true, __navDepth: 0 }, '');
+          const isRoot = Boolean(st && (st.__appNavRoot || st.__navDepth === 0) && !st.__appNavSentinel);
+          const isSentinelOrLayer = Boolean(st && (st.__appNavSentinel || (sentinelInitialized && typeof st.__navDepth === 'number' && st.__navDepth >= 1)));
+
+          if (!isSentinelOrLayer || forceRearm) {
+            if (!isRoot) {
+              history.replaceState({ ...(st || {}), __appNavRoot: true, __navDepth: 0 }, '');
+            }
             history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
             currentHistoryDepth = 1;
-          } else if (st.__appNavRoot || st.__navDepth === 0) {
-            history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
-            currentHistoryDepth = 1;
+            appHistoryOffset = 1;
+            devLog('sentinel-armed', { forceRearm });
           } else {
-            currentHistoryDepth = st.__navDepth;
+            currentHistoryDepth = st.__navDepth || 1;
+            if (appHistoryOffset < 1) appHistoryOffset = 1;
           }
           sentinelInitialized = true;
         } catch (_e) {}
@@ -4863,16 +4876,18 @@
       }
 
       function scheduleReconcile() {
-        if (reconcileScheduled || isExitingApp) return;
+        if (reconcileScheduled || navState === 'exiting' || exitAllowed) return;
         reconcileScheduled = true;
         const run = () => {
           reconcileScheduled = false;
-          if (isExitingApp) return;
+          if (navState === 'exiting' || exitAllowed) return;
           const desired = getDesiredDepth();
           if (currentHistoryDepth > desired) {
             const delta = desired - currentHistoryDepth;
             ignorePopstateCount += 1;
             currentHistoryDepth = desired;
+            appHistoryOffset = Math.max(1, appHistoryOffset + delta);
+            devLog('reconcile', { delta, desired });
             try { history.go(delta); } catch (_e) { ignorePopstateCount = Math.max(0, ignorePopstateCount - 1); }
           }
         };
@@ -4881,7 +4896,7 @@
       }
 
       function push(id, closeFn, opts = {}) {
-        if (!id || typeof closeFn !== 'function') return;
+        if (!id || typeof closeFn !== 'function' || navState === 'exiting' || exitAllowed) return;
         const existingTop = stack.length > 0 ? stack[stack.length - 1] : null;
         if (existingTop && existingTop.id === id) {
           existingTop.close = closeFn;
@@ -4891,7 +4906,7 @@
         for (let i = stack.length - 1; i >= 0; i--) {
           if (stack[i].id === id) stack.splice(i, 1);
         }
-        ensureRootAndSentinel();
+        ensureRootAndSentinel(false);
         const nextDepth = (stack.length > 0 ? stack[stack.length - 1].depth : 1) + 1;
         const token = tokenSeq++;
         stack.push({ id, depth: nextDepth, token, close: closeFn, canClose: opts.canClose || null });
@@ -4901,26 +4916,29 @@
             history.replaceState({ __navDepth: nextDepth, __navToken: token, __navId: id }, '');
           } else if (currentHistoryDepth < nextDepth) {
             currentHistoryDepth = nextDepth;
+            appHistoryOffset += 1;
             history.pushState({ __navDepth: nextDepth, __navToken: token, __navId: id }, '');
           } else {
             scheduleReconcile();
           }
+          devLog('push', { id, nextDepth });
         } catch (_e) {}
       }
 
       function remove(id) {
-        if (!id || inPopstateClose) return;
+        if (!id || inPopstateClose || navState === 'exiting' || exitAllowed) return;
         let idx = -1;
         for (let i = stack.length - 1; i >= 0; i--) {
           if (stack[i].id === id) { idx = i; break; }
         }
         if (idx === -1) return;
         stack.splice(idx, 1);
+        devLog('remove', { id });
         scheduleReconcile();
       }
 
       function clearScreens(ids = ['recipe-view', 'pantry-search', 'organize-book', 'collection-detail']) {
-        if (inPopstateClose) return;
+        if (inPopstateClose || navState === 'exiting' || exitAllowed) return;
         const set = new Set(ids);
         let removed = false;
         for (let i = stack.length - 1; i >= 0; i--) {
@@ -4933,48 +4951,64 @@
       }
 
       async function showExitConfirmOnRoot() {
+        if (navState !== 'idle' || exitAllowed) return;
+        navState = 'dialogOpen';
+        devLog('state->dialogOpen');
         const mod = await loadExitConfirmModule();
-        if (!mod || typeof mod.openExitConfirmDialog !== 'function') return;
-        if (typeof mod.isExitConfirmDialogOpen === 'function' && mod.isExitConfirmDialogOpen()) return;
+        if (!mod || typeof mod.openExitConfirmDialog !== 'function') {
+          navState = 'idle';
+          return;
+        }
+        if (navState !== 'dialogOpen' || exitAllowed) return;
         mod.openExitConfirmDialog({
           onStay: () => {
-            // Sentinel is already active at depth 1; next Back press will show dialog again.
+            if (navState === 'exiting') return;
+            navState = 'idle';
+            devLog('stay->idle');
+            ensureRootAndSentinel(false);
           },
           onExit: () => {
-            isExitingApp = true;
-            try {
-              if (history.length > 2) {
-                history.go(-2);
-              } else {
-                history.go(-1);
-                try { window.close(); } catch (_e) {}
-              }
-            } catch (_e) {}
+            navState = 'exiting';
+            exitAllowed = true;
+            window.removeEventListener('popstate', onPopstate);
+            const stepsBack = Math.max(1, appHistoryOffset + 1);
+            devLog('exit->exiting', { stepsBack, historyLen: history.length });
+            try { history.go(-stepsBack); } catch (_e) {}
+            setTimeout(() => {
+              try { window.close(); } catch (_e) {}
+              try { location.replace('about:blank'); } catch (_e) {}
+            }, 160);
           }
         });
       }
 
-      window.addEventListener('popstate', (event) => {
-        if (isExitingApp) return;
+      function onPopstate(event) {
+        if (navState === 'exiting' || exitAllowed) return;
         const incomingDepth = (event.state && typeof event.state.__navDepth === 'number') ? event.state.__navDepth : 0;
         if (ignorePopstateCount > 0) {
           ignorePopstateCount -= 1;
           currentHistoryDepth = incomingDepth;
           return;
         }
+        appHistoryOffset = Math.max(0, appHistoryOffset - 1);
         currentHistoryDepth = incomingDepth;
         const desired = getDesiredDepth();
+        devLog('popstate', { incomingDepth, desired });
 
         // Root Back (sentinel popped -> landed on root depth 0 with empty layer stack)
         if (stack.length === 0 && incomingDepth === 0 && sentinelInitialized) {
           try {
             currentHistoryDepth = 1;
+            appHistoryOffset += 1;
             history.pushState({ __appNavSentinel: true, __navDepth: 1 }, '');
           } catch (_e) {}
           const mod = window.__exitConfirmMod;
-          if (mod && typeof mod.isExitConfirmDialogOpen === 'function' && mod.isExitConfirmDialogOpen()) {
-            // Pressing Back while dialog is open = Stay
-            mod.closeExitConfirmDialog('stay');
+          if (navState === 'dialogOpen' || (mod && typeof mod.isExitConfirmDialogOpen === 'function' && mod.isExitConfirmDialogOpen())) {
+            navState = 'idle';
+            devLog('back-while-dialog->stay');
+            if (mod && typeof mod.closeExitConfirmDialog === 'function') {
+              mod.closeExitConfirmDialog('stay');
+            }
             return;
           }
           void showExitConfirmOnRoot();
@@ -4992,6 +5026,7 @@
         if (typeof top.canClose === 'function' && !top.canClose()) {
           try {
             currentHistoryDepth = top.depth;
+            appHistoryOffset += 1;
             history.pushState({ __navDepth: top.depth, __navToken: top.token, __navId: top.id }, '');
           } catch (_e) {}
           return;
@@ -5009,15 +5044,22 @@
         if (currentHistoryDepth > nextDesired) {
           scheduleReconcile();
         }
-      });
+      }
+
+      window.addEventListener('popstate', onPopstate);
+
+      // Arm root + sentinel synchronously on load so immediate Back is always intercepted
+      ensureRootAndSentinel(false);
 
       window.__appNavStack = {
         push,
         remove,
         clearScreens,
-        ensureSentinel: ensureRootAndSentinel,
+        ensureSentinel: () => ensureRootAndSentinel(false),
+        rearmSentinelAfterUrlCleanup: () => ensureRootAndSentinel(true),
         preloadExitConfirm: loadExitConfirmModule,
-        isExiting: () => isExitingApp,
+        getState: () => navState,
+        isExiting: () => navState === 'exiting' || exitAllowed,
         has: (id) => stack.some((e) => e.id === id),
         depth: () => stack.length
       };
@@ -13853,11 +13895,34 @@
     const ONBOARDING_KEY = 'my_recipes_onboarding_v210';
     const STARTER_GROUPS_SEEDED_KEY = 'my_recipes_starter_groups_v1_seeded';
     const STARTER_GROUPS_TOMBSTONE_KEY = 'my_recipes_starter_groups_v1_deleted';
+    const EARTHY_GROUP_GRADIENTS = [
+      'linear-gradient(135deg, #5E7259 0%, #4A5D46 100%)', // Sage
+      'linear-gradient(135deg, #86575C 0%, #6E454A 100%)', // Dusty Rose
+      'linear-gradient(135deg, #4E645D 0%, #3E504A 100%)', // Soft Slate-Green
+      'linear-gradient(135deg, #7C6438 0%, #64502B 100%)', // Muted Ochre
+      'linear-gradient(135deg, #5C6342 0%, #484E33 100%)', // Olive
+      'linear-gradient(135deg, #8F5442 0%, #754233 100%)', // Dusty Terracotta
+      'linear-gradient(135deg, #6B5548 0%, #574439 100%)', // Warm Coffee / Sand
+      'linear-gradient(135deg, #7D5E4F 0%, #654B3E 100%)'  // Muted Clay
+    ];
+
+    function resolveEarthyGroupHeaderGradient(col) {
+      const raw = String((col && col.colorGradient) || '');
+      const isEarthy = EARTHY_GROUP_GRADIENTS.includes(raw) || raw.includes('var(--');
+      if (isEarthy && raw) return raw;
+      const seed = String((col && (col.id || col.slug || col.name)) || 'default');
+      let hash = 0;
+      for (let i = 0; i < seed.length; i++) {
+        hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+      }
+      return EARTHY_GROUP_GRADIENTS[Math.abs(hash) % EARTHY_GROUP_GRADIENTS.length];
+    }
+
     const DEFAULT_STARTER_GROUPS = [
-      { id: 'col_starter_friday', starterKey: 'friday-meals', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'השולחן שכולם מחכים לו', icon: '🍽️', colorGradient: 'linear-gradient(135deg, #5E7259 0%, #5E7259 100%)' },
-      { id: 'col_starter_desserts', starterKey: 'weekly-desserts', slug: 'starter-desserts', name: 'קינוחים של פעם בשבוע', subtitle: 'מתוק בלי רגשי אשמה', icon: '🍰', colorGradient: 'linear-gradient(135deg, #9d174d 0%, #ec4899 100%)' },
-      { id: 'col_starter_wife_healthy', starterKey: 'my-dear-wife', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'בריאות במקסימום', icon: '🥗', colorGradient: 'linear-gradient(135deg, #5E7259 0%, #71836D 100%)' },
-      { id: 'col_starter_quick15', starterKey: 'quick-busy-day', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתה גיבור', icon: '⚡', colorGradient: 'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)' }
+      { id: 'col_starter_friday', slug: 'starter-friday', name: 'ארוחות שישי', subtitle: 'מתכונים מיוחדים לשולחן שבת', icon: '🕯️', colorGradient: EARTHY_GROUP_GRADIENTS[0] },
+      { id: 'col_starter_desserts', slug: 'starter-desserts', name: 'קינוחים של פעם', subtitle: 'מתוקים, עוגות ופינוקים', icon: '🍰', colorGradient: EARTHY_GROUP_GRADIENTS[1] },
+      { id: 'col_starter_wife_healthy', slug: 'starter-wife-healthy', name: 'אשתי היקרה', subtitle: 'המיוחדים והבריאים של הבית', icon: '🥗', colorGradient: EARTHY_GROUP_GRADIENTS[2] },
+      { id: 'col_starter_quick15', slug: 'starter-quick15', name: 'מהיר ליום עמוס', subtitle: '15 דקות ואתם בישול', icon: '⚡', colorGradient: EARTHY_GROUP_GRADIENTS[3] }
     ];
     const STARTER_KEY_BY_NAME = new Map(
       DEFAULT_STARTER_GROUPS.map((sg) => [sg.name.trim().toLowerCase(), sg.starterKey])
@@ -15193,7 +15258,7 @@
       }
 
       detailSec.innerHTML = `
-        <div class="collection-detail-header" id="collection-detail-header" style="background:${escapeHtml((!col.colorGradient || /#475569|#64748b|#1d4ed8|#3b82f6|#334155|#1e293b/i.test(String(col.colorGradient))) ? 'linear-gradient(135deg, var(--btn, #5E7259) 0%, var(--btn-hover, #51644C) 100%)' : col.colorGradient)};">
+        <div class="collection-detail-header" id="collection-detail-header" style="background:${escapeHtml(resolveEarthyGroupHeaderGradient(col))};">
           <button type="button" class="collection-detail-back-btn" onclick="closeCollectionDetail()" aria-label="חזרה לקבוצות" title="חזרה לקבוצות">→</button>
           <div class="collection-detail-title-wrap">
             <span class="collection-detail-emoji" aria-hidden="true">${escapeHtml(col.icon || '🍽️')}</span>
@@ -15314,13 +15379,7 @@
     }
 
     async function createUserCollection({ name, subtitle, icon, recipeIds = [] }) {
-      const gradients = [
-        'linear-gradient(135deg, #5E7259 0%, #5E7259 100%)',
-        'linear-gradient(135deg, #5E7259 0%, #71836D 100%)',
-        'linear-gradient(135deg, #9a3412 0%, #f59e0b 100%)',
-        'linear-gradient(135deg, #6b21a8 0%, #a855f7 100%)'
-      ];
-      const colorGradient = gradients[userCollections.length % gradients.length];
+      const colorGradient = EARTHY_GROUP_GRADIENTS[userCollections.length % EARTHY_GROUP_GRADIENTS.length];
       let created = {
         id: 'col_usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         slug: 'col-' + Date.now(),
