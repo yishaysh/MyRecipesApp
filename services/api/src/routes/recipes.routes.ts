@@ -23,6 +23,38 @@ import { GrowthStoreService } from '../services/growth-store.service.js';
 import { CuratedCollectionsService } from '../services/curated-collections.service.js';
 import { ExtractionJobService } from '../services/extraction-job.service.js';
 import { cropImageBuffer, parseCropParam, validateNormalizedCropBox } from '../services/image-crop.util.js';
+import {
+  downloadAndPersistCoverImage,
+  getImageStorageProvider,
+  isPermanentImageUrl,
+  isSocialCdnImageUrl,
+} from '../services/image-storage.service.js';
+
+async function persistExtractedRecipeImages(recipes: any[]): Promise<void> {
+  if (!Array.isArray(recipes) || recipes.length === 0) return;
+  const storage = getImageStorageProvider();
+  if (!storage.isConfigured()) return;
+
+  for (const recipe of recipes) {
+    if (!recipe || typeof recipe !== 'object') continue;
+    const rawUrl = typeof recipe.imageUrl === 'string' ? recipe.imageUrl.trim() : '';
+    if (!rawUrl || isPermanentImageUrl(rawUrl)) continue;
+
+    try {
+      const permUrl = await downloadAndPersistCoverImage(rawUrl, { folder: 'myrecipes/covers' });
+      if (permUrl) {
+        recipe.imageUrl = permUrl;
+      } else if (isSocialCdnImageUrl(rawUrl)) {
+        recipe.imageUrl = undefined;
+      }
+    } catch (err) {
+      console.warn('[RECIPES_ROUTES] Failed to persist cover image:', err);
+      if (isSocialCdnImageUrl(rawUrl)) {
+        recipe.imageUrl = undefined;
+      }
+    }
+  }
+}
 
 async function persistRecipesForAuthenticatedUser(effectiveUserId: string, recipes: any[]): Promise<boolean> {
   if (!ExtractionJobService.isAuthenticatedUserId(effectiveUserId)) return false;
@@ -313,6 +345,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
                   confirmSaveAnyway,
                   dish: singleDish,
                 });
+                await persistExtractedRecipeImages([singleRecipe]);
                 storage.save(singleRecipe);
                 const persistedToCloud = await persistRecipesForAuthenticatedUser(effectiveUserId, [singleRecipe]);
                 let quotaCharged = trackedJob.quotaCharged;
@@ -346,6 +379,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
                   );
                 }
               }
+              await persistExtractedRecipeImages(cachedRecipes);
               for (const r of cachedRecipes) {
                 storage.save(r);
               }
@@ -433,6 +467,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
                   confirmSaveAnyway,
                   dish: singleDish,
                 });
+                await persistExtractedRecipeImages([singleRecipe]);
                 storage.save(singleRecipe);
                 await SyncService.saveToGlobalCache(sourceUrl, {
                   recipes: [singleRecipe],
@@ -458,6 +493,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           }
 
           const recipes = await parser.parseToRecipes(raw, { confirmSaveAnyway });
+          await persistExtractedRecipeImages(recipes);
           for (const r of recipes) {
             storage.save(r);
           }
@@ -690,6 +726,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         }
       });
 
+      await persistExtractedRecipeImages([recipe]);
       storage.save(recipe);
 
       // Durable server-side cloud save immediately as each batch recipe completes (FIX 1A & 1D)
@@ -884,6 +921,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         jobId: trackedJob.jobId,
       });
     }
+    await persistExtractedRecipeImages(recipes);
     for (const r of recipes) {
       storage.save(r);
     }
@@ -1044,75 +1082,114 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     'tiktokv.com',
     'ytimg.com',
     'ggpht.com',
+    'res.cloudinary.com',
   ];
 
-  const NEUTRAL_PLACEHOLDER_SVG_BODY =
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' width='100%' height='100%' role='img' aria-label='Recipe placeholder'>" +
-    "<defs><linearGradient id='npBg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#f4f7f5'/><stop offset='100%' stop-color='#e6ede9'/></linearGradient></defs>" +
-    "<rect width='400' height='300' fill='url(#npBg)'/>" +
-    "<circle cx='200' cy='144' r='58' fill='#ffffff' fill-opacity='0.82' stroke='#d3dfd8' stroke-width='2'/>" +
-    "<g fill='none' stroke='#5b7065' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>" +
-    "<path d='M174 148c-10 0-16-7-16-15 0-8 6-14 14-15 3-11 14-18 28-18s25 7 28 18c8 1 14 7 14 15 0 8-6 15-16 15'/>" +
-    "<path d='M174 148v22a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4v-22'/>" +
-    "<line x1='174' y1='162' x2='226' y2='162'/>" +
-    "<line x1='190' y1='134' x2='190' y2='148'/>" +
-    "<line x1='200' y1='130' x2='200' y2='148'/>" +
-    "<line x1='210' y1='134' x2='210' y2='148'/>" +
-    "</g></svg>";
+  const IMAGE_PROXY_CACHE_MAX_ENTRIES = 100;
+  const IMAGE_PROXY_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+  interface ImageProxyCacheEntry {
+    buffer: Buffer;
+    contentType: string;
+    expiresAt: number;
+  }
+  const imageProxyCache = new Map<string, ImageProxyCacheEntry>();
+
+  function getCachedProxyImage(key: string): ImageProxyCacheEntry | null {
+    const entry = imageProxyCache.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+      imageProxyCache.delete(key);
+      return null;
+    }
+    imageProxyCache.delete(key);
+    imageProxyCache.set(key, entry);
+    return entry;
+  }
+
+  function setCachedProxyImage(key: string, buffer: Buffer, contentType: string): void {
+    if (imageProxyCache.has(key)) {
+      imageProxyCache.delete(key);
+    } else if (imageProxyCache.size >= IMAGE_PROXY_CACHE_MAX_ENTRIES) {
+      const oldestKey = imageProxyCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        imageProxyCache.delete(oldestKey);
+      }
+    }
+    imageProxyCache.set(key, {
+      buffer,
+      contentType,
+      expiresAt: Date.now() + IMAGE_PROXY_CACHE_TTL_MS,
+    });
+  }
 
   fastify.get('/image-proxy', async (request: FastifyRequest<{ Querystring: { url?: string; category?: string; title?: string; crop?: string } }>, reply: FastifyReply) => {
     const targetUrl = request.query?.url;
     const cropParam = request.query?.crop;
-    // Always fall back to the single neutral placeholder SVG — never substitute stock Unsplash food photos.
-    const redirectToFallback = () =>
+    const sendProxyError = (status: number, error: string) =>
       reply
-        .status(200)
-        .header('Content-Type', 'image/svg+xml; charset=utf-8')
-        .header('X-Content-Type-Options', 'nosniff')
-        .header('Cache-Control', 'public, max-age=300')
+        .status(status)
+        .header('Cache-Control', 'no-store')
         .header('Access-Control-Allow-Origin', '*')
-        .send(NEUTRAL_PLACEHOLDER_SVG_BODY);
+        .send({ error });
 
     // If a crop was requested for a multi-dish slide, validate strictly; never serve an uncropped multi-dish slide on malformed crop!
     const requestedCropBox = cropParam ? parseCropParam(cropParam) : null;
     if (cropParam && !requestedCropBox) {
-      return redirectToFallback();
+      return sendProxyError(400, 'Malformed crop parameter');
     }
 
     if (!targetUrl || typeof targetUrl !== 'string') {
-      return redirectToFallback();
+      return sendProxyError(400, 'Missing image URL');
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(targetUrl);
+    } catch {
+      return sendProxyError(400, 'Invalid image URL');
+    }
+
+    // Validate protocol - strictly HTTPS
+    if (parsed.protocol !== 'https:') {
+      return sendProxyError(400, 'Invalid image URL protocol');
+    }
+
+    // Domain Whitelist: only permitted social media / storage CDNs
+    const hostname = parsed.hostname.toLowerCase();
+    const isAllowedDomain = ALLOWED_CDN_DOMAINS.some(
+      domain => hostname === domain || hostname.endsWith('.' + domain)
+    );
+
+    if (!isAllowedDomain) {
+      return sendProxyError(400, 'Disallowed image host');
+    }
+
+    // Prevent SSRF to internal/private IPs
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '0.0.0.0' ||
+      hostname === '::1' ||
+      hostname === '169.254.169.254' ||
+      hostname.endsWith('.internal') ||
+      hostname.endsWith('.local')
+    ) {
+      return sendProxyError(400, 'Disallowed internal image host');
+    }
+
+    const cacheKey = `${targetUrl}|${cropParam || ''}`;
+    const cached = getCachedProxyImage(cacheKey);
+    if (cached) {
+      return reply
+        .header('Content-Type', cached.contentType)
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Content-Disposition', 'inline')
+        .header('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800')
+        .header('Access-Control-Allow-Origin', '*')
+        .send(cached.buffer);
     }
 
     try {
-      const parsed = new URL(targetUrl);
-      // Validate protocol - strictly HTTPS
-      if (parsed.protocol !== 'https:') {
-        return redirectToFallback();
-      }
-
-      // Domain Whitelist: only permitted social media CDNs
-      const hostname = parsed.hostname.toLowerCase();
-      const isAllowedDomain = ALLOWED_CDN_DOMAINS.some(
-        domain => hostname === domain || hostname.endsWith('.' + domain)
-      );
-
-      if (!isAllowedDomain) {
-        return redirectToFallback();
-      }
-
-      // Prevent SSRF to internal/private IPs
-      if (
-        hostname === 'localhost' ||
-        hostname === '127.0.0.1' ||
-        hostname === '0.0.0.0' ||
-        hostname === '::1' ||
-        hostname === '169.254.169.254' ||
-        hostname.endsWith('.internal') ||
-        hostname.endsWith('.local')
-      ) {
-        return redirectToFallback();
-      }
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
 
@@ -1129,7 +1206,8 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         });
 
         if (!response.ok) {
-          return redirectToFallback();
+          const status = response.status === 404 || response.status === 410 ? 404 : 502;
+          return sendProxyError(status, `Upstream image fetch failed (${response.status})`);
         }
 
         const rawContentType = (response.headers.get('content-type') || '').toLowerCase();
@@ -1141,25 +1219,25 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         else if (rawContentType.includes('image/jpeg') || rawContentType.includes('image/jpg')) safeContentType = 'image/jpeg';
         else {
           // Disallowed image type (e.g. svg or html masquerading)
-          return redirectToFallback();
+          return sendProxyError(502, 'Invalid upstream image content type');
         }
 
         const contentLength = Number(response.headers.get('content-length') || 0);
         if (contentLength > 5 * 1024 * 1024) { // Max 5MB
-          return redirectToFallback();
+          return sendProxyError(502, 'Upstream image exceeds 5MB limit');
         }
 
         const arrayBuffer = await response.arrayBuffer();
         buffer = Buffer.from(arrayBuffer);
         if (buffer.byteLength > 5 * 1024 * 1024) {
-          return redirectToFallback();
+          return sendProxyError(502, 'Upstream image exceeds 5MB limit');
         }
 
         if (requestedCropBox) {
           const cropped = cropImageBuffer(buffer, safeContentType, requestedCropBox);
           if (!cropped) {
             // Never return an uncropped multi-dish slide when per-dish crop fails
-            return redirectToFallback();
+            return sendProxyError(502, 'Failed to crop upstream image');
           }
           buffer = cropped.buffer;
           safeContentType = cropped.contentType;
@@ -1168,15 +1246,17 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         clearTimeout(timeoutId);
       }
 
+      setCachedProxyImage(cacheKey, buffer, safeContentType);
+
       return reply
         .header('Content-Type', safeContentType)
         .header('X-Content-Type-Options', 'nosniff')
         .header('Content-Disposition', 'inline')
-        .header('Cache-Control', 'public, max-age=86400, s-maxage=86400')
+        .header('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800')
         .header('Access-Control-Allow-Origin', '*')
         .send(buffer);
     } catch {
-      return redirectToFallback();
+      return sendProxyError(502, 'Failed to fetch upstream image');
     }
   });
 };

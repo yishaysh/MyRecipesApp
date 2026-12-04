@@ -17,6 +17,10 @@ import { and, desc, eq, ilike, inArray, not, or, SQL, sql } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import { isGuestUser } from '../services/auth.service.js';
 import { SyncService } from '../services/sync.service.js';
+import {
+  MissingCloudinaryConfigError,
+  runRecipeImageRepair,
+} from '../services/recipe-image-repair.service.js';
 
 type AdminUserFilter = 'all' | 'registered' | 'guests' | 'vip';
 
@@ -963,6 +967,30 @@ export async function adminRoutes(fastify: FastifyInstance) {
     if (!verifyAdminAuth(request, reply)) return;
     const result = await CuratedCollectionsService.seedCuratedCollections();
     return { success: true, ...result };
+  });
+
+  // One-time owner-triggered repair/migration for recipe cover images (Cloudinary)
+  fastify.post('/repair-recipe-images', async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!verifyAdminAuth(request, reply)) return;
+    const body = (request.body || {}) as { dryRun?: boolean; limit?: number };
+    const dryRun = body.dryRun !== false;
+    const limit = typeof body.limit === 'number' && Number.isFinite(body.limit) ? body.limit : 200;
+
+    try {
+      const report = await runRecipeImageRepair({ dryRun, limit });
+      return report;
+    } catch (err: any) {
+      if (err instanceof MissingCloudinaryConfigError) {
+        return reply.status(400).send({
+          error: err.message,
+          code: 'MISSING_CLOUDINARY_CONFIG',
+        });
+      }
+      console.error('[AdminRoutes] Recipe image repair failed:', err);
+      return reply.status(500).send({
+        error: err?.message || 'Failed to run recipe image repair',
+      });
+    }
   });
 }
 

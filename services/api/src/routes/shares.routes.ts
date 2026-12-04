@@ -53,6 +53,7 @@ const ALLOWED_IMAGE_CDN_HOSTS = [
   'images.unsplash.com',
   'my-recipes-app-mu.vercel.app',
   'raw.githubusercontent.com',
+  'res.cloudinary.com',
 ];
 
 const PLACEHOLDER_RECIPE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f4f7f5"/><stop offset="100%" stop-color="#e6ede9"/></linearGradient></defs><rect width="600" height="400" fill="url(#bg)"/><g transform="translate(300 200)" fill="none" stroke="#64748b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-38 14v-16a24 24 0 0 1-14-22 24 24 0 0 1 28-23.5A28 28 0 0 1 0-62a28 28 0 0 1 24 14.5A24 24 0 0 1 52-24a24 24 0 0 1-14 22v16Z" fill="#ffffff" fill-opacity="0.72"/><path d="M-38 14h76v18a8 8 0 0 1-8 8h-60a8 8 0 0 1-8-8V14Z" fill="#ffffff" fill-opacity="0.9"/><line x1="-18" y1="-2" x2="-18" y2="14"/><line x1="0" y1="-6" x2="0" y2="14"/><line x1="18" y1="-2" x2="18" y2="14"/></g></svg>`;

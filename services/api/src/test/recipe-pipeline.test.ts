@@ -240,34 +240,30 @@ describe('Social Recipe Extractor Pipeline & API Tests', () => {
     const startTime = Date.now();
     console.log(`\n[TEST START]: Image Proxy Security & Neutral Placeholder Verification | Timestamp: ${new Date().toISOString()}`);
 
-    // ACT 1: Missing URL falls back silently with 200 neutral SVG placeholder
+    // ACT 1: Missing URL returns real HTTP 400 error (no-store)
     const emptyRes = await app.inject({
       method: 'GET',
       url: '/api/v1/recipes/image-proxy'
     });
-    assert.equal(emptyRes.statusCode, 200);
-    assert.ok(String(emptyRes.headers['content-type'] || '').includes('image/svg+xml'));
-    assert.ok(!emptyRes.body.includes('unsplash.com'));
-    console.log(`  -> Verified: Missing URL returned neutral SVG placeholder cleanly`);
+    assert.equal(emptyRes.statusCode, 400);
+    assert.ok(String(emptyRes.headers['cache-control'] || '').includes('no-store'));
+    console.log(`  -> Verified: Missing URL returned HTTP 400 cleanly`);
 
-    // ACT 2: Disallowed host with dessert category returns neutral SVG placeholder (never Unsplash stock photo)
+    // ACT 2: Disallowed host returns HTTP 400 error
     const disallowedRes = await app.inject({
       method: 'GET',
       url: '/api/v1/recipes/image-proxy?url=' + encodeURIComponent('https://evil.example.com/tracker.png') + '&category=' + encodeURIComponent('קינוחים')
     });
-    assert.equal(disallowedRes.statusCode, 200);
-    assert.ok(String(disallowedRes.headers['content-type'] || '').includes('image/svg+xml'));
-    assert.ok(!disallowedRes.body.includes('unsplash.com'));
-    console.log(`  -> Verified: Non-whitelisted URL returned neutral SVG placeholder`);
+    assert.equal(disallowedRes.statusCode, 400);
+    console.log(`  -> Verified: Non-whitelisted URL returned HTTP 400`);
 
-    // ACT 3: Internal localhost SSRF attempt returns neutral SVG placeholder silently
+    // ACT 3: Internal localhost SSRF attempt returns HTTP 400 error
     const ssrfRes = await app.inject({
       method: 'GET',
       url: '/api/v1/recipes/image-proxy?url=' + encodeURIComponent('https://127.0.0.1:8080/internal')
     });
-    assert.equal(ssrfRes.statusCode, 200);
-    assert.ok(String(ssrfRes.headers['content-type'] || '').includes('image/svg+xml'));
-    console.log(`  -> Verified: SSRF attempt blocked cleanly via neutral SVG fallback`);
+    assert.equal(ssrfRes.statusCode, 400);
+    console.log(`  -> Verified: SSRF attempt blocked cleanly via HTTP 400`);
 
     const runtime = Date.now() - startTime;
     console.log(`[TEST END]: Completed status: SUCCESS | Runtime: ${runtime}ms`);

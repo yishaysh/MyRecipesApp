@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { neon } from '@neondatabase/serverless';
 import { getDb, schema } from '../db/index.js';
 import { SyncService } from './sync.service.js';
+import { getImageStorageProvider } from './image-storage.service.js';
 
 export type AllowedImageMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 export type CustomImageVariant = 'full' | 'thumb';
@@ -446,6 +447,42 @@ export class CustomImageService {
 
     // 3. Enforce per-user sliding-window rate limit (20 uploads / hour)
     this.checkAndRecordRateLimit(cleanUserId);
+
+    const isTestMode = process.env.NODE_ENV === 'test';
+    const storageProvider = getImageStorageProvider();
+
+    if (!isTestMode && storageProvider.isConfigured()) {
+      const fullHint = `${cleanRecipeId}_full_${crypto.randomBytes(6).toString('hex')}`;
+      const customImageUrl = await storageProvider.upload(fullImg.buffer, {
+        mimeType: fullImg.mimeType,
+        folder: 'myrecipes/custom',
+        publicIdHint: fullHint,
+      });
+
+      let customThumbUrl = customImageUrl;
+      if (thumbImg) {
+        const thumbHint = `${cleanRecipeId}_thumb_${crypto.randomBytes(6).toString('hex')}`;
+        customThumbUrl = await storageProvider.upload(thumbImg.buffer, {
+          mimeType: thumbImg.mimeType,
+          folder: 'myrecipes/custom',
+          publicIdHint: thumbHint,
+        });
+      }
+
+      // Remove any legacy DB/in-memory custom image rows for this recipe
+      await this.deleteCustomImagesForRecipe(cleanUserId, cleanRecipeId);
+
+      // Persist customImageUrl & customThumbUrl on recipe metadata without touching imageUrl
+      await this.updateRecipeCustomImageUrls(
+        cleanUserId,
+        cleanRecipeId,
+        owned.nutrition,
+        customImageUrl,
+        customThumbUrl
+      );
+
+      return { customImageUrl, customThumbUrl };
+    }
 
     // 4. Generate random unguessable keys
     const fullKey = generateCustomImageKey(fullImg.mimeType);

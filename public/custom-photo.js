@@ -2,7 +2,7 @@
  * Custom Recipe Photo Module
  * Dynamically loaded on demand (0 KB initial startup cost).
  * Zero external dependencies. Provides:
- * - Client-side EXIF-stripping image decode & resize (full <= 1200px / <= 250KB, thumb <= 320px / <= 40KB)
+ * - Client-side EXIF-stripping image decode & resize (full <= 1200px / <= 200KB, thumb <= 320px / <= 40KB)
  * - Guest IndexedDB photo storage (myrecipes_custom_photos_v1) with object URL caching & orphan cleanup
  * - Signed-in upload & delete API helpers
  * - Compact RTL + Dark Mode + 360px mobile-safe bottom-sheet photo picker UI (CSP-safe)
@@ -10,7 +10,7 @@
 
 const MAX_INPUT_FILE_BYTES = 15 * 1024 * 1024;
 const FULL_MAX_DIMENSION = 1200;
-const FULL_TARGET_MAX_BYTES = 250 * 1024;
+const FULL_TARGET_MAX_BYTES = 200 * 1024;
 const FULL_QUALITY_STEPS = [0.8, 0.72, 0.62, 0.52];
 
 const THUMB_MAX_DIMENSION = 320;

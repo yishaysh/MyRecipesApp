@@ -1577,6 +1577,21 @@
             <button class="btn-action btn-secondary" onclick="switchTab('trends')">🔥 פרסום לגילוי</button>
           </div>
         </div>
+
+        <div class="card" id="recipe-image-repair-card">
+          <div class="card-head">
+            <h2 class="card-title">🖼️ תיקון תמונות מתכונים (Cloudinary)</h2>
+          </div>
+          <p style="margin: 0 0 12px; font-size: 0.88rem; color: var(--adm-text-muted);">
+            סריקת תמונות מתכונים שפג תוקפן (Instagram / TikTok / Facebook) או חסרות, והעלאתן לאחסון קבוע ב-Cloudinary מבלי לדרוס תמונות קבועות קיימות.
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <button id="btn-repair-dry-run" class="btn-action btn-secondary" onclick="runRecipeImageRepairAction(true)">🔍 הרץ בדיקה (Dry-Run)</button>
+            <button id="btn-repair-apply" class="btn-action" onclick="runRecipeImageRepairAction(false)">🚀 בצע תיקון אמיתי</button>
+          </div>
+          <div id="repair-images-status" style="margin-top: 12px; font-size: 0.85rem; color: var(--adm-text-muted); display: none;"></div>
+          <div id="repair-images-report" style="margin-top: 12px; display: none;"></div>
+        </div>
       </main>
 
       <!-- View 2: Coupons & Promos -->
@@ -2614,7 +2629,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-gradient">צבע / גרדיאנט CSS</label>
-            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="${esc(existing?.colorGradient || 'linear-gradient(135deg, #DCE2D5 0%, #A8B5A0 100%)')}" />
+            <input id="edit-col-gradient" class="form-input" dir="ltr" placeholder="linear-gradient(...)" value="${esc(existing?.colorGradient || 'linear-gradient(135deg, #5E7259 0%, #4A5D46 100%)')}" />
           </div>
           <div class="form-group">
             <label class="form-label" for="edit-col-cover">קישור תמונת שער (אופציונלי)</label>
@@ -3754,6 +3769,107 @@
       if (res.ok) {
         showToast(action === 'revoke' ? 'הקישור בוטל והוסר' : 'הדיווח טופל');
         loadGrowthOverview();
+      }
+    }
+
+    function escapeRepairHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function runRecipeImageRepairAction(dryRun) {
+      if (!dryRun) {
+        const confirmed = confirm('האם אתה בטוח שברצונך לבצע תיקון אמיתי והעלאת תמונות ל-Cloudinary עבור מתכונים פגועים?');
+        if (!confirmed) return;
+      }
+
+      const dryBtn = document.getElementById('btn-repair-dry-run');
+      const applyBtn = document.getElementById('btn-repair-apply');
+      const statusEl = document.getElementById('repair-images-status');
+      const reportEl = document.getElementById('repair-images-report');
+
+      if (dryBtn) dryBtn.disabled = true;
+      if (applyBtn) applyBtn.disabled = true;
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = dryRun ? 'מריץ בדיקת Dry-Run...' : 'מתקן ומעלה תמונות ל-Cloudinary...';
+      }
+
+      try {
+        const res = await adminFetch('/api/v1/admin/repair-recipe-images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dryRun: Boolean(dryRun), limit: 200 })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const errMsg = data.error || 'שגיאה בהרצת תיקון התמונות';
+          if (statusEl) statusEl.textContent = 'שגיאה: ' + errMsg;
+          showToast(errMsg, true);
+          return;
+        }
+
+        if (statusEl) {
+          statusEl.textContent = data.dryRun
+            ? 'בדיקת Dry-Run הושלמה.'
+            : 'התיקון הושלם: תוקנו ' + (data.repaired || 0) + ' מתכונים.';
+        }
+
+        const b = data.breakdown || {};
+        let html = '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; font-size:0.84rem;">' +
+          '<span><strong>נסרקו:</strong> ' + (data.totalScanned || 0) + '</span>' +
+          '<span><strong>קבועות תקינות:</strong> ' + (data.alreadyPermanent || 0) + '</span>' +
+          '<span><strong>ניתנות לתיקון:</strong> ' + (data.fixable || 0) + '</span>' +
+          '<span><strong>לא ניתנות לשחזור:</strong> ' + (data.notFixable || 0) + '</span>' +
+          '<span><strong>CDN חי:</strong> ' + (b.aliveSocialCdn || 0) + '</span>' +
+          '<span><strong>CDN מת:</strong> ' + (b.deadSocialCdn || 0) + '</span>' +
+          '<span><strong>חסרות תמונה:</strong> ' + (b.missingImageUrl || 0) + '</span>';
+
+        if (!data.dryRun) {
+          html += '<span><strong>תוקנו:</strong> ' + (data.repaired || 0) + '</span>' +
+            '<span><strong>נכשלו:</strong> ' + (data.failed || 0) + '</span>';
+        }
+        html += '</div>';
+
+        const repairedList = Array.isArray(data.repairedList) ? data.repairedList : [];
+        if (!data.dryRun && repairedList.length > 0) {
+          html += '<div style="margin-top:8px;"><strong>מתכונים שתוקנו (' + repairedList.length + '):</strong><ul style="margin:4px 0 0; padding-inline-start:20px; font-size:0.82rem;">';
+          repairedList.slice(0, 25).forEach(function(item) {
+            html += '<li>' + escapeRepairHtml(item.title) + ' (' + escapeRepairHtml(item.strategy) + ')</li>';
+          });
+          if (repairedList.length > 25) {
+            html += '<li>...ועוד ' + (repairedList.length - 25) + ' מתכונים</li>';
+          }
+          html += '</ul></div>';
+        }
+
+        const unrecoverable = Array.isArray(data.unrecoverableList) ? data.unrecoverableList : [];
+        if (unrecoverable.length > 0) {
+          html += '<div style="margin-top:8px;"><strong>מתכונים שלא ניתנים לשחזור (' + unrecoverable.length + '):</strong><ul style="margin:4px 0 0; padding-inline-start:20px; font-size:0.82rem;">';
+          unrecoverable.slice(0, 25).forEach(function(item) {
+            html += '<li>' + escapeRepairHtml(item.title) + ' — ' + escapeRepairHtml(item.reason) + '</li>';
+          });
+          if (unrecoverable.length > 25) {
+            html += '<li>...ועוד ' + (unrecoverable.length - 25) + ' מתכונים</li>';
+          }
+          html += '</ul></div>';
+        }
+
+        if (reportEl) {
+          reportEl.innerHTML = html;
+          reportEl.style.display = 'block';
+        }
+        showToast(data.dryRun ? 'בדיקת התמונות הושלמה' : 'תיקון התמונות הושלם');
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'שגיאת רשת';
+        if (statusEl) statusEl.textContent = 'שגיאה: ' + msg;
+        showToast(msg, true);
+      } finally {
+        if (dryBtn) dryBtn.disabled = false;
+        if (applyBtn) applyBtn.disabled = false;
       }
     }
 
