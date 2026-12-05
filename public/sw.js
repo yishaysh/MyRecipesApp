@@ -10,7 +10,9 @@ const APP_SHELL_URLS = [
   '/icon-512.png?v=sage1',
   '/brand/logo-sage.svg?v=sage1',
   '/favicon.png?v=sage1',
-  '/exit-confirm.js'
+  '/exit-confirm.js',
+  '/cooking-tray.js',
+  '/ingredient-substitutions.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -101,6 +103,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/neutral-placeholder.js' ||
     url.pathname === '/custom-photo.js' ||
     url.pathname === '/exit-confirm.js' ||
+    url.pathname === '/cooking-tray.js' ||
+    url.pathname === '/ingredient-substitutions.js' ||
     url.pathname.endsWith('.html');
 
   if (isNavigation) {

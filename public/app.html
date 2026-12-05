@@ -3023,6 +3023,559 @@
       color: #ffffff;
     }
 
+    /* Cooking Tray Bar (above bottom-tab-bar) */
+    #cooking-tray-bar {
+      position: fixed;
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+      left: 0;
+      right: 0;
+      max-width: 520px;
+      margin: 0 auto;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface-card);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    @media (min-width: 768px) {
+      #cooking-tray-bar {
+        max-width: 960px;
+      }
+    }
+
+    .cooking-tray-bar-badge {
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--primary);
+      background: rgba(94, 114, 89, 0.12);
+      border: 1px solid rgba(94, 114, 89, 0.25);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .cooking-tray-chips {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .cooking-tray-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cooking-tray-chip {
+      max-width: 148px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .cooking-tray-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    body.dark-theme .cooking-tray-chip.active,
+    html.dark-theme .cooking-tray-chip.active {
+      color: #1B1D19;
+    }
+
+    .cooking-tray-open-btn {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    body.dark-theme .cooking-tray-open-btn,
+    html.dark-theme .cooking-tray-open-btn {
+      color: #1B1D19;
+    }
+
+    body.has-cooking-tray main {
+      padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Card & Detail Cooking Tray Toggle Button */
+    .cooking-tray-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .cooking-tray-toggle-btn.in-tray {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    body.dark-theme .cooking-tray-toggle-btn.in-tray,
+    html.dark-theme .cooking-tray-toggle-btn.in-tray {
+      color: #1B1D19;
+    }
+
+    /* Ingredient "חסר לי" Button & Substituted Row */
+    .ing-sub-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .ing-sub-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .ing-sub-undo-btn {
+      flex-shrink: 0;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(180, 67, 59, 0.35);
+      background: rgba(180, 67, 59, 0.08);
+      color: var(--danger);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .ing-sub-original {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      margin-top: 2px;
+    }
+
+    /* Fullscreen Cooking Now View */
+    #cooking-now-view {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9800;
+      display: none;
+      flex-direction: column;
+      direction: rtl;
+      text-align: right;
+    }
+
+    .cooking-now-inner {
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .cooking-now-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .cooking-now-header-left,
+    .cooking-now-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cooking-now-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .cooking-wake-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(94, 114, 89, 0.14);
+      color: var(--primary);
+    }
+
+    .cooking-wake-pill.is-idle,
+    .cooking-wake-pill.is-denied,
+    .cooking-wake-pill.is-unsupported {
+      background: rgba(107, 85, 72, 0.12);
+      color: var(--text-muted);
+    }
+
+    .cooking-now-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-card);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .cooking-now-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    body.dark-theme .cooking-now-btn.active,
+    html.dark-theme .cooking-now-btn.active {
+      color: #1B1D19;
+    }
+
+    .cooking-now-btn.danger {
+      color: var(--danger);
+      border-color: rgba(180, 67, 59, 0.32);
+    }
+
+    .cooking-now-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    body.dark-theme .cooking-now-btn.primary,
+    html.dark-theme .cooking-now-btn.primary {
+      color: #1B1D19;
+    }
+
+    .cooking-now-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--surface-card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cooking-now-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .cooking-now-section-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 14px 0 8px;
+    }
+
+    .cooking-now-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 4px 12px;
+      margin-bottom: 16px;
+    }
+
+    .cooking-ing-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 2px;
+      border-bottom: 1px solid var(--border);
+      font-size: 1.05rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cooking-ing-row:last-child {
+      border-bottom: none;
+    }
+
+    .cooking-ing-row.checked .cooking-ing-main {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .cooking-ing-row.checked .ing-checkbox {
+      background: #5E7259;
+      border-color: #5E7259;
+    }
+
+    .cooking-ing-main {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .cooking-step-card {
+      min-height: 54px;
+      background: var(--surface-card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      font-size: 1.12rem;
+      line-height: 1.65;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .cooking-step-card.checked {
+      opacity: 0.62;
+      background: var(--surface);
+    }
+
+    .cooking-step-card.checked .cooking-step-text {
+      text-decoration: line-through;
+    }
+
+    .cooking-step-num {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    body.dark-theme .cooking-step-num,
+    html.dark-theme .cooking-step-num {
+      color: #1B1D19;
+    }
+
+    .cooking-step-card.checked .cooking-step-num {
+      background: var(--sage);
+    }
+
+    /* Substitution Bottom Sheet Modal */
+    #substitution-sheet-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(27, 29, 25, 0.58);
+      backdrop-filter: blur(3px);
+      z-index: 9950;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      direction: rtl;
+      text-align: right;
+    }
+
+    .sub-sheet-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86vh;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .sub-sheet-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sub-sheet-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .sub-sheet-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sub-kosher-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(94, 114, 89, 0.14);
+      color: var(--primary);
+    }
+
+    .sub-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .sub-filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sub-filter-chip {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-card);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .sub-filter-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    body.dark-theme .sub-filter-chip.active,
+    html.dark-theme .sub-filter-chip.active {
+      color: #1B1D19;
+    }
+
+    .sub-sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      padding-top: 4px;
+    }
+
+    .sub-kosher-warning {
+      background: rgba(180, 67, 59, 0.12);
+      border: 1.5px solid rgba(180, 67, 59, 0.45);
+      color: var(--danger);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .sub-option-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .sub-option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .sub-option-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .sub-option-qty {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .sub-option-note {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+
+    .sub-option-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     /* Paywall Plan Card */
     .paywall-plan-card {
       background: var(--surface-card);
@@ -3728,6 +4281,9 @@
     </main>
 
     <!-- Bottom Fixed Tab Bar - 1:1 Match to Android App.tsx -->
+    <!-- Cooking Tray Bar (above bottom-tab-bar) -->
+    <div id="cooking-tray-bar" role="region" aria-label="מתכונים בבישול"></div>
+
     <nav class="bottom-tab-bar">
       <!-- Tab 1: Library -->
       <button type="button" class="tab-item active" id="tab-btn-library" onclick="switchTab('library')">
@@ -3939,6 +4495,46 @@
         <button type="button" class="app-dialog-btn cancel" style="width: 100%; padding: 10px;"
           onclick="closePaywallModal()">סגור</button>
       </div>
+    </div>
+  </div>
+
+  <!-- COOKING NOW FULLSCREEN OVERLAY -->
+  <div id="cooking-now-view" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="cooking-now-title">
+    <div class="cooking-now-inner">
+      <div class="cooking-now-header">
+        <div class="cooking-now-header-right">
+          <button type="button" class="cooking-now-btn" onclick="closeCookingNowView()">→ חזרה</button>
+          <span id="cooking-now-title" class="cooking-now-title">🍳 בישול עכשיו</span>
+          <span id="cooking-wake-pill" class="cooking-wake-pill is-idle">🔆 מסך דולק</span>
+        </div>
+        <div class="cooking-now-header-left">
+          <button type="button" id="cooking-consolidated-btn" class="cooking-now-btn" onclick="toggleCookingConsolidatedView()">מצרכים מרוכזים</button>
+          <button type="button" class="cooking-now-btn danger" onclick="confirmClearCookingTray()">נקה הכל</button>
+        </div>
+      </div>
+      <div class="cooking-now-switcher">
+        <div id="cooking-now-chips" class="cooking-tray-chips"></div>
+        <button type="button" id="cooking-finish-recipe-btn" class="cooking-now-btn primary" onclick="finishActiveCookingRecipe()">סיימתי ✓</button>
+      </div>
+      <div id="cooking-now-body" class="cooking-now-body"></div>
+    </div>
+  </div>
+
+  <!-- INGREDIENT SUBSTITUTION ("חסר לי") BOTTOM SHEET -->
+  <div id="substitution-sheet-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="sub-sheet-title" onclick="if (event.target === this) closeSubstitutionSheet()">
+    <div class="sub-sheet-card" onclick="event.stopPropagation()">
+      <div class="sub-sheet-header">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <h3 id="sub-sheet-title" class="sub-sheet-title">תחליף למצרך</h3>
+            <span id="sub-sheet-kosher-badge" class="sub-kosher-badge"></span>
+          </div>
+          <div id="sub-sheet-subtitle" class="sub-sheet-subtitle"></div>
+        </div>
+        <button type="button" class="cooking-now-btn" onclick="closeSubstitutionSheet()" aria-label="סגור">✕</button>
+      </div>
+      <div id="sub-sheet-filters" class="sub-filter-bar"></div>
+      <div id="sub-sheet-body" class="sub-sheet-body"></div>
     </div>
   </div>
 
@@ -5361,6 +5957,9 @@
     }
 
     function updateLibraryUI() {
+      if (typeof window.reconcileAndSyncCookingTray === 'function') {
+        window.reconcileAndSyncCookingTray();
+      }
       const container = document.getElementById('library-list');
       if (!container) return;
 
@@ -5472,6 +6071,7 @@
                 </div>
 
                 <div class="recipe-card-actions">
+                  ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
                   ${r.sourceUrl && !r.sourceUrl.includes('/manual/') ? `<a href="${isSafeHttpUrl(r.sourceUrl) ? escapeHtml(r.sourceUrl) : '#'}" target="_blank" rel="noopener noreferrer" class="card-action-btn" title="צפייה בסרטון המקור" onclick="event.stopPropagation()">🎥</a>` : ''}
                   <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                   <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${originalIdx})">🗑️</button>
@@ -6541,6 +7141,7 @@
             </div>
             <span style="font-size: 1.3rem;">←</span>
           </button>
+          ${currentRecipe.id && !currentRecipe.__isCuratedReadOnly ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(currentRecipe.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(currentRecipe.id)}" onclick="toggleCookingTrayRecipe('${escapeHtml(currentRecipe.id)}')" style="border-radius: 16px; padding: 10px 14px; font-size: 0.82rem;">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(currentRecipe.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
           <button type="button" id="btn-cooked-today" ${isCookedToday ? 'disabled aria-disabled="true"' : ''} onclick="markRecipeCookedToday()" style="background: ${isCookedToday ? 'rgba(94, 114, 89, 0.16)' : 'var(--surface-card)'}; border: 1.5px solid ${isCookedToday ? '#5E7259' : 'var(--border)'}; border-radius: 16px; padding: 10px 14px; font-family: inherit; font-weight: 800; font-size: 0.82rem; color: var(--primary); cursor: ${isCookedToday ? 'default' : 'pointer'}; opacity: ${isCookedToday ? '0.88' : '1'}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 96px; transition: all 0.18s ease;" title="${isCookedToday ? 'כבר תועד היום' : 'תיעוד הכנה ביומן הבישול'}">
             <span style="font-size: 1.15rem;">${isCookedToday ? '🎉' : '✅'}</span>
             <span>${isCookedToday ? 'תועד היום!' : 'בישלתי היום'}</span>
@@ -6633,9 +7234,30 @@
                     <div class="ing-item" onclick="toggleRecipeIngredientCheck(this)">
                       <div class="ing-checkbox">✓</div>
                       <div class="ing-name">
-                        ${amountHtml} ${escapeHtml(ing.name)}
+                        ${(() => {
+                          const ingKey = String(globalIdx);
+                          const activeSub = (currentRecipe.id && typeof getTraySubstitutionForIngredientSync === 'function')
+                            ? getTraySubstitutionForIngredientSync(currentRecipe.id, ingKey)
+                            : null;
+                          if (activeSub) {
+                            return `<strong>${escapeHtml(activeSub.substituteQtyText || activeSub.substituteName)}</strong>${activeSub.substituteQtyText && !activeSub.substituteQtyText.includes(activeSub.substituteName) ? ' ' + escapeHtml(activeSub.substituteName) : ''}<span class="ing-sub-original">במקום: ${escapeHtml(activeSub.originalText || ing.name)}</span>`;
+                          }
+                          return `${amountHtml} ${escapeHtml(ing.name)}`;
+                        })()}
                       </div>
+                      ${(() => {
+                        if (!currentRecipe.id) return '';
+                        const ingKey = String(globalIdx);
+                        const activeSub = typeof getTraySubstitutionForIngredientSync === 'function'
+                          ? getTraySubstitutionForIngredientSync(currentRecipe.id, ingKey)
+                          : null;
+                        if (activeSub) {
+                          return `<button type="button" class="ing-sub-undo-btn" onclick="event.stopPropagation(); undoCookingSubstitution('${escapeHtml(currentRecipe.id)}', '${ingKey}', event)">בטל</button>`;
+                        }
+                        return `<button type="button" class="ing-sub-btn" onclick="event.stopPropagation(); openSubstitutionSheet('${escapeHtml(currentRecipe.id)}', ${globalIdx}, event)">חסר לי</button>`;
+                      })()}
                     </div>
+
                   `;
             }).join('');
             return headerHtml + itemsHtml;
@@ -15073,6 +15695,7 @@
             const timeText = r.totalTimeMinutes ? ((r.timeEstimated ? '~' : '') + r.totalTimeMinutes + " דק'") : '--';
             const actionsHtml = (!isCurated && item.savedIdx >= 0)
               ? `<div class="recipe-card-actions">
+                      ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
                       <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="מועדפים" onclick="event.stopPropagation(); toggleWebBookmark(${item.savedIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                       <button type="button" class="card-action-btn" title="העבר לקבוצה" aria-label="העבר לקבוצה" onclick="event.stopPropagation(); openAssignCollectionsModal('${escapeHtml(r.id)}')">🗂️</button>
                       <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${item.savedIdx})">🗑️</button>
@@ -15249,6 +15872,7 @@
               : '--');
           const actionsHtml = (!isCurated && originalIdx >= 0)
             ? `<div class="recipe-card-actions">
+                ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
                 <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="מועדפים" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                 <button type="button" class="card-action-btn" title="העבר לקבוצה" aria-label="העבר לקבוצה" onclick="event.stopPropagation(); openAssignCollectionsModal('${escapeHtml(r.id)}')">🗂️</button>
                 <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${originalIdx})">🗑️</button>
@@ -16709,6 +17333,629 @@
       }
     }
 
+    // --- Cooking Tray, Cooking Now View & Ingredient Substitution ("חסר לי") ---
+    window.__cookingTrayApi = null;
+    window.__ingredientSubsApi = null;
+    let cookingTrayBootPromise = null;
+    let cookingTrayUnsubscribe = null;
+    let cookingWakeUnbind = null;
+    let cookingConsolidatedMode = false;
+    let subSheetContext = null;
+
+    function ensureCookingTrayModules() {
+      if (window.__cookingTrayApi && window.__ingredientSubsApi) {
+        return Promise.resolve({
+          tray: window.__cookingTrayApi,
+          subs: window.__ingredientSubsApi
+        });
+      }
+      if (!cookingTrayBootPromise) {
+        cookingTrayBootPromise = Promise.all([
+          import('/cooking-tray.js'),
+          import('/ingredient-substitutions.js')
+        ]).then(([trayMod, subsMod]) => {
+          window.__cookingTrayApi = trayMod;
+          window.__ingredientSubsApi = subsMod;
+          trayMod.loadCookingTray();
+          trayMod.reconcileCookingTray(Array.isArray(savedRecipes) ? savedRecipes : []);
+          if (!cookingTrayUnsubscribe) {
+            cookingTrayUnsubscribe = trayMod.subscribeCookingTray(() => {
+              renderCookingTrayBar();
+              syncCookingTrayButtonsInDom();
+              if (isCookingNowViewOpen()) {
+                renderCookingNowView();
+              }
+              if (currentActiveTabId === 'recipe' && currentRecipe) {
+                renderRecipe();
+              }
+            });
+          }
+          renderCookingTrayBar();
+          syncCookingTrayButtonsInDom();
+          return { tray: trayMod, subs: subsMod };
+        }).catch((err) => {
+          cookingTrayBootPromise = null;
+          throw err;
+        });
+        window.__cookingTrayReady = cookingTrayBootPromise;
+      }
+      return cookingTrayBootPromise;
+    }
+
+    function bootCookingTrayModules() {
+      void ensureCookingTrayModules().catch(() => null);
+    }
+
+    function reconcileAndSyncCookingTray() {
+      if (!window.__cookingTrayApi) return;
+      window.__cookingTrayApi.reconcileCookingTray(Array.isArray(savedRecipes) ? savedRecipes : []);
+      renderCookingTrayBar();
+      syncCookingTrayButtonsInDom();
+    }
+
+    function isCookingNowViewOpen() {
+      const el = document.getElementById('cooking-now-view');
+      return Boolean(el && el.style.display !== 'none');
+    }
+
+    function findRecipeByIdSync(recipeId) {
+      if (!recipeId) return null;
+      const inSaved = Array.isArray(savedRecipes)
+        ? savedRecipes.find((r) => r && r.id === recipeId)
+        : null;
+      if (inSaved) return inSaved;
+      if (currentRecipe && currentRecipe.id === recipeId) return currentRecipe;
+      return null;
+    }
+
+    function isRecipeIdInCookingTraySync(recipeId) {
+      if (!recipeId || !window.__cookingTrayApi) return false;
+      return window.__cookingTrayApi.isRecipeInCookingTray(recipeId);
+    }
+
+    function getTraySubstitutionForIngredientSync(recipeId, ingKey) {
+      if (!recipeId || !window.__cookingTrayApi) return null;
+      const state = window.__cookingTrayApi.getCookingTrayState();
+      const item = state.items.find((entry) => entry.recipeId === recipeId);
+      return item && item.substitutions ? (item.substitutions[ingKey] || null) : null;
+    }
+
+    function syncCookingTrayButtonsInDom() {
+      const buttons = document.querySelectorAll('[data-cooking-tray-id]');
+      buttons.forEach((btn) => {
+        const id = btn.getAttribute('data-cooking-tray-id');
+        if (!id) return;
+        const inTray = isRecipeIdInCookingTraySync(id);
+        btn.classList.toggle('in-tray', inTray);
+        btn.textContent = inTray ? '🍳 בבישול' : '🍳 הוסף לבישול';
+      });
+    }
+
+    function renderCookingTrayBar() {
+      const bar = document.getElementById('cooking-tray-bar');
+      if (!bar) return;
+      const state = window.__cookingTrayApi ? window.__cookingTrayApi.getCookingTrayState() : null;
+      const items = state && Array.isArray(state.items) ? state.items : [];
+      if (items.length === 0) {
+        bar.style.display = 'none';
+        bar.innerHTML = '';
+        document.body.classList.remove('has-cooking-tray');
+        return;
+      }
+
+      document.body.classList.add('has-cooking-tray');
+      bar.style.display = 'flex';
+      const chipsHtml = items.map((item) => {
+        const recipe = findRecipeByIdSync(item.recipeId);
+        const title = recipe && recipe.title ? recipe.title : 'מתכון';
+        const isActive = item.recipeId === state.activeRecipeId;
+        return `<button type="button" class="cooking-tray-chip ${isActive ? 'active' : ''}" onclick="openCookingNowView('${escapeHtml(item.recipeId)}')" title="${escapeHtml(title)}">${escapeHtml(title)}</button>`;
+      }).join('');
+
+      bar.innerHTML = `
+        <span class="cooking-tray-bar-badge">🍳 ${items.length}</span>
+        <div class="cooking-tray-chips">${chipsHtml}</div>
+        <button type="button" class="cooking-tray-open-btn" onclick="openCookingNowView()">בישול</button>
+      `;
+    }
+
+    function updateCookingWakePill(status) {
+      const pill = document.getElementById('cooking-wake-pill');
+      if (!pill) return;
+      pill.classList.remove('is-active', 'is-idle', 'is-denied', 'is-unsupported');
+      if (status === 'active') {
+        pill.classList.add('is-active');
+        pill.textContent = '🔆 מסך נשאר דולק';
+      } else if (status === 'denied') {
+        pill.classList.add('is-denied');
+        pill.textContent = '🔆 שמירת מסך נחסמה';
+      } else if (status === 'unsupported') {
+        pill.classList.add('is-unsupported');
+        pill.textContent = '🔆 מסך רגיל';
+      } else {
+        pill.classList.add('is-idle');
+        pill.textContent = '🔆 מסך רגיל';
+      }
+    }
+
+    async function toggleCookingTrayRecipe(recipeId) {
+      if (!recipeId) return;
+      const { tray } = await ensureCookingTrayModules();
+      const { inTray } = tray.toggleRecipeInCookingTray(recipeId);
+      renderCookingTrayBar();
+      syncCookingTrayButtonsInDom();
+      if (!inTray && isCookingNowViewOpen() && tray.getCookingTrayState().items.length === 0) {
+        closeCookingNowView();
+      }
+      showToast(inTray ? 'נוסף לבישול עכשיו 🍳' : 'הוסר מבישול עכשיו', 'info', '🍳');
+    }
+
+    async function openCookingNowView(recipeId) {
+      const { tray } = await ensureCookingTrayModules();
+      if (recipeId) {
+        tray.setActiveCookingRecipe(recipeId);
+      }
+      const state = tray.getCookingTrayState();
+      if (!state.items || state.items.length === 0) {
+        showToast('הוסף מתכון לבישול כדי לפתוח תצוגת בישול', 'info', '🍳');
+        return;
+      }
+
+      const view = document.getElementById('cooking-now-view');
+      if (!view) return;
+      const wasOpen = isCookingNowViewOpen();
+      view.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      if (!wasOpen) {
+        window.__appNavStack?.push('cooking-now-view', () => closeCookingNowView({ fromPopstate: true }));
+      }
+
+      renderCookingNowView();
+      void tray.acquireCookingWakeLock(updateCookingWakePill);
+      if (cookingWakeUnbind) {
+        cookingWakeUnbind();
+      }
+      cookingWakeUnbind = tray.bindCookingWakeLockLifecycle(() => isCookingNowViewOpen(), updateCookingWakePill);
+    }
+
+    function closeCookingNowView(opts = {}) {
+      if (!opts || !opts.fromPopstate) {
+        window.__appNavStack?.remove('cooking-now-view');
+      }
+      const view = document.getElementById('cooking-now-view');
+      if (view) view.style.display = 'none';
+      const kitchenModal = document.getElementById('kitchen-modal');
+      if (!kitchenModal || kitchenModal.style.display === 'none') {
+        document.body.style.overflow = '';
+      }
+      if (cookingWakeUnbind) {
+        cookingWakeUnbind();
+        cookingWakeUnbind = null;
+      }
+      if (window.__cookingTrayApi) {
+        void window.__cookingTrayApi.releaseCookingWakeLock(updateCookingWakePill);
+      }
+    }
+
+    function switchCookingNowRecipe(recipeId) {
+      if (!window.__cookingTrayApi || !recipeId) return;
+      if (cookingConsolidatedMode) {
+        cookingConsolidatedMode = false;
+        const btn = document.getElementById('cooking-consolidated-btn');
+        if (btn) btn.classList.remove('active');
+      }
+      window.__cookingTrayApi.setActiveCookingRecipe(recipeId);
+    }
+
+    function finishActiveCookingRecipe() {
+      if (!window.__cookingTrayApi) return;
+      const state = window.__cookingTrayApi.getCookingTrayState();
+      if (!state.activeRecipeId) return;
+      const nextState = window.__cookingTrayApi.removeRecipeFromCookingTray(state.activeRecipeId);
+      if (!nextState.items || nextState.items.length === 0) {
+        closeCookingNowView();
+        showToast('כל הכבוד! סיימת לבשל 🎉', 'success', '🎉');
+      } else {
+        showToast('המתכון סומן כהושלם ✓', 'success', '✓');
+      }
+    }
+
+    function confirmClearCookingTray() {
+      showAppConfirm({
+        icon: '🧹',
+        title: 'ניקוי מגש הבישול',
+        text: 'להסיר את כל המתכונים והסימונים הזמניים מבישול עכשיו?',
+        confirmLabel: 'נקה הכל',
+        cancelLabel: 'ביטול',
+        onConfirm: function () {
+          if (window.__cookingTrayApi) {
+            window.__cookingTrayApi.clearCookingTray();
+          }
+          cookingConsolidatedMode = false;
+          const btn = document.getElementById('cooking-consolidated-btn');
+          if (btn) btn.classList.remove('active');
+          closeCookingNowView();
+          showToast('מגש הבישול נוקה', 'info', '🧹');
+        }
+      });
+    }
+
+    function toggleCookingConsolidatedView() {
+      cookingConsolidatedMode = !cookingConsolidatedMode;
+      const btn = document.getElementById('cooking-consolidated-btn');
+      if (btn) btn.classList.toggle('active', cookingConsolidatedMode);
+      renderCookingNowView();
+    }
+
+    function toggleCookingIngredient(recipeId, ingKey) {
+      if (!window.__cookingTrayApi) return;
+      window.__cookingTrayApi.toggleTrayIngredientChecked(recipeId, ingKey);
+    }
+
+    function toggleCookingStep(recipeId, stepIndex) {
+      if (!window.__cookingTrayApi) return;
+      window.__cookingTrayApi.toggleTrayStepChecked(recipeId, stepIndex);
+    }
+
+    function undoCookingSubstitution(recipeId, ingKey, ev) {
+      if (ev) ev.stopPropagation();
+      if (!window.__cookingTrayApi) return;
+      window.__cookingTrayApi.clearTrayIngredientSubstitution(recipeId, ingKey);
+      showToast('התחליף בוטל וחזרנו למצרך המקורי', 'info', '↩️');
+    }
+
+    function formatCookingIngHtml(recipe, trayItem, rawIng, globalIdx, multiplier) {
+      const baseServings = Math.max(1, Number(recipe.servings) || 4);
+      const ing = normalizeWebIngredient(rawIng, baseServings);
+      const ingKey = String(globalIdx);
+      const isChecked = trayItem && Array.isArray(trayItem.checkedIngredients) && trayItem.checkedIngredients.includes(ingKey);
+      const activeSub = trayItem && trayItem.substitutions ? trayItem.substitutions[ingKey] : null;
+
+      let mainHtml = '';
+      let actionBtnHtml = '';
+
+      if (activeSub) {
+        const qtyPart = activeSub.substituteQtyText || activeSub.substituteName;
+        const extraName = activeSub.substituteQtyText && !activeSub.substituteQtyText.includes(activeSub.substituteName)
+          ? ' ' + escapeHtml(activeSub.substituteName)
+          : '';
+        mainHtml = `<strong>${escapeHtml(qtyPart)}</strong>${extraName}<span class="ing-sub-original">במקום: ${escapeHtml(activeSub.originalText || ing.name)}</span>`;
+        actionBtnHtml = `<button type="button" class="ing-sub-undo-btn" onclick="event.stopPropagation(); undoCookingSubstitution('${escapeHtml(recipe.id)}', '${ingKey}', event)">בטל</button>`;
+      } else {
+        const rawAmount = ing.amount !== null && ing.amount !== undefined ? (ing.amount * multiplier) : null;
+        const scaled = rawAmount !== null ? (rawAmount % 1 === 0 ? rawAmount : Number(rawAmount.toFixed(1))) : null;
+        let amountText = '';
+        if (scaled !== null) {
+          const prefix = (ing.amountEstimated || ing.qtySource === 'default') ? '~' : '';
+          amountText = prefix + scaled + (ing.unit ? ' ' + ing.unit : '');
+        } else if (ing.unit || ing.qtyMode === 'to_taste') {
+          amountText = ing.unit || 'לפי הטעם';
+        }
+        mainHtml = `${amountText ? `<strong style="unicode-bidi: isolate;"><bdi>${escapeHtml(amountText)}</bdi></strong> ` : ''}${escapeHtml(ing.name)}`;
+        actionBtnHtml = `<button type="button" class="ing-sub-btn" onclick="event.stopPropagation(); openSubstitutionSheet('${escapeHtml(recipe.id)}', ${globalIdx}, event)">חסר לי</button>`;
+      }
+
+      return `
+        <div class="cooking-ing-row ${isChecked ? 'checked' : ''}" onclick="toggleCookingIngredient('${escapeHtml(recipe.id)}', '${ingKey}')">
+          <div class="ing-checkbox">✓</div>
+          <div class="cooking-ing-main">${mainHtml}</div>
+          ${actionBtnHtml}
+        </div>
+      `;
+    }
+
+    function renderCookingNowView() {
+      const chipsEl = document.getElementById('cooking-now-chips');
+      const bodyEl = document.getElementById('cooking-now-body');
+      const finishBtn = document.getElementById('cooking-finish-recipe-btn');
+      if (!chipsEl || !bodyEl || !window.__cookingTrayApi) return;
+
+      const state = window.__cookingTrayApi.getCookingTrayState();
+      if (!state.items || state.items.length === 0) {
+        closeCookingNowView();
+        return;
+      }
+
+      chipsEl.innerHTML = state.items.map((item) => {
+        const r = findRecipeByIdSync(item.recipeId);
+        const title = r && r.title ? r.title : 'מתכון';
+        const isActive = !cookingConsolidatedMode && item.recipeId === state.activeRecipeId;
+        return `<button type="button" class="cooking-tray-chip ${isActive ? 'active' : ''}" onclick="switchCookingNowRecipe('${escapeHtml(item.recipeId)}')" title="${escapeHtml(title)}">${escapeHtml(title)}</button>`;
+      }).join('');
+
+      if (finishBtn) {
+        finishBtn.style.display = cookingConsolidatedMode ? 'none' : 'inline-flex';
+      }
+
+      if (cookingConsolidatedMode) {
+        bodyEl.innerHTML = state.items.map((item) => {
+          const r = findRecipeByIdSync(item.recipeId);
+          if (!r) return '';
+          const mult = (currentRecipe && currentRecipe.id === r.id) ? servingMultiplier : 1;
+          const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
+          const rowsHtml = ings.length > 0
+            ? ings.map((rawIng, idx) => formatCookingIngHtml(r, item, rawIng, idx, mult)).join('')
+            : '<div style="padding: 12px; color: var(--text-muted);">אין מצרכים רשומים למתכון זה.</div>';
+          return `
+            <div class="cooking-now-section-title">🥗 ${escapeHtml(r.title || 'מתכון')}</div>
+            <div class="cooking-now-card">${rowsHtml}</div>
+          `;
+        }).join('');
+        return;
+      }
+
+      const activeItem = state.items.find((i) => i.recipeId === state.activeRecipeId) || state.items[0];
+      const recipe = findRecipeByIdSync(activeItem.recipeId);
+      if (!recipe) {
+        bodyEl.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">המתכון לא נמצא בזיכרון.</div>';
+        return;
+      }
+
+      const mult = (currentRecipe && currentRecipe.id === recipe.id) ? servingMultiplier : 1;
+      const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+      const instructions = Array.isArray(recipe.instructions) ? recipe.instructions : [];
+
+      const groupedSections = groupIngredientsForDisplay(ingredients);
+      const hasMultipleGroups = groupedSections.length > 1 || (groupedSections.length === 1 && !!groupedSections[0].groupTitle);
+      const ingredientsHtml = ingredients.length > 0
+        ? groupedSections.map((sec) => {
+            const headerLabel = sec.groupTitle ? (sec.groupTitle + ':') : (hasMultipleGroups ? 'למנה:' : null);
+            const headerHtml = headerLabel ? `<div class="ing-group-header">${escapeHtml(headerLabel)}</div>` : '';
+            const rows = sec.items.map((rawIng) => {
+              const globalIdx = ingredients.indexOf(rawIng);
+              return formatCookingIngHtml(recipe, activeItem, rawIng, globalIdx, mult);
+            }).join('');
+            return headerHtml + rows;
+          }).join('')
+        : '<div style="padding: 12px; color: var(--text-muted);">אין מצרכים רשומים.</div>';
+
+      const stepsHtml = instructions.length > 0
+        ? instructions.map((inst, sIdx) => {
+            const isChecked = Array.isArray(activeItem.checkedSteps) && activeItem.checkedSteps.includes(sIdx);
+            const text = typeof inst === 'string' ? inst : (inst && inst.instruction ? inst.instruction : '');
+            const tip = inst && typeof inst === 'object' && inst.tip ? inst.tip : '';
+            return `
+              <div class="cooking-step-card ${isChecked ? 'checked' : ''}" onclick="toggleCookingStep('${escapeHtml(recipe.id)}', ${sIdx})">
+                <div class="cooking-step-num">${isChecked ? '✓' : (sIdx + 1)}</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="cooking-step-text">${escapeHtml(text)}</div>
+                  ${tip ? `<div style="margin-top: 8px; background: rgba(245, 158, 11, 0.12); border-radius: 8px; padding: 6px 10px; font-size: 0.86rem; color: #b45309;">💡 <strong>טיפ:</strong> ${escapeHtml(tip)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div style="padding: 12px; color: var(--text-muted);">אין שלבי הכנה מפורטים.</div>';
+
+      bodyEl.innerHTML = `
+        <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--text); margin-bottom: 6px;">${escapeHtml(recipe.title || '')}</h2>
+        <div class="cooking-now-section-title">🥗 מצרכים</div>
+        <div class="cooking-now-card">${ingredientsHtml}</div>
+        <div class="cooking-now-section-title">👩‍🍳 שלבי הכנה</div>
+        <div>${stepsHtml}</div>
+      `;
+    }
+
+    async function openSubstitutionSheet(recipeId, ingIndex, ev) {
+      if (ev) ev.stopPropagation();
+      const { subs } = await ensureCookingTrayModules();
+      const recipe = findRecipeByIdSync(recipeId);
+      if (!recipe || !Array.isArray(recipe.ingredients) || !recipe.ingredients[ingIndex]) return;
+
+      const baseServings = Math.max(1, Number(recipe.servings) || 4);
+      const mult = (currentRecipe && currentRecipe.id === recipeId) ? servingMultiplier : 1;
+      const rawIng = recipe.ingredients[ingIndex];
+      const ing = normalizeWebIngredient(rawIng, baseServings);
+      const scaledAmount = ing.amount !== null && ing.amount !== undefined ? Number((ing.amount * mult).toFixed(2)) : null;
+      const displayQty = scaledAmount !== null ? (subs.formatCleanQuantity(scaledAmount) + (ing.unit ? ' ' + ing.unit : '')) : (ing.unit || '');
+      const displayText = [displayQty, ing.name].filter(Boolean).join(' ').trim();
+      const recipeKosher = subs.detectRecipeKosherType(recipe);
+
+      const staticResult = subs.getStaticSubstitutes({
+        ingredientName: ing.name,
+        amount: scaledAmount,
+        unit: ing.unit,
+        displayText
+      });
+
+      subSheetContext = {
+        recipeId,
+        ingIndex,
+        ingKey: String(ingIndex),
+        ingName: ing.name,
+        amount: scaledAmount,
+        unit: ing.unit || '',
+        displayText,
+        recipeTitle: recipe.title || '',
+        recipeKosher,
+        activeTag: 'all',
+        staticResult,
+        aiResult: null,
+        aiLoading: false,
+        aiError: ''
+      };
+
+      const modal = document.getElementById('substitution-sheet-modal');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      window.__appNavStack?.push('substitution-sheet-modal', () => closeSubstitutionSheet({ fromPopstate: true }));
+      renderSubstitutionSheet();
+
+      if (!staticResult.matched) {
+        void triggerAiSubstitutesSearch();
+      }
+    }
+
+    function closeSubstitutionSheet(opts = {}) {
+      if (!opts || !opts.fromPopstate) {
+        window.__appNavStack?.remove('substitution-sheet-modal');
+      }
+      const modal = document.getElementById('substitution-sheet-modal');
+      if (modal) modal.style.display = 'none';
+      subSheetContext = null;
+    }
+
+    function setSubstitutionFilter(tag) {
+      if (!subSheetContext) return;
+      subSheetContext.activeTag = tag;
+      renderSubstitutionSheet();
+    }
+
+    function getActiveSubstitutesList() {
+      if (!subSheetContext) return [];
+      const staticList = subSheetContext.staticResult && Array.isArray(subSheetContext.staticResult.substitutes)
+        ? subSheetContext.staticResult.substitutes
+        : [];
+      const aiList = subSheetContext.aiResult && Array.isArray(subSheetContext.aiResult.substitutes)
+        ? subSheetContext.aiResult.substitutes
+        : [];
+      const combined = staticList.length > 0 ? staticList : aiList;
+      if (subSheetContext.activeTag === 'all') return combined.slice(0, 3);
+      return combined.filter((item) => Array.isArray(item.tags) && item.tags.includes(subSheetContext.activeTag)).slice(0, 3);
+    }
+
+    function renderSubstitutionSheet() {
+      if (!subSheetContext || !window.__ingredientSubsApi) return;
+      const subs = window.__ingredientSubsApi;
+      const titleEl = document.getElementById('sub-sheet-title');
+      const subtitleEl = document.getElementById('sub-sheet-subtitle');
+      const kosherBadgeEl = document.getElementById('sub-sheet-kosher-badge');
+      const filtersEl = document.getElementById('sub-sheet-filters');
+      const bodyEl = document.getElementById('sub-sheet-body');
+      if (!titleEl || !subtitleEl || !kosherBadgeEl || !filtersEl || !bodyEl) return;
+
+      titleEl.textContent = 'חסר לי: ' + subSheetContext.ingName;
+      subtitleEl.textContent = subSheetContext.displayText ? ('במתכון: ' + subSheetContext.displayText) : subSheetContext.recipeTitle;
+      const kosherLabel = subs.KOSHER_LABELS[subSheetContext.recipeKosher] || subs.KOSHER_LABELS.unknown;
+      kosherBadgeEl.textContent = 'כשרות מתכון: ' + kosherLabel;
+
+      const filterDefs = [
+        ['all', 'הכל'],
+        ['closest', subs.SUBSTITUTION_TAG_LABELS.closest],
+        ['healthy', subs.SUBSTITUTION_TAG_LABELS.healthy],
+        ['gf', subs.SUBSTITUTION_TAG_LABELS.gf],
+        ['df', subs.SUBSTITUTION_TAG_LABELS.df],
+        ['vegan', subs.SUBSTITUTION_TAG_LABELS.vegan]
+      ];
+      filtersEl.innerHTML = filterDefs.map(([key, label]) => `
+        <button type="button" class="sub-filter-chip ${subSheetContext.activeTag === key ? 'active' : ''}" onclick="setSubstitutionFilter('${key}')">${escapeHtml(label)}</button>
+      `).join('');
+
+      const list = getActiveSubstitutesList();
+      let html = '';
+
+      if (subSheetContext.aiLoading) {
+        html = '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-weight: 700;">⏳ מחפש תחליפים מותאמים עם AI...</div>';
+        bodyEl.innerHTML = html;
+        return;
+      }
+
+      if (list.length === 0) {
+        html += `<div style="padding: 18px; text-align: center; color: var(--text-muted);">${subSheetContext.aiError ? escapeHtml(subSheetContext.aiError) : 'לא נמצאו תחליפים התואמים לסינון זה.'}</div>`;
+      } else {
+        html += list.map((sub, idx) => {
+          const subKosherLabel = subs.KOSHER_LABELS[sub.kosherCategory] || subs.KOSHER_LABELS.unsure;
+          const warning = subs.getKosherWarning(subSheetContext.recipeKosher, sub.kosherCategory);
+          const qtyText = sub.computedAmount || sub.fallbackRatioText || sub.ratio || '';
+          return `
+            <div class="sub-option-card">
+              <div class="sub-option-top">
+                <span class="sub-option-name">${escapeHtml(sub.name)}</span>
+                <span class="sub-kosher-badge">${escapeHtml(subKosherLabel)}</span>
+              </div>
+              ${warning ? `<div class="sub-kosher-warning">⚠️ ${escapeHtml(warning)}</div>` : ''}
+              ${qtyText ? `<div class="sub-option-qty">כמות מומלצת: ${escapeHtml(qtyText)}</div>` : ''}
+              ${sub.note ? `<div class="sub-option-note">${escapeHtml(sub.note)}</div>` : ''}
+              <div class="sub-option-actions">
+                <button type="button" class="cooking-now-btn primary" onclick="applySubstitutionChoice(${idx})">בחר תחליף</button>
+                <button type="button" class="cooking-now-btn" onclick="addSubstitutionToShoppingList(${idx})">🛒 הוסף לרשימת קניות</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (!subSheetContext.aiResult && !subSheetContext.aiLoading) {
+        html += `
+          <div style="text-align: center; margin-top: 8px;">
+            <button type="button" class="cooking-now-btn" onclick="triggerAiSubstitutesSearch()">✨ חפש תחליפים נוספים עם AI</button>
+          </div>
+        `;
+      }
+
+      bodyEl.innerHTML = html;
+    }
+
+    async function triggerAiSubstitutesSearch() {
+      if (!subSheetContext || !window.__ingredientSubsApi) return;
+      subSheetContext.aiLoading = true;
+      subSheetContext.aiError = '';
+      renderSubstitutionSheet();
+
+      const res = await window.__ingredientSubsApi.fetchAiSubstitutes({
+        ingredientName: subSheetContext.ingName,
+        amount: subSheetContext.amount,
+        unit: subSheetContext.unit,
+        recipeTitle: subSheetContext.recipeTitle,
+        recipeKosher: subSheetContext.recipeKosher
+      });
+
+      if (!subSheetContext) return;
+      subSheetContext.aiLoading = false;
+      if (res && res.ok) {
+        subSheetContext.aiResult = res;
+      } else {
+        subSheetContext.aiError = (res && res.errorHebrew) || 'לא נמצאו תחליפים.';
+      }
+      renderSubstitutionSheet();
+    }
+
+    function applySubstitutionChoice(subIndex) {
+      if (!subSheetContext || !window.__cookingTrayApi) return;
+      const list = getActiveSubstitutesList();
+      const chosen = list[subIndex];
+      if (!chosen) return;
+
+      const tray = window.__cookingTrayApi;
+      if (!tray.isRecipeInCookingTray(subSheetContext.recipeId)) {
+        tray.addRecipeToCookingTray(subSheetContext.recipeId);
+      }
+      tray.setTrayIngredientSubstitution(subSheetContext.recipeId, subSheetContext.ingKey, {
+        substituteName: chosen.name,
+        substituteQtyText: chosen.computedAmount || chosen.fallbackRatioText || chosen.ratio || chosen.name,
+        originalText: subSheetContext.displayText || subSheetContext.ingName,
+        kosherCategory: chosen.kosherCategory || '',
+        note: chosen.note || '',
+        tags: Array.isArray(chosen.tags) ? chosen.tags : []
+      });
+
+      closeSubstitutionSheet();
+      showToast('התחליף הוחל בהצלחה ✨', 'success', '✨');
+    }
+
+    function addSubstitutionToShoppingList(subIndex) {
+      if (!subSheetContext) return;
+      const list = getActiveSubstitutesList();
+      const chosen = list[subIndex];
+      if (!chosen) return;
+
+      const items = loadShoppingItems();
+      const qtyText = chosen.computedAmount || chosen.fallbackRatioText || chosen.ratio || '';
+      mergeShoppingItemIntoList(items, {
+        name: chosen.name,
+        amount: null,
+        unit: qtyText,
+        section: classifyShoppingSection(chosen.name, ''),
+        recipeId: subSheetContext.recipeId,
+        recipeTitle: subSheetContext.recipeTitle,
+        quantityMissing: !qtyText,
+        missingQty: !qtyText,
+        qtyMode: qtyText ? 'exact' : 'missing'
+      });
+      saveShoppingItems(items);
+      renderShopping();
+      showToast('התחליף נוסף לרשימת הקניות 🛒', 'success', '🛒');
+    }
+
     async function bootV250Modules() {
       try {
         const [neutralMod, ratingsMod, swipeMod] = await Promise.all([
@@ -16838,6 +18085,9 @@
       }
       initLibraryTabKeyboard();
       initLibraryTabSwipe();
+      if (typeof bootCookingTrayModules === 'function') {
+        bootCookingTrayModules();
+      }
       if (typeof bootV250Modules === 'function') {
         void bootV250Modules();
       }

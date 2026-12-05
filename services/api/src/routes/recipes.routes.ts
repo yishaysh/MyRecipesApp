@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import crypto from 'node:crypto';
+import { z } from 'zod';
 import { ParseRecipeRequestSchema } from '../shared/index.js';
 import { JobQueueService } from '../services/job-queue.service.js';
 import { RecipeStorageService } from '../services/recipe-storage.service.js';
@@ -1257,6 +1258,137 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         .send(buffer);
     } catch {
       return sendProxyError(502, 'Failed to fetch upstream image');
+    }
+  });
+
+  // POST /api/v1/recipes/ingredient-substitutes (AI fallback for missing static substitutes; zero quota cost)
+  const IngredientSubstitutesRequestSchema = z.object({
+    ingredientName: z.string().trim().min(1, 'Ingredient name is required').max(120),
+    recipeTitle: z.string().trim().max(200).optional(),
+    kosherConstraint: z.string().trim().max(40).optional(),
+  });
+
+  const SUBSTITUTE_CACHE_MAX_ENTRIES = 200;
+  const SUBSTITUTE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+  interface SubstituteCacheEntry {
+    substitutes: Awaited<ReturnType<LlmParserService['suggestIngredientSubstitutes']>>;
+    expiresAt: number;
+  }
+  const substituteLruCache = new Map<string, SubstituteCacheEntry>();
+
+  function getCachedSubstitute(key: string): SubstituteCacheEntry['substitutes'] | null {
+    const entry = substituteLruCache.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+      substituteLruCache.delete(key);
+      return null;
+    }
+    // Refresh LRU recency
+    substituteLruCache.delete(key);
+    substituteLruCache.set(key, entry);
+    return entry.substitutes;
+  }
+
+  function setCachedSubstitute(key: string, substitutes: SubstituteCacheEntry['substitutes']): void {
+    if (substituteLruCache.has(key)) {
+      substituteLruCache.delete(key);
+    } else if (substituteLruCache.size >= SUBSTITUTE_CACHE_MAX_ENTRIES) {
+      const oldestKey = substituteLruCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        substituteLruCache.delete(oldestKey);
+      }
+    }
+    substituteLruCache.set(key, {
+      substitutes,
+      expiresAt: Date.now() + SUBSTITUTE_CACHE_TTL_MS,
+    });
+  }
+
+  const SUBSTITUTE_RATE_LIMIT_MAX = 20;
+  const SUBSTITUTE_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+  const substituteRateMap = new Map<string, { count: number; resetAt: number }>();
+
+  function checkSubstituteRateLimit(ip: string): boolean {
+    const now = Date.now();
+    if (substituteRateMap.size > 1000) {
+      for (const [k, v] of substituteRateMap.entries()) {
+        if (now > v.resetAt) substituteRateMap.delete(k);
+      }
+    }
+    const existing = substituteRateMap.get(ip);
+    if (!existing || now > existing.resetAt) {
+      substituteRateMap.set(ip, { count: 1, resetAt: now + SUBSTITUTE_RATE_LIMIT_WINDOW_MS });
+      return true;
+    }
+    if (existing.count >= SUBSTITUTE_RATE_LIMIT_MAX) {
+      return false;
+    }
+    existing.count += 1;
+    return true;
+  }
+
+  fastify.post('/ingredient-substitutes', async (request, reply) => {
+    const parsed = IngredientSubstitutesRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: 'Validation failed',
+        details: parsed.error.format(),
+      });
+    }
+
+    const clientIp =
+      request.ip ||
+      (typeof request.headers['x-forwarded-for'] === 'string'
+        ? request.headers['x-forwarded-for'].split(',')[0].trim()
+        : '') ||
+      '127.0.0.1';
+
+    if (!checkSubstituteRateLimit(clientIp)) {
+      return reply.status(429).send({
+        error: 'RATE_LIMITED',
+        message: 'בוצעו יותר מדי בקשות לתחליפים בדקה האחרונה. נסו שוב בעוד מספר שניות.',
+      });
+    }
+
+    const { ingredientName, recipeTitle, kosherConstraint } = parsed.data;
+    const cacheKey = `${ingredientName.toLowerCase()}|${(kosherConstraint || '').toLowerCase()}`;
+
+    const cached = getCachedSubstitute(cacheKey);
+    if (cached) {
+      return {
+        ingredientName,
+        substitutes: cached,
+        cached: true,
+      };
+    }
+
+    try {
+      const substitutes = await parser.suggestIngredientSubstitutes({
+        ingredientName,
+        recipeTitle,
+        kosherConstraint,
+      });
+      setCachedSubstitute(cacheKey, substitutes);
+      return {
+        ingredientName,
+        substitutes,
+        cached: false,
+      };
+    } catch (err: any) {
+      const isTimeout =
+        err?.name === 'TimeoutError' ||
+        err?.name === 'AbortError' ||
+        (typeof err?.message === 'string' && /timeout|aborted/i.test(err.message));
+      if (isTimeout) {
+        return reply.status(504).send({
+          error: 'AI_TIMEOUT',
+          message: 'הבקשה להצעת תחליפים ארכה זמן רב מדי. נסו שוב.',
+        });
+      }
+      return reply.status(503).send({
+        error: 'AI_UNAVAILABLE',
+        message: 'שירות הצעות התחליפים אינו זמין כרגע. נסו שוב מאוחר יותר.',
+      });
     }
   });
 };

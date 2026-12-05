@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   Ingredient,
   InstructionStep,
@@ -2653,4 +2654,170 @@ ${text}`;
     // If no confident culinary category match, return undefined so neutral placeholder is rendered
     return undefined;
   }
+
+  public async suggestIngredientSubstitutes({
+    ingredientName,
+    recipeTitle,
+    kosherConstraint,
+  }: {
+    ingredientName: string;
+    recipeTitle?: string;
+    kosherConstraint?: string;
+  }): Promise<IngredientSubstituteItem[]> {
+    const cleanName = ingredientName.trim();
+    if (!cleanName) {
+      throw new Error('Ingredient name is required');
+    }
+
+    if (process.env.NODE_ENV === 'test') {
+      const deterministic: IngredientSubstituteItem[] = [
+        {
+          substitute: `תחליף קרוב ל${cleanName}`,
+          ratio: 'יחס 1:1',
+          ratioMultiplier: 1,
+          tags: ['closest'],
+          note: 'שומר על מרקם וטעם קרובים למקור.',
+          kosherCategory: kosherConstraint === 'meat' ? 'meat' : kosherConstraint === 'dairy' ? 'dairy' : 'parve',
+        },
+        {
+          substitute: `גרסה קלה ובריאה ל${cleanName}`,
+          ratio: '¾ מכמות המקור',
+          ratioMultiplier: 0.75,
+          tags: ['healthy', 'df', 'vegan'],
+          note: 'מפחית שומן וקלוריות ושומר על עסיסיות.',
+          kosherCategory: 'parve',
+        },
+      ];
+      return IngredientSubstitutesArraySchema.parse(deterministic);
+    }
+
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+
+    if (!geminiKey && !openaiKey) {
+      const err = new Error('AI_UNAVAILABLE: שירות ה-AI אינו מוגדר כרגע.');
+      (err as any).code = 'AI_UNAVAILABLE';
+      throw err;
+    }
+
+    const prompt = [
+      'You are an expert Israeli chef and culinary scientist.',
+      `Suggest 1 to 3 practical culinary substitutes in Hebrew for the ingredient: "${cleanName}".`,
+      recipeTitle ? `Recipe context: "${recipeTitle}".` : '',
+      kosherConstraint && kosherConstraint !== 'unknown'
+        ? `Kosher context of the recipe: "${kosherConstraint}" (prefer compatible options when possible, and accurately tag each substitute kosherCategory).`
+        : '',
+      'Return ONLY valid JSON matching this exact structure (either a JSON array or {"substitutes": [...]}) with 1 to 3 items:',
+      '[{',
+      '  "substitute": "Hebrew name of substitute",',
+      '  "ratio": "Clear Hebrew ratio description, e.g. יחס 1:1 or ¾ כוס לכל כוס",',
+      '  "ratioMultiplier": 1,',
+      '  "unitHint": "optional Hebrew unit if different from base, e.g. כפות",',
+      '  "tags": ["closest" | "healthy" | "gf" | "df" | "vegan"],',
+      '  "note": "Short Hebrew note on texture, sweetness, or baking adjustment",',
+      '  "kosherCategory": "dairy" | "meat" | "parve" | "unsure"',
+      '}]',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    let lastErr: any = null;
+
+    if (geminiKey) {
+      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+      for (const model of modelsToTry) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                  responseMimeType: 'application/json',
+                  thinkingConfig: { thinkingBudget: 0 },
+                },
+              }),
+              signal: AbortSignal.timeout(6000),
+            }
+          );
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`Gemini ${model} HTTP ${res.status}: ${errText}`);
+          }
+          const data = (await res.json()) as any;
+          const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawJson) {
+            throw new Error(`Gemini ${model} returned empty response`);
+          }
+          const cleaned = rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+          const parsed = this.safeJsonParse(cleaned);
+          const list = Array.isArray(parsed) ? parsed : parsed?.substitutes;
+          return IngredientSubstitutesArraySchema.parse(list);
+        } catch (err: any) {
+          lastErr = err;
+          console.warn(`[LLM_PARSER] suggestIngredientSubstitutes Gemini ${model} failed: ${err?.message || err}`);
+        }
+      }
+    }
+
+    if (openaiKey) {
+      try {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${openaiKey}`,
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            response_format: { type: 'json_object' },
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are an expert Israeli chef. Return a JSON object {"substitutes": [...]} with 1 to 3 Hebrew ingredient substitutes.',
+              },
+              { role: 'user', content: prompt },
+            ],
+          }),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!res.ok) {
+          throw new Error(`OpenAI HTTP ${res.status}: ${await res.text()}`);
+        }
+        const data = (await res.json()) as any;
+        const rawContent = data.choices?.[0]?.message?.content || '{}';
+        const cleaned = rawContent.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+        const parsed = this.safeJsonParse(cleaned);
+        const list = Array.isArray(parsed) ? parsed : parsed?.substitutes;
+        return IngredientSubstitutesArraySchema.parse(list);
+      } catch (err: any) {
+        lastErr = err;
+        console.warn(`[LLM_PARSER] suggestIngredientSubstitutes OpenAI failed: ${err?.message || err}`);
+      }
+    }
+
+    throw lastErr || new Error('AI_UNAVAILABLE: כל ניסיונות ה-AI נכשלו.');
+  }
 }
+
+export const IngredientSubstituteTagSchema = z.enum(['closest', 'healthy', 'gf', 'df', 'vegan']);
+
+export const IngredientSubstituteItemSchema = z.object({
+  substitute: z.string().trim().min(1),
+  ratio: z.string().trim().min(1),
+  ratioMultiplier: z.number().positive().optional(),
+  unitHint: z.string().trim().min(1).optional(),
+  tags: z.array(IngredientSubstituteTagSchema).default([]),
+  note: z.string().trim().min(1),
+  kosherCategory: z.enum(['dairy', 'meat', 'parve', 'unsure']).default('unsure'),
+});
+
+export const IngredientSubstitutesArraySchema = z
+  .array(IngredientSubstituteItemSchema)
+  .min(1)
+  .max(3);
+
+export type IngredientSubstituteItem = z.infer<typeof IngredientSubstituteItemSchema>;

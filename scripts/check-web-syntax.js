@@ -120,7 +120,9 @@ function runSyntaxGate(customTargets) {
       'library-swipe-track.js',
       'neutral-placeholder.js',
       'custom-photo.js',
-      'exit-confirm.js'
+      'exit-confirm.js',
+      'cooking-tray.js',
+      'ingredient-substitutions.js'
     ]) {
       const modPath = path.join(REPO_ROOT, 'public', modName);
       if (fs.existsSync(modPath)) {
