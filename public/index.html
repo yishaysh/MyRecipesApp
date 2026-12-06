@@ -698,6 +698,25 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
+    .recipe-card-time-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(47, 51, 45, 0.80);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
     .recipe-card-body {
       padding: 10px 12px;
       display: flex;
@@ -768,37 +787,48 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 6px;
       border-top: 1px solid var(--border);
       padding-top: 6px;
       margin-top: auto;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     .recipe-card-stats {
       display: flex;
       align-items: center;
-      gap: 3px;
+      flex-wrap: wrap;
+      gap: 4px;
       font-size: 0.72rem;
       color: var(--text-muted);
       font-weight: 600;
-      white-space: nowrap;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .recipe-card-actions {
       display: flex;
       align-items: center;
-      gap: 3px;
-      flex-shrink: 0;
+      flex-wrap: wrap;
+      gap: 4px;
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .card-action-btn {
       background: var(--surface-card);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px 5px;
-      font-size: 0.76rem;
+      border-radius: 8px;
+      padding: 4px 6px;
+      min-width: 44px;
+      min-height: 44px;
+      box-sizing: border-box;
+      font-size: 0.85rem;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       transition: all 0.15s ease;
@@ -2296,7 +2326,8 @@
     .group-recipes-grid .recipe-card-footer,
     .recipes-grid .recipe-card-footer {
       margin-top: auto;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
+      min-width: 0;
     }
 
     .recipe-group-chip {
@@ -3133,6 +3164,9 @@
       justify-content: center;
       gap: 4px;
       padding: 4px 9px;
+      min-height: 44px;
+      max-width: 100%;
+      box-sizing: border-box;
       border-radius: 999px;
       border: 1.5px solid var(--border);
       background: var(--surface);
@@ -3142,6 +3176,8 @@
       cursor: pointer;
       font-family: inherit;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: all 0.15s ease;
     }
 
@@ -6137,6 +6173,7 @@
               <img src="${escapeHtml(imgUrl)}"${idx >= 6 ? ' loading="lazy"' : (idx < 2 ? ' fetchpriority="high"' : '')} decoding="async" referrerpolicy="no-referrer" alt="${escapeHtml(r.title)}" class="recipe-card-img" data-category="${escapeHtml(r.category || '')}" data-title="${escapeHtml(r.title || '')}" data-source-url="${escapeHtml(r.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
               <div class="recipe-card-platform-pill">${platformBadge}</div>
               ${r.isPinned ? `<div class="recipe-card-pinned-pill">📌 מוצמד</div>` : ''}
+              ${timeText !== '--' ? `<div class="recipe-card-time-pill">⏱️ ${escapeHtml(timeText)}</div>` : ''}
             </div>
 
             <!-- Card Body: Full Width Title and Tags -->
@@ -6154,14 +6191,13 @@
               <!-- Footer with stats & actions -->
               <div class="recipe-card-footer">
                 <div class="recipe-card-stats">
-                  <span>⏱️ ${timeText}</span>
+                  ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
                   ${libraryRatingBadgeHtml}
                 </div>
 
                 <div class="recipe-card-actions">
-                  ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
-                  ${r.sourceUrl && !r.sourceUrl.includes('/manual/') ? `<a href="${isSafeHttpUrl(r.sourceUrl) ? escapeHtml(r.sourceUrl) : '#'}" target="_blank" rel="noopener noreferrer" class="card-action-btn" title="צפייה בסרטון המקור" onclick="event.stopPropagation()">🎥</a>` : ''}
-                  <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
+                  ${r.sourceUrl && !r.sourceUrl.includes('/manual/') ? `<a href="${isSafeHttpUrl(r.sourceUrl) ? escapeHtml(r.sourceUrl) : '#'}" target="_blank" rel="noopener noreferrer" class="card-action-btn" title="צפייה בסרטון המקור" aria-label="צפייה בסרטון המקור" onclick="event.stopPropagation()">🎥</a>` : ''}
+                  <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                   <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${originalIdx})">🗑️</button>
                 </div>
               </div>
@@ -15548,13 +15584,11 @@
                 <div class="recipe-card-cover" style="height:120px;">
                   <img src="${escapeHtml(img)}" referrerpolicy="no-referrer" alt="${escapeHtml(r.title || '')}" class="recipe-card-img" onerror="onImgError(this)">
                   <div class="recipe-card-platform-pill">${escapeHtml(brand.ownerBadgeEmoji || '👨‍🍳')} מומלץ</div>
+                  ${r.totalTimeMinutes ? `<div class="recipe-card-time-pill">⏱️ ${escapeHtml(String(r.totalTimeMinutes))} דק׳</div>` : ''}
                 </div>
                 <div class="recipe-card-body" style="padding:10px;">
                   <div class="recipe-card-title" style="font-size:0.88rem; margin-bottom:4px;">${escapeHtml(r.title || '')}</div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:0.74rem; color:var(--text-muted);">
-                    <span>⏱️ ${r.totalTimeMinutes ? r.totalTimeMinutes + " דק'" : '--'}</span>
-                    ${(window.__v250RatingsUi && typeof window.__v250RatingsUi.renderCardRatingBadge === 'function') ? window.__v250RatingsUi.renderCardRatingBadge(item.rating) : ''}
-                  </div>
+                  ${(window.__v250RatingsUi && typeof window.__v250RatingsUi.renderCardRatingBadge === 'function') ? `<div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; font-size:0.74rem; color:var(--text-muted);">${window.__v250RatingsUi.renderCardRatingBadge(item.rating)}</div>` : ''}
                 </div>
               </div>
             `;
@@ -15783,23 +15817,26 @@
             const timeText = r.totalTimeMinutes ? ((r.timeEstimated ? '~' : '') + r.totalTimeMinutes + " דק'") : '--';
             const actionsHtml = (!isCurated && item.savedIdx >= 0)
               ? `<div class="recipe-card-actions">
-                      ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
                       <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="מועדפים" onclick="event.stopPropagation(); toggleWebBookmark(${item.savedIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                       <button type="button" class="card-action-btn" title="העבר לקבוצה" aria-label="העבר לקבוצה" onclick="event.stopPropagation(); openAssignCollectionsModal('${escapeHtml(r.id)}')">🗂️</button>
                       <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${item.savedIdx})">🗑️</button>
                     </div>`
+              : '';
+            const trayBtnHtml = (!isCurated && item.savedIdx >= 0 && r.id)
+              ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>`
               : '';
             return `
                   <div class="recipe-card" onclick="${clickAction}">
                     <div class="recipe-card-cover">
                       <img src="${escapeHtml(img)}" referrerpolicy="no-referrer" alt="${escapeHtml(r.title || '')}" class="recipe-card-img" data-category="${escapeHtml(r.category || '')}" data-title="${escapeHtml(r.title || '')}" data-source-url="${escapeHtml(r.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
                       <div class="recipe-card-platform-pill">${isCurated ? '👨‍🍳 מומלץ' : getPlatformBadgeText(r.platform)}</div>
+                      ${timeText !== '--' ? `<div class="recipe-card-time-pill">⏱️ ${escapeHtml(timeText)}</div>` : ''}
                     </div>
                     <div class="recipe-card-body">
                       <div class="recipe-group-chip" title="${escapeHtml(item.groupName)}">${escapeHtml(item.groupIcon)} ${escapeHtml(item.groupName)}</div>
                       <div class="recipe-card-title">${escapeHtml(r.title || '')}</div>
                       <div class="recipe-card-footer">
-                        <div class="recipe-card-stats"><span>⏱️ ${timeText}</span></div>
+                        <div class="recipe-card-stats">${trayBtnHtml}</div>
                         ${actionsHtml}
                       </div>
                     </div>
@@ -15960,22 +15997,25 @@
               : '--');
           const actionsHtml = (!isCurated && originalIdx >= 0)
             ? `<div class="recipe-card-actions">
-                ${r.id ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>` : ''}
                 <button type="button" class="card-action-btn ${r.isBookmarked ? 'bookmarked' : ''}" title="${r.isBookmarked ? 'הסרה ממועדפים' : 'הוספה למועדפים'}" aria-label="מועדפים" onclick="event.stopPropagation(); toggleWebBookmark(${originalIdx})">${r.isBookmarked ? '❤️' : '🤍'}</button>
                 <button type="button" class="card-action-btn" title="העבר לקבוצה" aria-label="העבר לקבוצה" onclick="event.stopPropagation(); openAssignCollectionsModal('${escapeHtml(r.id)}')">🗂️</button>
                 <button type="button" class="card-action-btn delete" title="מחיקת מתכון" aria-label="מחיקת מתכון" onclick="event.stopPropagation(); confirmAndDeleteSavedRecipe(${originalIdx})">🗑️</button>
               </div>`
+            : '';
+          const trayBtnHtml = (!isCurated && originalIdx >= 0 && r.id)
+            ? `<button type="button" class="cooking-tray-toggle-btn ${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? 'in-tray' : ''}" data-cooking-tray-id="${escapeHtml(r.id)}" onclick="event.stopPropagation(); toggleCookingTrayRecipe('${escapeHtml(r.id)}')">${typeof isRecipeIdInCookingTraySync === 'function' && isRecipeIdInCookingTraySync(r.id) ? '🍳 בבישול' : '🍳 הוסף לבישול'}</button>`
             : '';
           return `
             <div class="recipe-card" onclick="${clickAction}">
               <div class="recipe-card-cover">
                 <img src="${escapeHtml(img)}" referrerpolicy="no-referrer" alt="${escapeHtml(r.title || '')}" class="recipe-card-img" data-category="${escapeHtml(r.category || '')}" data-title="${escapeHtml(r.title || '')}" data-source-url="${escapeHtml(r.sourceUrl || '')}" onload="onImgLoadCheck(this)" onerror="onImgError(this)">
                 <div class="recipe-card-platform-pill">${isCurated ? '👨‍🍳 מומלץ' : getPlatformBadgeText(r.platform)}</div>
+                ${timeText !== '--' ? `<div class="recipe-card-time-pill">⏱️ ${escapeHtml(timeText)}</div>` : ''}
               </div>
               <div class="recipe-card-body">
                 <div class="recipe-card-title">${escapeHtml(r.title || '')}</div>
                 <div class="recipe-card-footer">
-                  <div class="recipe-card-stats"><span>⏱️ ${timeText}</span></div>
+                  <div class="recipe-card-stats">${trayBtnHtml}</div>
                   ${actionsHtml}
                 </div>
               </div>
