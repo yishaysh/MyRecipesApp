@@ -14,7 +14,6 @@ const APP_SHELL_URLS = [
   '/cooking-tray.js',
   '/ingredient-substitutions-data.js',
   '/ingredient-substitutions.js',
-  '/merged-ingredients.js',
   '/cooking-ingredients-merge.js'
 ];
 
@@ -109,7 +108,6 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/cooking-tray.js' ||
     url.pathname === '/ingredient-substitutions-data.js' ||
     url.pathname === '/ingredient-substitutions.js' ||
-    url.pathname === '/merged-ingredients.js' ||
     url.pathname === '/cooking-ingredients-merge.js' ||
     url.pathname.endsWith('.html');
 
