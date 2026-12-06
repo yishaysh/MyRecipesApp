@@ -2659,17 +2659,23 @@ ${text}`;
     ingredientName,
     recipeTitle,
     kosherConstraint,
+    activeFilter,
   }: {
     ingredientName: string;
     recipeTitle?: string;
     kosherConstraint?: string;
+    activeFilter?: string;
   }): Promise<IngredientSubstituteItem[]> {
     const cleanName = ingredientName.trim();
     if (!cleanName) {
-      throw new Error('Ingredient name is required');
+      throw new IngredientSubstituteAiError('AI_BAD_RESPONSE', 400, 'Ingredient name is required');
     }
 
-    if (process.env.NODE_ENV === 'test') {
+    const bypassTestStub =
+      process.env.MOCK_GEMINI_IN_TEST === '1' ||
+      process.env.FORCE_LIVE_SUBSTITUTES_IN_TEST === '1';
+
+    if (process.env.NODE_ENV === 'test' && !bypassTestStub) {
       const deterministic: IngredientSubstituteItem[] = [
         {
           substitute: `תחליף קרוב ל${cleanName}`,
@@ -2695,19 +2701,33 @@ ${text}`;
     const openaiKey = process.env.OPENAI_API_KEY;
 
     if (!geminiKey && !openaiKey) {
-      const err = new Error('AI_UNAVAILABLE: שירות ה-AI אינו מוגדר כרגע.');
-      (err as any).code = 'AI_UNAVAILABLE';
-      throw err;
+      console.warn(`[LLM_PARSER] suggestIngredientSubstitutes failed for "${cleanName}": AI_NOT_CONFIGURED`);
+      throw new IngredientSubstituteAiError('AI_NOT_CONFIGURED', 503, 'שירות ה-AI אינו מוגדר כרגע.');
     }
+
+    const normalizedKosher = kosherConstraint?.trim().toLowerCase();
+    const kosherInstruction =
+      normalizedKosher && normalizedKosher !== 'unknown'
+        ? `Kosher context of the recipe: "${normalizedKosher}" (STRICTLY respect kosher rules: ${
+            normalizedKosher === 'parve'
+              ? 'only suggest parve substitutes and NEVER dairy or meat'
+              : normalizedKosher === 'meat'
+                ? 'NEVER suggest dairy substitutes'
+                : normalizedKosher === 'dairy'
+                  ? 'NEVER suggest meat substitutes'
+                  : 'prefer compatible options'
+          }, and accurately tag each substitute kosherCategory).`
+        : '';
 
     const prompt = [
       'You are an expert Israeli chef and culinary scientist.',
-      `Suggest 1 to 3 practical culinary substitutes in Hebrew for the ingredient: "${cleanName}".`,
+      `Suggest 1 to 5 practical culinary substitutes in Hebrew for the ingredient: "${cleanName}".`,
       recipeTitle ? `Recipe context: "${recipeTitle}".` : '',
-      kosherConstraint && kosherConstraint !== 'unknown'
-        ? `Kosher context of the recipe: "${kosherConstraint}" (prefer compatible options when possible, and accurately tag each substitute kosherCategory).`
+      kosherInstruction,
+      activeFilter?.trim()
+        ? `Active user filter: "${activeFilter.trim()}" (prioritize substitutes matching this filter when possible).`
         : '',
-      'Return ONLY valid JSON matching this exact structure (either a JSON array or {"substitutes": [...]}) with 1 to 3 items:',
+      'Return ONLY valid JSON matching this exact structure (either a JSON array or {"substitutes": [...]}) with 1 to 5 items:',
       '[{',
       '  "substitute": "Hebrew name of substitute",',
       '  "ratio": "Clear Hebrew ratio description, e.g. יחס 1:1 or ¾ כוס לכל כוס",',
@@ -2721,85 +2741,419 @@ ${text}`;
       .filter(Boolean)
       .join('\n');
 
-    let lastErr: any = null;
+    const normalizedFilter = activeFilter?.trim().toLowerCase();
+    const validTagsSet = new Set(['closest', 'healthy', 'gf', 'df', 'vegan']);
+    const validKosherSet = new Set(['dairy', 'meat', 'parve', 'unsure']);
+
+    const parseAndValidateSubstitutes = (rawText: string): IngredientSubstituteItem[] => {
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+      let parsed: any;
+      try {
+        parsed = this.safeJsonParse(cleaned);
+      } catch {
+        throw new IngredientSubstituteAiError(
+          'AI_BAD_RESPONSE',
+          502,
+          'שירות ה-AI החזיר JSON לא תקין.'
+        );
+      }
+      const list = Array.isArray(parsed) ? parsed : parsed?.substitutes;
+      if (!Array.isArray(list)) {
+        throw new IngredientSubstituteAiError(
+          'AI_BAD_RESPONSE',
+          502,
+          'שירות ה-AI החזיר תשובה במבנה לא תקין.'
+        );
+      }
+
+      const normalizedList = list.map((rawItem: any) => {
+        if (!rawItem || typeof rawItem !== 'object') return rawItem;
+        const rawMultiplier =
+          typeof rawItem.ratioMultiplier === 'number' &&
+          Number.isFinite(rawItem.ratioMultiplier) &&
+          rawItem.ratioMultiplier > 0
+            ? rawItem.ratioMultiplier
+            : undefined;
+        const rawUnitHint =
+          typeof rawItem.unitHint === 'string' && rawItem.unitHint.trim().length > 0
+            ? rawItem.unitHint.trim()
+            : undefined;
+        const rawTags = Array.isArray(rawItem.tags)
+          ? rawItem.tags.filter((t: unknown) => typeof t === 'string' && validTagsSet.has(t))
+          : [];
+        const rawKosher =
+          typeof rawItem.kosherCategory === 'string' && validKosherSet.has(rawItem.kosherCategory)
+            ? rawItem.kosherCategory
+            : 'unsure';
+        return {
+          substitute: typeof rawItem.substitute === 'string' ? rawItem.substitute.trim() : '',
+          ratio: typeof rawItem.ratio === 'string' ? rawItem.ratio.trim() : '',
+          ...(rawMultiplier !== undefined ? { ratioMultiplier: rawMultiplier } : {}),
+          ...(rawUnitHint !== undefined ? { unitHint: rawUnitHint } : {}),
+          tags: rawTags,
+          note: typeof rawItem.note === 'string' ? rawItem.note.trim() : '',
+          kosherCategory: rawKosher,
+        };
+      });
+
+      const validItems = z.array(IngredientSubstituteItemSchema).safeParse(normalizedList);
+      if (!validItems.success) {
+        throw new IngredientSubstituteAiError(
+          'AI_BAD_RESPONSE',
+          502,
+          'שירות ה-AI החזיר נתוני תחליפים לא תקינים.'
+        );
+      }
+
+      const kosherFiltered = validItems.data.filter((item) => {
+        if (!normalizedKosher || normalizedKosher === 'unknown') return true;
+        if (normalizedKosher === 'parve') {
+          return item.kosherCategory !== 'dairy' && item.kosherCategory !== 'meat';
+        }
+        if (normalizedKosher === 'meat') {
+          return item.kosherCategory !== 'dairy';
+        }
+        if (normalizedKosher === 'dairy') {
+          return item.kosherCategory !== 'meat';
+        }
+        return true;
+      });
+
+      if (kosherFiltered.length === 0) {
+        throw new IngredientSubstituteAiError(
+          'AI_BAD_RESPONSE',
+          502,
+          'לא נמצאו תחליפים תקינים התואמים למגבלות הכשרות.'
+        );
+      }
+
+      const prioritized =
+        normalizedFilter && validTagsSet.has(normalizedFilter)
+          ? [...kosherFiltered].sort((a, b) => {
+              const aMatch = a.tags.includes(normalizedFilter as any) ? 1 : 0;
+              const bMatch = b.tags.includes(normalizedFilter as any) ? 1 : 0;
+              return bMatch - aMatch;
+            })
+          : kosherFiltered;
+
+      const finalResult = IngredientSubstitutesArraySchema.safeParse(prioritized.slice(0, 5));
+      if (!finalResult.success) {
+        throw new IngredientSubstituteAiError(
+          'AI_BAD_RESPONSE',
+          502,
+          'שירות ה-AI החזיר נתוני תחליפים לא תקינים.'
+        );
+      }
+
+      return finalResult.data;
+    };
+
+    const isTimeoutError = (err: any): boolean =>
+      err?.name === 'TimeoutError' ||
+      err?.name === 'AbortError' ||
+      (typeof err?.message === 'string' && /timeout|aborted/i.test(err.message));
+
+    const parseRetryAfterSeconds = (res: Response): number => {
+      const header = res.headers?.get?.('retry-after');
+      if (!header) return 10;
+      const trimmed = header.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const secs = Number(trimmed);
+        return secs > 0 ? secs : 1;
+      }
+      const dateMs = Date.parse(trimmed);
+      if (!Number.isNaN(dateMs)) {
+        const secs = Math.ceil((dateMs - Date.now()) / 1000);
+        return secs > 0 ? secs : 1;
+      }
+      return 10;
+    };
+
+    const substituteResponseSchema = {
+      type: 'object',
+      properties: {
+        substitutes: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 5,
+          items: {
+            type: 'object',
+            properties: {
+              substitute: { type: 'string' },
+              ratio: { type: 'string' },
+              ratioMultiplier: { type: 'number' },
+              unitHint: { type: 'string' },
+              tags: {
+                type: 'array',
+                items: {
+                  type: 'string',
+                  enum: ['closest', 'healthy', 'gf', 'df', 'vegan'],
+                },
+              },
+              note: { type: 'string' },
+              kosherCategory: {
+                type: 'string',
+                enum: ['dairy', 'meat', 'parve', 'unsure'],
+              },
+            },
+            required: ['substitute', 'ratio', 'tags', 'note', 'kosherCategory'],
+          },
+        },
+      },
+      required: ['substitutes'],
+    };
+
+    let lastErr: IngredientSubstituteAiError | null = null;
+    const PER_ATTEMPT_TIMEOUT_MS = 8000;
+    const RETRY_BACKOFF_MS = 400;
 
     if (geminiKey) {
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+      const modelsToTry = [
+        'gemini-3.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-flash-latest',
+      ] as const;
+
       for (const model of modelsToTry) {
-        try {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                  responseMimeType: 'application/json',
-                  thinkingConfig: { thinkingBudget: 0 },
-                },
-              }),
-              signal: AbortSignal.timeout(6000),
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let retryable = false;
+          try {
+            const generationConfig: Record<string, any> = {
+              responseMimeType: 'application/json',
+              responseSchema: substituteResponseSchema,
+            };
+            if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
+              generationConfig.thinkingConfig = { thinkingBudget: 0 };
             }
-          );
-          if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Gemini ${model} HTTP ${res.status}: ${errText}`);
+
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: prompt }] }],
+                  generationConfig,
+                }),
+                signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
+              }
+            );
+
+            if (!res.ok) {
+              const errText = await res.text();
+              if (res.status === 429) {
+                retryable = true;
+                throw new IngredientSubstituteAiError(
+                  'AI_RATE_LIMITED',
+                  429,
+                  'שירות ה-AI עמוס כרגע. נסו שוב בעוד מספר שניות.',
+                  parseRetryAfterSeconds(res)
+                );
+              }
+              if (res.status >= 500) {
+                retryable = true;
+                throw new IngredientSubstituteAiError(
+                  'AI_UPSTREAM_ERROR',
+                  502,
+                  `Gemini ${model} HTTP ${res.status}: ${errText.slice(0, 200)}`
+                );
+              }
+              throw new IngredientSubstituteAiError(
+                'AI_UPSTREAM_ERROR',
+                502,
+                `Gemini ${model} HTTP ${res.status}: ${errText.slice(0, 200)}`
+              );
+            }
+
+            const data = (await res.json()) as any;
+            const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawJson) {
+              throw new IngredientSubstituteAiError(
+                'AI_BAD_RESPONSE',
+                502,
+                `Gemini ${model} returned empty response`
+              );
+            }
+
+            return parseAndValidateSubstitutes(rawJson);
+          } catch (err: any) {
+            let classified: IngredientSubstituteAiError;
+            if (err instanceof IngredientSubstituteAiError) {
+              classified = err;
+            } else if (isTimeoutError(err)) {
+              retryable = true;
+              classified = new IngredientSubstituteAiError(
+                'AI_TIMEOUT',
+                504,
+                'הבקשה להצעת תחליפים ארכה זמן רב מדי. נסו שוב.'
+              );
+            } else if (err instanceof SyntaxError) {
+              classified = new IngredientSubstituteAiError(
+                'AI_BAD_RESPONSE',
+                502,
+                'שירות ה-AI החזיר JSON לא תקין.'
+              );
+            } else {
+              if (this.isTransientLlmError(err)) {
+                retryable = true;
+              }
+              classified = new IngredientSubstituteAiError(
+                'AI_UPSTREAM_ERROR',
+                502,
+                err?.message || 'שגיאה בתקשורת מול שירות ה-AI.'
+              );
+            }
+
+            lastErr = classified;
+            console.warn(
+              `[LLM_PARSER] suggestIngredientSubstitutes Gemini ${model} (attempt ${attempt + 1}/2) failed for "${cleanName}": ${classified.code}`
+            );
+
+            if (retryable && attempt === 0) {
+              await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+              continue;
+            }
+            break;
           }
-          const data = (await res.json()) as any;
-          const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!rawJson) {
-            throw new Error(`Gemini ${model} returned empty response`);
-          }
-          const cleaned = rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
-          const parsed = this.safeJsonParse(cleaned);
-          const list = Array.isArray(parsed) ? parsed : parsed?.substitutes;
-          return IngredientSubstitutesArraySchema.parse(list);
-        } catch (err: any) {
-          lastErr = err;
-          console.warn(`[LLM_PARSER] suggestIngredientSubstitutes Gemini ${model} failed: ${err?.message || err}`);
         }
       }
     }
 
     if (openaiKey) {
-      try {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${openaiKey}`,
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            response_format: { type: 'json_object' },
-            messages: [
-              {
-                role: 'system',
-                content:
-                  'You are an expert Israeli chef. Return a JSON object {"substitutes": [...]} with 1 to 3 Hebrew ingredient substitutes.',
-              },
-              { role: 'user', content: prompt },
-            ],
-          }),
-          signal: AbortSignal.timeout(6000),
-        });
-        if (!res.ok) {
-          throw new Error(`OpenAI HTTP ${res.status}: ${await res.text()}`);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let retryable = false;
+        try {
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${openaiKey}`,
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              response_format: { type: 'json_object' },
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'You are an expert Israeli chef. Return a JSON object {"substitutes": [...]} with 1 to 5 Hebrew ingredient substitutes.',
+                },
+                { role: 'user', content: prompt },
+              ],
+            }),
+            signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
+          });
+
+          if (!res.ok) {
+            const errText = await res.text();
+            if (res.status === 429) {
+              retryable = true;
+              throw new IngredientSubstituteAiError(
+                'AI_RATE_LIMITED',
+                429,
+                'שירות ה-AI עמוס כרגע. נסו שוב בעוד מספר שניות.',
+                parseRetryAfterSeconds(res)
+              );
+            }
+            if (res.status >= 500) {
+              retryable = true;
+            }
+            throw new IngredientSubstituteAiError(
+              'AI_UPSTREAM_ERROR',
+              502,
+              `OpenAI HTTP ${res.status}: ${errText.slice(0, 200)}`
+            );
+          }
+
+          const data = (await res.json()) as any;
+          const rawContent = data.choices?.[0]?.message?.content;
+          if (!rawContent) {
+            throw new IngredientSubstituteAiError(
+              'AI_BAD_RESPONSE',
+              502,
+              'OpenAI returned empty response'
+            );
+          }
+
+          return parseAndValidateSubstitutes(rawContent);
+        } catch (err: any) {
+          let classified: IngredientSubstituteAiError;
+          if (err instanceof IngredientSubstituteAiError) {
+            classified = err;
+          } else if (isTimeoutError(err)) {
+            retryable = true;
+            classified = new IngredientSubstituteAiError(
+              'AI_TIMEOUT',
+              504,
+              'הבקשה להצעת תחליפים ארכה זמן רב מדי. נסו שוב.'
+            );
+          } else if (err instanceof SyntaxError) {
+            classified = new IngredientSubstituteAiError(
+              'AI_BAD_RESPONSE',
+              502,
+              'שירות ה-AI החזיר JSON לא תקין.'
+            );
+          } else {
+            if (this.isTransientLlmError(err)) {
+              retryable = true;
+            }
+            classified = new IngredientSubstituteAiError(
+              'AI_UPSTREAM_ERROR',
+              502,
+              err?.message || 'שגיאה בתקשורת מול שירות ה-AI.'
+            );
+          }
+
+          lastErr = classified;
+          console.warn(
+            `[LLM_PARSER] suggestIngredientSubstitutes OpenAI (attempt ${attempt + 1}/2) failed for "${cleanName}": ${classified.code}`
+          );
+
+          if (retryable && attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+            continue;
+          }
+          break;
         }
-        const data = (await res.json()) as any;
-        const rawContent = data.choices?.[0]?.message?.content || '{}';
-        const cleaned = rawContent.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
-        const parsed = this.safeJsonParse(cleaned);
-        const list = Array.isArray(parsed) ? parsed : parsed?.substitutes;
-        return IngredientSubstitutesArraySchema.parse(list);
-      } catch (err: any) {
-        lastErr = err;
-        console.warn(`[LLM_PARSER] suggestIngredientSubstitutes OpenAI failed: ${err?.message || err}`);
       }
     }
 
-    throw lastErr || new Error('AI_UNAVAILABLE: כל ניסיונות ה-AI נכשלו.');
+    throw (
+      lastErr ||
+      new IngredientSubstituteAiError(
+        'AI_UPSTREAM_ERROR',
+        502,
+        'שירות הצעות התחליפים אינו זמין כרגע. נסו שוב מאוחר יותר.'
+      )
+    );
+  }
+}
+
+export type IngredientSubstituteAiErrorCode =
+  | 'AI_NOT_CONFIGURED'
+  | 'AI_RATE_LIMITED'
+  | 'AI_UPSTREAM_ERROR'
+  | 'AI_TIMEOUT'
+  | 'AI_BAD_RESPONSE'
+  | 'AUTH_REQUIRED';
+
+export class IngredientSubstituteAiError extends Error {
+  public readonly code: IngredientSubstituteAiErrorCode;
+  public readonly statusCode: number;
+  public readonly retryAfterSeconds?: number;
+
+  constructor(
+    code: IngredientSubstituteAiErrorCode,
+    statusCode: number,
+    message: string,
+    retryAfterSeconds?: number
+  ) {
+    super(message);
+    this.name = 'IngredientSubstituteAiError';
+    this.code = code;
+    this.statusCode = statusCode;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -2818,6 +3172,6 @@ export const IngredientSubstituteItemSchema = z.object({
 export const IngredientSubstitutesArraySchema = z
   .array(IngredientSubstituteItemSchema)
   .min(1)
-  .max(3);
+  .max(5);
 
 export type IngredientSubstituteItem = z.infer<typeof IngredientSubstituteItemSchema>;

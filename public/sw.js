@@ -12,7 +12,10 @@ const APP_SHELL_URLS = [
   '/favicon.png?v=sage1',
   '/exit-confirm.js',
   '/cooking-tray.js',
-  '/ingredient-substitutions.js'
+  '/ingredient-substitutions-data.js',
+  '/ingredient-substitutions.js',
+  '/merged-ingredients.js',
+  '/cooking-ingredients-merge.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -104,7 +107,10 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/custom-photo.js' ||
     url.pathname === '/exit-confirm.js' ||
     url.pathname === '/cooking-tray.js' ||
+    url.pathname === '/ingredient-substitutions-data.js' ||
     url.pathname === '/ingredient-substitutions.js' ||
+    url.pathname === '/merged-ingredients.js' ||
+    url.pathname === '/cooking-ingredients-merge.js' ||
     url.pathname.endsWith('.html');
 
   if (isNavigation) {

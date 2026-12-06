@@ -8,6 +8,7 @@ import { ExtractorService } from '../services/extractor.service.js';
 import {
   classifyRecipePlausibility,
   filterCarouselDishesForRecipes,
+  IngredientSubstituteAiError,
   LlmParserService,
   NonRecipeContentError,
   NOT_A_RECIPE_LINK_MESSAGE,
@@ -1266,6 +1267,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     ingredientName: z.string().trim().min(1, 'Ingredient name is required').max(120),
     recipeTitle: z.string().trim().max(200).optional(),
     kosherConstraint: z.string().trim().max(40).optional(),
+    activeFilter: z.enum(['closest', 'healthy', 'gf', 'df', 'vegan']).optional(),
   });
 
   const SUBSTITUTE_CACHE_MAX_ENTRIES = 200;
@@ -1308,7 +1310,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
   const SUBSTITUTE_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
   const substituteRateMap = new Map<string, { count: number; resetAt: number }>();
 
-  function checkSubstituteRateLimit(ip: string): boolean {
+  function checkSubstituteRateLimit(ip: string): { allowed: boolean; retryAfterSeconds?: number } {
     const now = Date.now();
     if (substituteRateMap.size > 1000) {
       for (const [k, v] of substituteRateMap.entries()) {
@@ -1318,13 +1320,14 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     const existing = substituteRateMap.get(ip);
     if (!existing || now > existing.resetAt) {
       substituteRateMap.set(ip, { count: 1, resetAt: now + SUBSTITUTE_RATE_LIMIT_WINDOW_MS });
-      return true;
+      return { allowed: true };
     }
     if (existing.count >= SUBSTITUTE_RATE_LIMIT_MAX) {
-      return false;
+      const retryAfterSeconds = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+      return { allowed: false, retryAfterSeconds };
     }
     existing.count += 1;
-    return true;
+    return { allowed: true };
   }
 
   fastify.post('/ingredient-substitutes', async (request, reply) => {
@@ -1343,15 +1346,21 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         : '') ||
       '127.0.0.1';
 
-    if (!checkSubstituteRateLimit(clientIp)) {
+    const rateCheck = checkSubstituteRateLimit(clientIp);
+    if (!rateCheck.allowed) {
+      if (rateCheck.retryAfterSeconds !== undefined) {
+        reply.header('Retry-After', String(rateCheck.retryAfterSeconds));
+      }
       return reply.status(429).send({
-        error: 'RATE_LIMITED',
+        error: 'AI_RATE_LIMITED',
+        code: 'AI_RATE_LIMITED',
+        retryAfter: rateCheck.retryAfterSeconds,
         message: 'בוצעו יותר מדי בקשות לתחליפים בדקה האחרונה. נסו שוב בעוד מספר שניות.',
       });
     }
 
-    const { ingredientName, recipeTitle, kosherConstraint } = parsed.data;
-    const cacheKey = `${ingredientName.toLowerCase()}|${(kosherConstraint || '').toLowerCase()}`;
+    const { ingredientName, recipeTitle, kosherConstraint, activeFilter } = parsed.data;
+    const cacheKey = `${ingredientName.toLowerCase()}|${(kosherConstraint || '').toLowerCase()}|${(activeFilter || '').toLowerCase()}`;
 
     const cached = getCachedSubstitute(cacheKey);
     if (cached) {
@@ -1367,26 +1376,55 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         ingredientName,
         recipeTitle,
         kosherConstraint,
+        activeFilter,
       });
-      setCachedSubstitute(cacheKey, substitutes);
+      if (Array.isArray(substitutes) && substitutes.length > 0) {
+        setCachedSubstitute(cacheKey, substitutes);
+      }
       return {
         ingredientName,
         substitutes,
         cached: false,
       };
     } catch (err: any) {
+      if (err instanceof IngredientSubstituteAiError) {
+        const statusMap: Record<IngredientSubstituteAiError['code'], number> = {
+          AI_NOT_CONFIGURED: 503,
+          AI_UPSTREAM_ERROR: 502,
+          AI_TIMEOUT: 504,
+          AI_BAD_RESPONSE: 502,
+          AI_RATE_LIMITED: 429,
+          AUTH_REQUIRED: 401,
+        };
+        const statusCode = statusMap[err.code] ?? err.statusCode ?? 502;
+        if (statusCode === 429 && err.retryAfterSeconds !== undefined) {
+          reply.header('Retry-After', String(err.retryAfterSeconds));
+        }
+        console.warn(`[SubstitutesAI] ingredient="${ingredientName}" code=${err.code} status=${statusCode}`);
+        return reply.status(statusCode).send({
+          error: err.code,
+          code: err.code,
+          ...(err.retryAfterSeconds !== undefined ? { retryAfter: err.retryAfterSeconds } : {}),
+          message: err.message,
+        });
+      }
+
       const isTimeout =
         err?.name === 'TimeoutError' ||
         err?.name === 'AbortError' ||
         (typeof err?.message === 'string' && /timeout|aborted/i.test(err.message));
       if (isTimeout) {
+        console.warn(`[SubstitutesAI] ingredient="${ingredientName}" code=AI_TIMEOUT status=504`);
         return reply.status(504).send({
           error: 'AI_TIMEOUT',
+          code: 'AI_TIMEOUT',
           message: 'הבקשה להצעת תחליפים ארכה זמן רב מדי. נסו שוב.',
         });
       }
-      return reply.status(503).send({
-        error: 'AI_UNAVAILABLE',
+      console.warn(`[SubstitutesAI] ingredient="${ingredientName}" code=AI_UPSTREAM_ERROR status=502`);
+      return reply.status(502).send({
+        error: 'AI_UPSTREAM_ERROR',
+        code: 'AI_UPSTREAM_ERROR',
         message: 'שירות הצעות התחליפים אינו זמין כרגע. נסו שוב מאוחר יותר.',
       });
     }

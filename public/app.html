@@ -3576,6 +3576,94 @@
       flex-wrap: wrap;
     }
 
+    .cooking-consolidated-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 8px 0 10px;
+    }
+
+    .merged-ing-row-wrap {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .merged-ing-row-wrap:last-child {
+      border-bottom: none;
+    }
+
+    .merged-ing-row-wrap .cooking-ing-row {
+      border-bottom: none;
+    }
+
+    .merged-ing-sources-btn {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .merged-ing-sources-list {
+      padding: 2px 36px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .merged-ing-source-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .merged-ing-source-item.checked {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+
+    .sub-error-box {
+      background: rgba(180, 67, 59, 0.09);
+      border: 1.5px solid rgba(180, 67, 59, 0.38);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .sub-error-msg {
+      color: var(--danger);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .sub-error-code {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-family: monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .sub-fallback-header {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 10px 0 8px;
+    }
+
     /* Paywall Plan Card */
     .paywall-plan-card {
       background: var(--surface-card);
@@ -17336,26 +17424,32 @@
     // --- Cooking Tray, Cooking Now View & Ingredient Substitution ("חסר לי") ---
     window.__cookingTrayApi = null;
     window.__ingredientSubsApi = null;
+    window.__mergedIngredientsApi = null;
     let cookingTrayBootPromise = null;
     let cookingTrayUnsubscribe = null;
     let cookingWakeUnbind = null;
     let cookingConsolidatedMode = false;
+    let cookingMergedCache = [];
+    const expandedMergedIngredientKeys = new Set();
     let subSheetContext = null;
 
     function ensureCookingTrayModules() {
-      if (window.__cookingTrayApi && window.__ingredientSubsApi) {
+      if (window.__cookingTrayApi && window.__ingredientSubsApi && window.__cookingMergeApi) {
         return Promise.resolve({
           tray: window.__cookingTrayApi,
-          subs: window.__ingredientSubsApi
+          subs: window.__ingredientSubsApi,
+          merge: window.__cookingMergeApi
         });
       }
       if (!cookingTrayBootPromise) {
         cookingTrayBootPromise = Promise.all([
           import('/cooking-tray.js'),
-          import('/ingredient-substitutions.js')
-        ]).then(([trayMod, subsMod]) => {
+          import('/ingredient-substitutions.js'),
+          import('/cooking-ingredients-merge.js')
+        ]).then(([trayMod, subsMod, mergeMod]) => {
           window.__cookingTrayApi = trayMod;
           window.__ingredientSubsApi = subsMod;
+          window.__cookingMergeApi = mergeMod;
           trayMod.loadCookingTray();
           trayMod.reconcileCookingTray(Array.isArray(savedRecipes) ? savedRecipes : []);
           if (!cookingTrayUnsubscribe) {
@@ -17372,7 +17466,7 @@
           }
           renderCookingTrayBar();
           syncCookingTrayButtonsInDom();
-          return { tray: trayMod, subs: subsMod };
+          return { tray: trayMod, subs: subsMod, merge: mergeMod };
         }).catch((err) => {
           cookingTrayBootPromise = null;
           throw err;
@@ -17587,6 +17681,75 @@
       renderCookingNowView();
     }
 
+    function getMergedCookingIngredients() {
+      if (!window.__cookingTrayApi || !window.__cookingMergeApi) return [];
+      const state = window.__cookingTrayApi.getCookingTrayState();
+      const servingMultipliersByRecipeId = {};
+      const trayRecipes = (state.items || []).map((item) => {
+        const r = findRecipeByIdSync(item.recipeId);
+        if (!r) return null;
+        servingMultipliersByRecipeId[r.id] = (currentRecipe && currentRecipe.id === r.id) ? servingMultiplier : 1;
+        return r;
+      }).filter(Boolean);
+      cookingMergedCache = window.__cookingMergeApi.mergeCookingIngredients(trayRecipes, state, {
+        servingMultipliersByRecipeId,
+        normalizeWebIngredient,
+        normalizeIngredientName: window.__ingredientSubsApi?.normalizeHebrewIngredientName
+      });
+      return cookingMergedCache;
+    }
+
+    function toggleMergedIngredientCheck(mergeKey) {
+      if (!window.__cookingTrayApi || !mergeKey) return;
+      const row = cookingMergedCache.find((m) => m.key === mergeKey);
+      if (!row || !Array.isArray(row.sources)) return;
+      const targetChecked = !row.checked;
+      for (const src of row.sources) {
+        if (Boolean(src.checked) !== targetChecked) {
+          window.__cookingTrayApi.toggleTrayIngredientChecked(src.recipeId, src.ingKey);
+        }
+      }
+    }
+
+    function toggleMergedSourceExpand(mergeKey, ev) {
+      if (ev) ev.stopPropagation();
+      if (!mergeKey) return;
+      if (expandedMergedIngredientKeys.has(mergeKey)) {
+        expandedMergedIngredientKeys.delete(mergeKey);
+      } else {
+        expandedMergedIngredientKeys.add(mergeKey);
+      }
+      renderCookingNowView();
+    }
+
+    function addMergedCookingToShoppingList() {
+      const merged = getMergedCookingIngredients();
+      if (!merged.length) return;
+      const unchecked = merged.filter((m) => !m.checked);
+      const toAdd = unchecked.length > 0 ? unchecked : merged;
+      const items = loadShoppingItems();
+      for (const m of toAdd) {
+        const isToTaste = Boolean(m.toTaste && (!m.parts || m.parts.length === 0));
+        const singlePart = Array.isArray(m.parts) && m.parts.length === 1 ? m.parts[0] : null;
+        const unitText = isToTaste ? (m.quantityText || 'לפי הטעם') : (singlePart ? singlePart.unit : (m.quantityText || ''));
+        const amtVal = singlePart && Number.isFinite(singlePart.amount) ? Number(singlePart.amount.toFixed(2)) : null;
+        mergeShoppingItemIntoList(items, {
+          name: m.name,
+          amount: amtVal,
+          unit: unitText,
+          section: classifyShoppingSection(m.name, ''),
+          recipeId: m.sources[0]?.recipeId || null,
+          recipeTitle: m.sources.map((s) => s.recipeTitle).filter(Boolean).join(', '),
+          quantityMissing: !m.quantityText,
+          missingQty: !m.quantityText,
+          qtyMode: isToTaste ? 'to_taste' : (m.quantityText ? 'exact' : 'missing')
+        });
+      }
+      saveShoppingItems(items);
+      renderShopping();
+      showToast('המצרכים המרוכזים נוספו לרשימת הקניות 🛒', 'success', '🛒');
+    }
+
     function toggleCookingIngredient(recipeId, ingKey) {
       if (!window.__cookingTrayApi) return;
       window.__cookingTrayApi.toggleTrayIngredientChecked(recipeId, ingKey);
@@ -17668,19 +17831,45 @@
       }
 
       if (cookingConsolidatedMode) {
-        bodyEl.innerHTML = state.items.map((item) => {
-          const r = findRecipeByIdSync(item.recipeId);
-          if (!r) return '';
-          const mult = (currentRecipe && currentRecipe.id === r.id) ? servingMultiplier : 1;
-          const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
-          const rowsHtml = ings.length > 0
-            ? ings.map((rawIng, idx) => formatCookingIngHtml(r, item, rawIng, idx, mult)).join('')
-            : '<div style="padding: 12px; color: var(--text-muted);">אין מצרכים רשומים למתכון זה.</div>';
+        const mergedList = getMergedCookingIngredients();
+        if (mergedList.length === 0) {
+          bodyEl.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">אין מצרכים רשומים במגש הבישול.</div>';
+          return;
+        }
+        const rowsHtml = mergedList.map((row) => {
+          const isExpanded = expandedMergedIngredientKeys.has(row.key);
+          const sourcesLabel = row.sources.length === 1
+            ? `מתוך: ${row.sources[0].recipeTitle}`
+            : `מתוך ${row.sources.length} מתכונים`;
+          const sourcesHtml = isExpanded
+            ? `<div class="merged-ing-sources-list">${row.sources.map((src) => `
+                <div class="merged-ing-source-item ${src.checked ? 'checked' : ''}">
+                  <span>• ${escapeHtml(src.recipeTitle)}</span>
+                  <span>${src.displayText ? escapeHtml(src.displayText) : ''}</span>
+                </div>
+              `).join('')}</div>`
+            : '';
           return `
-            <div class="cooking-now-section-title">🥗 ${escapeHtml(r.title || 'מתכון')}</div>
-            <div class="cooking-now-card">${rowsHtml}</div>
+            <div class="merged-ing-row-wrap">
+              <div class="cooking-ing-row ${row.checked ? 'checked' : ''}" data-merge-key="${escapeHtml(row.key)}" onclick="toggleMergedIngredientCheck(this.dataset.mergeKey)">
+                <div class="ing-checkbox">✓</div>
+                <div class="cooking-ing-main">
+                  ${row.quantityText ? `<strong style="unicode-bidi: isolate;"><bdi>${escapeHtml(row.quantityText)}</bdi></strong> ` : ''}${escapeHtml(row.name)}
+                </div>
+                <button type="button" class="merged-ing-sources-btn" data-merge-key="${escapeHtml(row.key)}" onclick="event.stopPropagation(); toggleMergedSourceExpand(this.dataset.mergeKey, event)">${escapeHtml(sourcesLabel)} ${isExpanded ? '▴' : '▾'}</button>
+              </div>
+              ${sourcesHtml}
+            </div>
           `;
         }).join('');
+
+        bodyEl.innerHTML = `
+          <div class="cooking-consolidated-header">
+            <div class="cooking-now-section-title" style="margin: 0;">🥗 מצרכים מרוכזים</div>
+            <button type="button" class="cooking-now-btn" onclick="addMergedCookingToShoppingList()">🛒 הוסף הכל לרשימת קניות</button>
+          </div>
+          <div class="cooking-now-card">${rowsHtml}</div>
+        `;
         return;
       }
 
@@ -17771,7 +17960,9 @@
         staticResult,
         aiResult: null,
         aiLoading: false,
-        aiError: ''
+        aiError: '',
+        aiErrorCode: '',
+        fallbackList: []
       };
 
       const modal = document.getElementById('substitution-sheet-modal');
@@ -17813,6 +18004,33 @@
       return combined.filter((item) => Array.isArray(item.tags) && item.tags.includes(subSheetContext.activeTag)).slice(0, 3);
     }
 
+    function getDisplayedSubstitutesList() {
+      const list = getActiveSubstitutesList();
+      if (list.length > 0) return list;
+      return subSheetContext && Array.isArray(subSheetContext.fallbackList) ? subSheetContext.fallbackList : [];
+    }
+
+    function renderSubOptionCard(subs, sub, idx) {
+      const subKosherLabel = subs.KOSHER_LABELS[sub.kosherCategory] || subs.KOSHER_LABELS.unsure;
+      const warning = subs.getKosherWarning(subSheetContext.recipeKosher, sub.kosherCategory);
+      const qtyText = sub.computedAmount || sub.fallbackRatioText || sub.ratio || '';
+      return `
+        <div class="sub-option-card">
+          <div class="sub-option-top">
+            <span class="sub-option-name">${escapeHtml(sub.name)}</span>
+            <span class="sub-kosher-badge">${escapeHtml(subKosherLabel)}</span>
+          </div>
+          ${warning ? `<div class="sub-kosher-warning">⚠️ ${escapeHtml(warning)}</div>` : ''}
+          ${qtyText ? `<div class="sub-option-qty">כמות מומלצת: ${escapeHtml(qtyText)}</div>` : ''}
+          ${sub.note ? `<div class="sub-option-note">${escapeHtml(sub.note)}</div>` : ''}
+          <div class="sub-option-actions">
+            <button type="button" class="cooking-now-btn primary" onclick="applySubstitutionChoice(${idx})">בחר תחליף</button>
+            <button type="button" class="cooking-now-btn" onclick="addSubstitutionToShoppingList(${idx})">🛒 הוסף לרשימת קניות</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderSubstitutionSheet() {
       if (!subSheetContext || !window.__ingredientSubsApi) return;
       const subs = window.__ingredientSubsApi;
@@ -17841,6 +18059,7 @@
       `).join('');
 
       const list = getActiveSubstitutesList();
+      subSheetContext.fallbackList = [];
       let html = '';
 
       if (subSheetContext.aiLoading) {
@@ -17849,32 +18068,42 @@
         return;
       }
 
-      if (list.length === 0) {
-        html += `<div style="padding: 18px; text-align: center; color: var(--text-muted);">${subSheetContext.aiError ? escapeHtml(subSheetContext.aiError) : 'לא נמצאו תחליפים התואמים לסינון זה.'}</div>`;
-      } else {
-        html += list.map((sub, idx) => {
-          const subKosherLabel = subs.KOSHER_LABELS[sub.kosherCategory] || subs.KOSHER_LABELS.unsure;
-          const warning = subs.getKosherWarning(subSheetContext.recipeKosher, sub.kosherCategory);
-          const qtyText = sub.computedAmount || sub.fallbackRatioText || sub.ratio || '';
-          return `
-            <div class="sub-option-card">
-              <div class="sub-option-top">
-                <span class="sub-option-name">${escapeHtml(sub.name)}</span>
-                <span class="sub-kosher-badge">${escapeHtml(subKosherLabel)}</span>
-              </div>
-              ${warning ? `<div class="sub-kosher-warning">⚠️ ${escapeHtml(warning)}</div>` : ''}
-              ${qtyText ? `<div class="sub-option-qty">כמות מומלצת: ${escapeHtml(qtyText)}</div>` : ''}
-              ${sub.note ? `<div class="sub-option-note">${escapeHtml(sub.note)}</div>` : ''}
-              <div class="sub-option-actions">
-                <button type="button" class="cooking-now-btn primary" onclick="applySubstitutionChoice(${idx})">בחר תחליף</button>
-                <button type="button" class="cooking-now-btn" onclick="addSubstitutionToShoppingList(${idx})">🛒 הוסף לרשימת קניות</button>
-              </div>
-            </div>
-          `;
-        }).join('');
+      if (subSheetContext.aiError) {
+        html += `
+          <div class="sub-error-box">
+            <div class="sub-error-msg">${escapeHtml(subSheetContext.aiError)}</div>
+            ${subSheetContext.aiErrorCode ? `<div class="sub-error-code">קוד: ${escapeHtml(subSheetContext.aiErrorCode)}</div>` : ''}
+            <button type="button" class="cooking-now-btn" onclick="triggerAiSubstitutesSearch()">נסה שוב</button>
+          </div>
+        `;
       }
 
-      if (!subSheetContext.aiResult && !subSheetContext.aiLoading) {
+      if (list.length > 0) {
+        html += list.map((sub, idx) => renderSubOptionCard(subs, sub, idx)).join('');
+      } else {
+        const fallbackRes = typeof subs.getCategoryFallbackSubstitutes === 'function'
+          ? subs.getCategoryFallbackSubstitutes({
+              ingredientName: subSheetContext.ingName,
+              amount: subSheetContext.amount,
+              unit: subSheetContext.unit,
+              displayText: subSheetContext.displayText,
+              activeFilter: subSheetContext.activeTag
+            })
+          : null;
+        const fallbackSubs = fallbackRes && Array.isArray(fallbackRes.substitutes)
+          ? fallbackRes.substitutes.slice(0, 3)
+          : [];
+        subSheetContext.fallbackList = fallbackSubs;
+
+        if (fallbackSubs.length > 0) {
+          html += '<div class="sub-fallback-header">הצעות כלליות מקטגוריה דומה</div>';
+          html += fallbackSubs.map((sub, idx) => renderSubOptionCard(subs, sub, idx)).join('');
+        } else if (!subSheetContext.aiError) {
+          html += '<div style="padding: 18px; text-align: center; color: var(--text-muted);">לא נמצאו תחליפים התואמים לסינון זה.</div>';
+        }
+      }
+
+      if (!subSheetContext.aiResult && !subSheetContext.aiLoading && !subSheetContext.aiError) {
         html += `
           <div style="text-align: center; margin-top: 8px;">
             <button type="button" class="cooking-now-btn" onclick="triggerAiSubstitutesSearch()">✨ חפש תחליפים נוספים עם AI</button>
@@ -17889,6 +18118,7 @@
       if (!subSheetContext || !window.__ingredientSubsApi) return;
       subSheetContext.aiLoading = true;
       subSheetContext.aiError = '';
+      subSheetContext.aiErrorCode = '';
       renderSubstitutionSheet();
 
       const res = await window.__ingredientSubsApi.fetchAiSubstitutes({
@@ -17896,7 +18126,8 @@
         amount: subSheetContext.amount,
         unit: subSheetContext.unit,
         recipeTitle: subSheetContext.recipeTitle,
-        recipeKosher: subSheetContext.recipeKosher
+        recipeKosher: subSheetContext.recipeKosher,
+        activeFilter: subSheetContext.activeTag
       });
 
       if (!subSheetContext) return;
@@ -17905,13 +18136,14 @@
         subSheetContext.aiResult = res;
       } else {
         subSheetContext.aiError = (res && res.errorHebrew) || 'לא נמצאו תחליפים.';
+        subSheetContext.aiErrorCode = (res && res.errorCode) || '';
       }
       renderSubstitutionSheet();
     }
 
     function applySubstitutionChoice(subIndex) {
       if (!subSheetContext || !window.__cookingTrayApi) return;
-      const list = getActiveSubstitutesList();
+      const list = getDisplayedSubstitutesList();
       const chosen = list[subIndex];
       if (!chosen) return;
 
@@ -17934,7 +18166,7 @@
 
     function addSubstitutionToShoppingList(subIndex) {
       if (!subSheetContext) return;
-      const list = getActiveSubstitutesList();
+      const list = getDisplayedSubstitutesList();
       const chosen = list[subIndex];
       if (!chosen) return;
 

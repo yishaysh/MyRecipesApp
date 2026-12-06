@@ -1,29 +1,28 @@
 /**
  * Ingredient Substitution Engine
  * Standalone, zero-dependency ESM module for Hebrew ingredient normalization,
- * clean fraction formatting, static culinary substitutions, kosher conflict detection,
- * and AI-backed fallback with localStorage caching.
+ * clean fraction formatting, static culinary substitutions, category fallbacks,
+ * kosher conflict detection, and AI-backed fallback with localStorage caching.
  */
 
-export const SUBSTITUTION_TAG_LABELS = {
-  closest: 'הכי קרוב בטעם',
-  healthy: 'בריא יותר',
-  gf: 'ללא גלוטן',
-  df: 'ללא חלב',
-  vegan: 'טבעוני',
-};
+import {
+  SUBSTITUTION_TAG_LABELS,
+  KOSHER_LABELS,
+  STATIC_SUBSTITUTIONS,
+  CATEGORY_FALLBACKS,
+} from './ingredient-substitutions-data.js';
 
-export const KOSHER_LABELS = {
-  dairy: 'חלבי',
-  meat: 'בשרי',
-  parve: 'פרווה',
-  unsure: 'לא בטוח',
-  unknown: 'לא ידוע',
+export {
+  SUBSTITUTION_TAG_LABELS,
+  KOSHER_LABELS,
+  STATIC_SUBSTITUTIONS,
+  CATEGORY_FALLBACKS,
 };
 
 export const AI_CACHE_STORAGE_KEY = 'myrecipes_sub_ai_cache_v1';
 const AI_CACHE_MAX_ENTRIES = 120;
 const AI_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const AI_FETCH_TIMEOUT_MS = 16000;
 
 const NIQQUD_REGEX = /[\u0591-\u05C7]/g;
 const PARENTHETICAL_REGEX = /\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g;
@@ -36,31 +35,67 @@ const LEADING_UNITS = new Set([
   'גרם', 'גר', 'קג', 'קילו', 'קילוגרם', 'מל', 'ליטר', 'ליטרים',
   'יחידה', 'יחידות', 'יח', 'חבילה', 'חבילות', 'חב', 'קורט', 'חופן',
   'פרוסה', 'פרוסות', 'קופסה', 'קופסא', 'מיכל', 'מיכלים', 'גביע', 'גביעים',
-  'שקית', 'שקיות', 'בקבוק', 'כמות', 'של',
+  'שקית', 'שקיות', 'בקבוק', 'כמות', 'של', 'שן', 'שיני', 'גבעול', 'גבעולי',
+  'ענף', 'ענפי', 'פחית', 'פחיות', 'קוביות', 'קובייה', 'ראש', 'ראשי',
 ]);
 
 const PREP_NOISE_WORDS = new Set([
   'רכה', 'רך', 'מומסת', 'מומס', 'מלוחה', 'מלוח', 'מתוקה', 'קרה', 'קר',
-  'חם', 'חמה', 'פושר', 'פושרת', 'טרי', 'טרייה', 'טריים', 'סחוט', 'סחוטה',
-  'מגורד', 'מגורדת', 'קצוץ', 'קצוצה', 'גדול', 'גדולה', 'גדולות', 'גדולים',
-  'קטן', 'קטנה', 'קטנות', 'קטנים', 'בינוני', 'בינונית', 'בינוניים',
-  'בטמפרטורת', 'החדר', 'חדר', 'ללא', 'מלח', 'כתית', 'מעולה', 'דק', 'דקה',
-  'מגורען', 'טבעי', 'טבעית', 'גולמית', 'גולמי', 'יבש', 'יבשה', 'יבשים',
-  'טריים', 'מוקצפת', 'להקצפה', 'לבישול', 'לאפייה', 'לאפיה', 'לטיגון',
+  'חם', 'חמה', 'פושר', 'פושרת', 'טרי', 'טרייה', 'טריים', 'טריות', 'סחוט', 'סחוטה',
+  'מגורד', 'מגורדת', 'מגורדים', 'מגורדות', 'קצוץ', 'קצוצה', 'קצוצים', 'קצוצות',
+  'גדול', 'גדולה', 'גדולות', 'גדולים', 'קטן', 'קטנה', 'קטנות', 'קטנים',
+  'בינוני', 'בינונית', 'בינוניים', 'בינוניות', 'בטמפרטורת', 'החדר', 'חדר',
+  'ללא', 'מלח', 'כתית', 'מעולה', 'דק', 'דקה', 'דקים', 'דקות', 'גס', 'גסה', 'גסים', 'גסות',
+  'מגורען', 'טבעי', 'טבעית', 'גולמית', 'גולמי', 'יבש', 'יבשה', 'יבשים', 'יבשות',
+  'גרוס', 'גרוסה', 'גרוסים', 'גרוסות', 'מבושל', 'מבושלת', 'מבושלים', 'מבושלות',
+  'פרוס', 'פרוסה', 'פרוסים', 'פרוסות', 'שלם', 'שלמה', 'שלמים', 'שלמות',
+  'קלוי', 'קלויה', 'קלויים', 'קלויות', 'טחון', 'טחונה', 'טחונים', 'טחונות',
+  'קלוף', 'קלופה', 'קלופים', 'קלופות', 'מושרה', 'מושרים', 'מקורר', 'מקוררת',
+  'מסונן', 'מסוננת', 'מוקצפת', 'להקצפה', 'לבישול', 'לאפייה', 'לאפיה', 'לטיגון',
 ]);
 
-// Ordered multi-word / synonym mappings checked before generic stripping
+// Words starting with 'ה' as part of their root (must not strip leading 'ה')
+const HE_PREFIX_ALLOWLIST = new Set(['הל', 'הודו', 'היביסקוס', 'המבורגר', 'הולנדי', 'הודי']);
+
+function basicClean(str) {
+  return String(str || '')
+    .replace(NIQQUD_REGEX, '')
+    .replace(QUOTES_REGEX, '')
+    .replace(PUNCTUATION_REGEX, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+// Build fast synonym/key lookup index from STATIC_SUBSTITUTIONS
+const SYNONYM_INDEX = new Map();
+for (const [canonicalKey, entry] of Object.entries(STATIC_SUBSTITUTIONS)) {
+  const cleanedKey = basicClean(canonicalKey);
+  if (cleanedKey) {
+    SYNONYM_INDEX.set(cleanedKey, canonicalKey);
+  }
+  if (entry && Array.isArray(entry.synonyms)) {
+    for (const syn of entry.synonyms) {
+      const cleanedSyn = basicClean(syn);
+      if (cleanedSyn && !SYNONYM_INDEX.has(cleanedSyn)) {
+        SYNONYM_INDEX.set(cleanedSyn, canonicalKey);
+      }
+    }
+  }
+}
+
+// Ordered multi-word / domain rules checked when direct lookup doesn't hit
 const EXACT_SYNONYM_RULES = [
   [/^(?:חמאה|חמאת)\b.*(?:רכה|מלוחה|מומסת|ללא מלח|רגילה)?$/, 'חמאה'],
   [/^שמנת\s+(?:מתוקה\s+)?להקצפה$/, 'שמנת מתוקה'],
-  [/^שמנת\s+(?:מתוקה\s+)?לבישול$/, 'שמנת מתוקה'],
+  [/^שמנת\s+(?:מתוקה\s+)?לבישול$/, 'שמנת לבישול'],
   [/^שמנת\s+מתוקה.*$/, 'שמנת מתוקה'],
   [/^שמנת\s+חמוצה.*$/, 'שמנת חמוצה'],
   [/^(?:גבינת\s+שמנת|שמנת\s+גבינה|גבינה\s+שמנה|פילדלפיה|נפוליאון).*$/, 'גבינת שמנת'],
   [/^(?:רוויון|ריוויון|באטרמילק).*$/, 'רוויון'],
   [/^(?:סוכר\s+חום|סוכר\s+דמררה|דמררה).*$/, 'סוכר חום'],
   [/^(?:סוכר\s+לבן|סוכר\s+דק|סוכר\s+מגורען|סוכר\s+קנים)$/, 'סוכר'],
-  [/^(?:קמח\s+לבן|קמח\s+חיטה|קמח\s+רב\s+תכליתי|קמח\s+תופח|קמח\s+רגיל|קמח\s+כוסמין\s+לבן)$/, 'קמח'],
+  [/^(?:קמח\s+לבן|קמח\s+חיטה|קמח\s+רב\s+תכליתי|קמח\s+רגיל)$/, 'קמח'],
   [/^אבקת\s+אפי[יה]ה?$/, 'אבקת אפייה'],
   [/^(?:אבקת\s+)?סודה\s+לשתי[יה]ה?$/, 'סודה לשתייה'],
   [/^(?:שמרים\s+יבשים|שמרים\s+טריים|שמרים\s+אינסטנט|שמרית)$/, 'שמרים'],
@@ -68,22 +103,22 @@ const EXACT_SYNONYM_RULES = [
   [/^שמן\s+(?:קנולה|חמניות|תירס|צמחי|סויה|זרעי\s+ענבים)$/, 'שמן'],
   [/^(?:פירורי\s+לחם|פרורי\s+לחם|פנקו).*$/, 'פירורי לחם'],
   [/^(?:מיץ\s+לימון|מיץ\s+מלימון).*$/, 'מיץ לימון'],
-  [/^חומץ.*$/, 'חומץ'],
   [/^יין\s+לבן.*$/, 'יין לבן'],
   [/^יין\s+אדום.*$/, 'יין אדום'],
   [/^טחינה.*$/, 'טחינה'],
   [/^(?:יוגורט|יוגורטים|אשל|גיל|לבן).*$/, 'יוגורט'],
   [/^(?:קורנפלור|עמילן\s+תירס)$/, 'קורנפלור'],
   [/^דבש.*$/, 'דבש'],
-  [/^(?:ביצה|ביצים|ביצת|חלמון|חלבון\s+ביצה).*$/, 'ביצה'],
   [/^חלב\s+(?:פרה|רגיל|טרי|3%|1%|דל\s+שומן)$/, 'חלב'],
 ];
 
 const SINGLE_WORD_SYNONYMS = {
   ביצים: 'ביצה',
   ביצת: 'ביצה',
-  חלמונים: 'ביצה',
-  חלבונים: 'ביצה',
+  חלמונים: 'חלמון ביצה',
+  חלמון: 'חלמון ביצה',
+  חלבונים: 'חלבון ביצה',
+  חלבון: 'חלבון ביצה',
   שמרים: 'שמרים',
   קמחים: 'קמח',
   סוכרים: 'סוכר',
@@ -91,13 +126,49 @@ const SINGLE_WORD_SYNONYMS = {
   חמאות: 'חמאה',
   יוגורטים: 'יוגורט',
   דבשים: 'דבש',
-  פרורי: 'פירורי',
   ריוויון: 'רוויון',
+  עגבניות: 'עגבנייה',
+  עגבניה: 'עגבנייה',
+  בצלים: 'בצל לבן',
+  בצל: 'בצל לבן',
+  גזרים: 'גזר',
+  בטטות: 'בטטה',
+  קישואים: 'קישוא',
+  חצילים: 'חציל',
+  אפונים: 'אפונה',
+  גמבה: 'פלפל אדום',
+  שקדים: 'שקדים',
+  צנוברים: 'צנוברים',
+  מאש: 'שעועית מש',
+  מש: 'שעועית מש',
 };
+
+function stripHeDefinitePrefix(tokens) {
+  return tokens.map((tok) => {
+    if (tok.length > 3 && tok.startsWith('ה') && !HE_PREFIX_ALLOWLIST.has(tok)) {
+      return tok.slice(1);
+    }
+    return tok;
+  });
+}
+
+function lookupCandidate(str) {
+  if (!str) return null;
+  if (SYNONYM_INDEX.has(str)) {
+    return SYNONYM_INDEX.get(str);
+  }
+  for (const [pattern, canonical] of EXACT_SYNONYM_RULES) {
+    if (pattern.test(str)) {
+      return canonical;
+    }
+  }
+  return null;
+}
 
 /**
  * Normalizes a Hebrew ingredient name by stripping nikud, punctuation,
- * quantities, units, preparation adjectives, and mapping common synonyms/plurals.
+ * quantities, units, definite 'ה' prefixes, preparation adjectives,
+ * and mapping common synonyms/plurals to canonical STATIC_SUBSTITUTIONS keys.
  */
 export function normalizeHebrewIngredientName(raw) {
   if (typeof raw !== 'string') return '';
@@ -120,24 +191,25 @@ export function normalizeHebrewIngredientName(raw) {
   }
   text = tokens.join(' ');
 
-  // Check exact multi-word / domain rules first
-  for (const [pattern, canonical] of EXACT_SYNONYM_RULES) {
-    if (pattern.test(text)) {
-      return canonical;
-    }
-  }
+  // 1. Direct lookup before stripping prep words (preserves keys like "כוסברה טחונה", "פלפל חריף", "אפונה יבשה")
+  const directHit = lookupCandidate(text);
+  if (directHit) return directHit;
 
-  // Strip trailing/extra preparation noise words while preserving at least 1 token
-  const filtered = tokens.filter((tok) => !PREP_NOISE_WORDS.has(tok) && !LEADING_UNITS.has(tok));
-  const candidateTokens = filtered.length > 0 ? filtered : tokens;
+  // 2. Strip definite 'ה' prefix (e.g., "העדשים האדומות" -> "עדשים אדומות") and re-check
+  const noHeTokens = stripHeDefinitePrefix(tokens);
+  const noHeText = noHeTokens.join(' ');
+  const noHeHit = lookupCandidate(noHeText);
+  if (noHeHit) return noHeHit;
+
+  // 3. Strip preparation noise words while preserving at least 1 token
+  const filtered = noHeTokens.filter((tok) => !PREP_NOISE_WORDS.has(tok) && !LEADING_UNITS.has(tok));
+  const candidateTokens = filtered.length > 0 ? filtered : noHeTokens;
   const candidate = candidateTokens.join(' ');
 
-  for (const [pattern, canonical] of EXACT_SYNONYM_RULES) {
-    if (pattern.test(candidate)) {
-      return canonical;
-    }
-  }
+  const candidateHit = lookupCandidate(candidate);
+  if (candidateHit) return candidateHit;
 
+  // 4. Single-word plural/synonym fallback
   if (candidateTokens.length === 1 && SINGLE_WORD_SYNONYMS[candidateTokens[0]]) {
     return SINGLE_WORD_SYNONYMS[candidateTokens[0]];
   }
@@ -220,7 +292,6 @@ export function computeSubstituteAmount(baseAmount, baseUnit, ratioSpec) {
   const hasAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
   const cleanUnit = typeof baseUnit === 'string' ? baseUnit.trim() : '';
 
-  // Static substitute object or array of components
   const components = Array.isArray(ratioSpec)
     ? ratioSpec
     : Array.isArray(ratioSpec.components)
@@ -234,11 +305,9 @@ export function computeSubstituteAmount(baseAmount, baseUnit, ratioSpec) {
 
     const parts = [];
     for (const comp of components) {
-      // Determine effective unit & multiplier
       let rawQty = parsedAmount * (comp.multiplier ?? 1);
       let targetUnit = comp.unit || cleanUnit;
 
-      // If base unit is weight (גרם) and component defines per100g or uses baseUnit directly
       if (comp.unit && cleanUnit && (cleanUnit === 'גרם' || cleanUnit === 'גר') && comp.perGramMultiplier) {
         rawQty = parsedAmount * comp.perGramMultiplier;
         targetUnit = comp.perGramUnit || comp.unit;
@@ -261,7 +330,6 @@ export function computeSubstituteAmount(baseAmount, baseUnit, ratioSpec) {
     return ratioSpec.fallbackRatioText || ratioSpec.ratio || '';
   }
 
-  // AI substitute object with optional ratioMultiplier + unitHint
   if (hasAmount && typeof ratioSpec.ratioMultiplier === 'number' && Number.isFinite(ratioSpec.ratioMultiplier) && ratioSpec.ratioMultiplier > 0) {
     const rawQty = parsedAmount * ratioSpec.ratioMultiplier;
     const qtyStr = formatCleanQuantity(rawQty);
@@ -275,675 +343,85 @@ export function computeSubstituteAmount(baseAmount, baseUnit, ratioSpec) {
   return ratioSpec.ratio || ratioSpec.fallbackRatioText || '';
 }
 
-/**
- * Static Substitution Table covering 24 common Hebrew baking & cooking staples.
- * Up to 3 substitutes per ingredient.
- */
-export const STATIC_SUBSTITUTIONS = {
-  ביצה: [
-    {
-      name: 'רסק תפוחים לא ממותק',
-      components: [{ ingredient: 'רסק תפוחים', multiplier: 3, unit: 'כפות' }],
-      fallbackRatioText: '3 כפות רסק תפוחים לכל ביצה',
-      tags: ['vegan', 'df', 'healthy'],
-      note: 'מתאים לעוגות בחושות ומאפינס; מוסיף לחות קלה ורכות.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'זרעי פשתן טחונים + מים',
-      components: [
-        { ingredient: 'זרעי פשתן טחונים', multiplier: 1, unit: 'כף' },
-        { ingredient: 'מים', multiplier: 3, unit: 'כפות' },
-      ],
-      fallbackRatioText: '1 כף פשתן טחון + 3 כפות מים לכל ביצה (להמתין 5 דקות)',
-      tags: ['vegan', 'df', 'gf', 'healthy'],
-      note: 'תחליף קושר מצוין לעוגיות ולחמים; משאיר מעט טעם אגוזי.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'בננה בשלה מעוכה',
-      components: [{ ingredient: 'בננה בשלה מעוכה', multiplier: 0.5, unit: 'יחידה' }],
-      fallbackRatioText: '½ בננה בשלה מעוכה לכל ביצה',
-      tags: ['vegan', 'df', 'gf', 'closest'],
-      note: 'מוסיפה מתיקות טבעית וטעם עדין של בננה; מתאים לפנקייקים ועוגות.',
-      kosherCategory: 'parve',
-    },
-  ],
-  חמאה: [
-    {
-      name: 'שמן קוקוס מוצק/מומס',
-      components: [{ ingredient: 'שמן קוקוס', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1 (אותה כמות כמו חמאה)',
-      tags: ['df', 'vegan', 'closest'],
-      note: 'מעניק פריכות טובה בבצקים; שמן קוקוס מזוכך נטול טעם לוואי.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'שמן זית עדין / שמן צמחי',
-      components: [{ ingredient: 'שמן', multiplier: 0.75 }],
-      fallbackRatioText: '¾ מכמות החמאה',
-      tags: ['df', 'vegan', 'healthy'],
-      note: 'בעוגות בחושות יוצר מרקם לח יותר; לא מתאים לבצק פריך הדורש חמאה קרה.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'נטורינה / מרגרינה לאפייה',
-      components: [{ ingredient: 'נטורינה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan'],
-      note: 'תחליף פרווה ישיר לבצק פריך, שמרים וקרמים.',
-      kosherCategory: 'parve',
-    },
-  ],
-  חלב: [
-    {
-      name: 'חלב שקדים / שיבולת שועל',
-      components: [{ ingredient: 'משקה שקדים / שיבולת שועל', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan', 'closest'],
-      note: 'משקה שיבולת שועל נותן סמיכות ומתיקות טבעית הקרובה לחלב רגיל.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'חלב סויה לא ממותק',
-      components: [{ ingredient: 'משקה סויה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan', 'gf'],
-      note: 'עשיר בחלבון ומתנהג כמו חלב פרה באפייה וברטבים.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'מים + חמאה מומסת',
-      components: [
-        { ingredient: 'מים', multiplier: 1 },
-        { ingredient: 'חמאה מומסת', multiplier: 0.125 },
-      ],
-      fallbackRatioText: '1 כוס מים + 2 כפות חמאה לכל כוס חלב',
-      tags: ['closest'],
-      note: 'פתרון זמין כשנגמר החלב; שומר על השומן הדרוש לבצק.',
-      kosherCategory: 'dairy',
-    },
-  ],
-  'שמנת מתוקה': [
-    {
-      name: 'חלב + חמאה מומסת',
-      components: [
-        { ingredient: 'חלב', multiplier: 0.75 },
-        { ingredient: 'חמאה מומסת', multiplier: 0.25 },
-      ],
-      fallbackRatioText: '¾ כוס חלב + ¼ כוס חמאה מומסת לכל כוס שמנת',
-      tags: ['closest'],
-      note: 'מתאים לבישול, פסטה ואפייה; אינו מתאים להקצפה לקצפת.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'קרם קוקוס (אחוז שומן גבוה)',
-      components: [{ ingredient: 'קרם קוקוס', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan', 'gf'],
-      note: 'ניתן להקציף לאחר קירור של לילה במקרר; מוסיף ארומה עדינה של קוקוס.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'שמנת צמחית לבישול / להקצפה',
-      components: [{ ingredient: 'שמנת צמחית', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan'],
-      note: 'פתרון פרווה ישיר לקינוחים ורטבים חמים.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'שמנת חמוצה': [
-    {
-      name: 'יוגורט יווני טבעי',
-      components: [{ ingredient: 'יוגורט יווני', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest', 'healthy'],
-      note: 'מעניק חמיצות ומרקם סמיך דומה עם פחות שומן.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'רוויון',
-      components: [{ ingredient: 'רוויון', multiplier: 0.75 }],
-      fallbackRatioText: '¾ מכמות השמנת החמוצה',
-      tags: ['healthy'],
-      note: 'דליל יותר משמנת, לכן מפחיתים מעט את הכמות בעוגות בחושות.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'קרם קוקוס + מיץ לימון',
-      components: [
-        { ingredient: 'קרם קוקוס', multiplier: 1 },
-        { ingredient: 'מיץ לימון', multiplier: 0.0625 },
-      ],
-      fallbackRatioText: '1 כוס קרם קוקוס + 1 כף מיץ לימון לכל כוס שמנת',
-      tags: ['df', 'vegan', 'gf'],
-      note: 'הלימון מעניק את החמיצות האופיינית בגרסה פרווה.',
-      kosherCategory: 'parve',
-    },
-  ],
-  רוויון: [
-    {
-      name: 'חלב + מיץ לימון / חומץ',
-      components: [
-        { ingredient: 'חלב', multiplier: 1 },
-        { ingredient: 'מיץ לימון', multiplier: 0.0625 },
-      ],
-      fallbackRatioText: '1 כוס חלב + 1 כף מיץ לימון (להמתין 5 דקות)',
-      tags: ['closest'],
-      note: 'התחליף הקלאסי שמחקה במדויק את החומציות של הרוויון באפייה.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'יוגורט מדולל במים/חלב',
-      components: [
-        { ingredient: 'יוגורט', multiplier: 0.75 },
-        { ingredient: 'מים', multiplier: 0.25 },
-      ],
-      fallbackRatioText: '¾ כוס יוגורט + ¼ כוס מים לכל כוס רוויון',
-      tags: ['healthy'],
-      note: 'יוצר מרקם רך ואוורירי בפנקייקים ועוגות.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'חלב סויה + מיץ לימון',
-      components: [
-        { ingredient: 'משקה סויה', multiplier: 1 },
-        { ingredient: 'מיץ לימון', multiplier: 0.0625 },
-      ],
-      fallbackRatioText: '1 כוס חלב סויה + 1 כף מיץ לימון',
-      tags: ['df', 'vegan'],
-      note: 'חלב סויה מתגבש מעט עם הלימון בדיוק כמו רוויון אמיתי.',
-      kosherCategory: 'parve',
-    },
-  ],
-  סוכר: [
-    {
-      name: 'סוכר חום',
-      components: [{ ingredient: 'סוכר חום', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest'],
-      note: 'יוצר עוגיות רכות ולחות יותר עם גוון קרמלי קל.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'דבש / מייפל טבעי',
-      components: [{ ingredient: 'דבש / סירופ מייפל', multiplier: 0.75 }],
-      fallbackRatioText: '¾ מכמות הסוכר (ולהפחית מעט נוזלים)',
-      tags: ['healthy', 'gf'],
-      note: 'מתוק יותר מסוכר; כדאי להנמיך את חום התנור ב-10 מעלות למניעת השחמת יתר.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'סוכר קוקוס',
-      components: [{ ingredient: 'סוכר קוקוס', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['healthy', 'vegan', 'gf'],
-      note: 'בעל אינדקס גליקמי נמוך יותר וטעם עדין של קרמל.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'סוכר חום': [
-    {
-      name: 'סוכר לבן + סילאן / מולסה',
-      components: [
-        { ingredient: 'סוכר לבן', multiplier: 1 },
-        { ingredient: 'סילאן', multiplier: 0.0625 },
-      ],
-      fallbackRatioText: '1 כוס סוכר לבן + 1 כף סילאן לכל כוס סוכר חום',
-      tags: ['closest'],
-      note: 'משחזר את הלחות והטעם העמוק של סוכר חום כהה.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'סוכר קוקוס',
-      components: [{ ingredient: 'סוכר קוקוס', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['healthy', 'vegan'],
-      note: 'דומה מאוד בצבע ובטעם הקרמלי.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'סוכר לבן',
-      components: [{ ingredient: 'סוכר לבן', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan'],
-      note: 'המאפה יצא בהיר יותר ומעט פחות לח ופאדג׳י.',
-      kosherCategory: 'parve',
-    },
-  ],
-  קמח: [
-    {
-      name: 'קמח כוסמין לבן/מלא',
-      components: [{ ingredient: 'קמח כוסמין', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest', 'healthy'],
-      note: 'כוסמין לבן זהה כמעט לחלוטין לקמח לבן; בכוסמין מלא מומלץ להוסיף כף נוזלים לכוס.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'קמח שיבולת שועל טחון דק',
-      components: [{ ingredient: 'קמח שיבולת שועל', multiplier: 1.1 }],
-      fallbackRatioText: '1 כוס + 1–2 כפות לכל כוס קמח',
-      tags: ['healthy', 'gf'],
-      note: 'מתאים לעוגות בחושות ופנקייקים; מעניק מרקם רך ומשביע.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'תערובת קמח ללא גלוטן (1:1)',
-      components: [{ ingredient: 'קמח ללא גלוטן', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['gf', 'closest'],
-      note: 'לוודא שהתערובת מכילה קסנטן גאם ליציבות הבצק.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'אבקת אפייה': [
-    {
-      name: 'סודה לשתייה + מיץ לימון / חומץ',
-      components: [
-        { ingredient: 'סודה לשתייה', multiplier: 0.25 },
-        { ingredient: 'מיץ לימון', multiplier: 0.5 },
-      ],
-      fallbackRatioText: '¼ כפית סודה לשתייה + ½ כפית מיץ לימון לכל כפית אבקת אפייה',
-      tags: ['closest', 'gf'],
-      note: 'יש לאפות מיד לאחר הערבוב כי התגובה הכימית מתחילה מיידית.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'סודה לשתייה + יוגורט/רוויון',
-      components: [{ ingredient: 'סודה לשתייה', multiplier: 0.25 }],
-      fallbackRatioText: '¼ כפית סודה לשתייה (אם יש במתכון יוגורט או רוויון)',
-      tags: ['closest'],
-      note: 'עובד רק כשיש מרכיב חומצי בבלילה.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'החלפה לקמח תופח',
-      components: [],
-      fallbackRatioText: 'המרה לקמח תופח במקום קמח רגיל + אבקת אפייה',
-      tags: ['closest'],
-      note: 'קמח תופח כבר מכיל ככפית אבקת אפייה לכל כוס קמח.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'סודה לשתייה': [
-    {
-      name: 'אבקת אפייה',
-      components: [{ ingredient: 'אבקת אפייה', multiplier: 3 }],
-      fallbackRatioText: 'פי 3 כמות אבקת אפייה (3 כפיות במקום כפית סודה)',
-      tags: ['closest'],
-      note: 'עובד היטב בעוגות בחושות; עשוי להיות מעט פחות פריך בעוגיות.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'חלבון ביצה מוקצף',
-      components: [{ ingredient: 'חלבון ביצה מוקצף', multiplier: 1, unit: 'יחידה' }],
-      fallbackRatioText: 'חלבון מוקצף להעלאת אווריריות הבלילה',
-      tags: ['gf', 'df'],
-      note: 'מוסיף אווריריות מכנית ללא צורך בחומר התפחה כימי.',
-      kosherCategory: 'parve',
-    },
-  ],
-  שמרים: [
-    {
-      name: 'אבקת אפייה (להתפחה מהירה)',
-      components: [{ ingredient: 'אבקת אפייה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1 במשקל/נפח (ללחמים מהירים)',
-      tags: ['closest'],
-      note: 'חוסך זמן התפחה; המרקם יהיה צפוף יותר ודומה ללחם סודה.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'שמרים טריים ↔ יבשים',
-      components: [{ ingredient: 'שמרים טריים (במקום יבשים: פי 3)', multiplier: 3 }],
-      fallbackRatioText: '1 כף שמרים יבשים (10 גרם) = 30 גרם שמרים טריים',
-      tags: ['closest', 'vegan'],
-      note: 'אם מחליפים מטריים ליבשים, מחלקים את הכמות ב-3.',
-      kosherCategory: 'parve',
-    },
-  ],
-  דבש: [
-    {
-      name: 'סילאן טבעי',
-      components: [{ ingredient: 'סילאן', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan', 'closest'],
-      note: 'תחליף טבעוני מצוין עם צבע עמוק ומתיקות מאוזנת.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'סירופ מייפל טבעי',
-      components: [{ ingredient: 'סירופ מייפל', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan', 'healthy'],
-      note: 'דליל מעט מדבש ובעל ארומה ייחודית.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'סירופ אגבה',
-      components: [{ ingredient: 'סירופ אגבה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan'],
-      note: 'טעם נייטרלי יותר מסילאן; מתאים במיוחד למשקאות ורטבים.',
-      kosherCategory: 'parve',
-    },
-  ],
-  שמן: [
-    {
-      name: 'חמאה מומסת',
-      components: [{ ingredient: 'חמאה מומסת', multiplier: 1.25 }],
-      fallbackRatioText: '1¼ מכמות השמן (כ-25% יותר)',
-      tags: ['closest'],
-      note: 'חמאה מכילה כ-20% מים, לכן מוסיפים מעט יותר; משדרג טעם בעוגות.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'רסק תפוחים (לעוגות)',
-      components: [{ ingredient: 'רסק תפוחים', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1 (או החלפת חצי מהכמות)',
-      tags: ['healthy', 'vegan', 'df'],
-      note: 'מפחית שומן וקלוריות משמעותית ושומר על עוגה לחה.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'שמן קוקוס מומס',
-      components: [{ ingredient: 'שמן קוקוס מומס', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan', 'df'],
-      note: 'מתקשה בקירור, מתאים במיוחד לקינוחים ועוגיות.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'שמן זית': [
-    {
-      name: 'שמן אבוקדו',
-      components: [{ ingredient: 'שמן אבוקדו', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['healthy', 'closest', 'vegan'],
-      note: 'עמיד בחום גבוה ובעל פרופיל שומנים בריא וטעם עדין.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'שמן קנולה / חמניות',
-      components: [{ ingredient: 'שמן צמחי', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan', 'df'],
-      note: 'טעם נייטרלי לחלוטין לטיגון, צלייה ואפייה.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'חמאה מומסת (לצלייה/הקפצה)',
-      components: [{ ingredient: 'חמאה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest'],
-      note: 'מוסיף טעם עשיר לירקות ופסטות; להקפיד לא לשרוף בחום גבוה מדי.',
-      kosherCategory: 'dairy',
-    },
-  ],
-  'פירורי לחם': [
-    {
-      name: 'שיבולת שועל דקה / טחונה גס',
-      components: [{ ingredient: 'שיבולת שועל דקה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['healthy', 'gf'],
-      note: 'מצוין לקציצות או ציפוי אפוי (לוודא שיבולת שועל ללא גלוטן במידת הצורך).',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'קמח שקדים / אגוזים טחונים',
-      components: [{ ingredient: 'קמח שקדים', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['gf', 'healthy', 'vegan'],
-      note: 'יוצר ציפוי פריך ועשיר בטעם ללא גלוטן.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'קורנפלקס מרוסק (לא ממותק)',
-      components: [{ ingredient: 'קורנפלקס מרוסק', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest'],
-      note: 'נותן קריספיות מעולה לשניצלים ולמאפים מלוחים.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'מיץ לימון': [
-    {
-      name: 'חומץ תפוחים / חומץ לבן',
-      components: [{ ingredient: 'חומץ תפוחים', multiplier: 0.5 }],
-      fallbackRatioText: 'חצי מכמות מיץ הלימון',
-      tags: ['closest', 'vegan'],
-      note: 'חומצי יותר מלימון, לכן מתחילים בחצי כמות.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'מיץ ליים',
-      components: [{ ingredient: 'מיץ ליים', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest', 'vegan', 'gf'],
-      note: 'תחליף כמעט זהה ברמת החמיצות והרעננות.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'יין לבן יבש (בבישול)',
-      components: [{ ingredient: 'יין לבן יבש', multiplier: 2 }],
-      fallbackRatioText: 'פי 2 כמות (ברטבים מבושלים)',
-      tags: ['vegan'],
-      note: 'מעניק חמיצות עדינה ועומק טעם לרטבים.',
-      kosherCategory: 'parve',
-    },
-  ],
-  חומץ: [
-    {
-      name: 'מיץ לימון טרי',
-      components: [{ ingredient: 'מיץ לימון', multiplier: 2 }],
-      fallbackRatioText: 'פי 2 כמות מיץ לימון',
-      tags: ['closest', 'healthy', 'vegan'],
-      note: 'מרענן מאוד בסלטים ומרינדות; בשימוש עם סודה לשתייה עובד מצוין.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'מיץ ליים',
-      components: [{ ingredient: 'מיץ ליים', multiplier: 2 }],
-      fallbackRatioText: 'פי 2 כמות מיץ ליים',
-      tags: ['vegan', 'gf'],
-      note: 'מתאים במיוחד למטבח אסייתי ומקסיקני.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'יין לבן יבש (בבישול)',
-      components: [{ ingredient: 'יין לבן', multiplier: 2 }],
-      fallbackRatioText: 'פי 2 כמות',
-      tags: ['vegan'],
-      note: 'עדין יותר מחומץ; מתאים להקפצות ורטבים.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'יין לבן': [
-    {
-      name: 'ציר ירקות / עוף + מיץ לימון',
-      components: [
-        { ingredient: 'ציר ירקות', multiplier: 1 },
-        { ingredient: 'מיץ לימון', multiplier: 0.0625 },
-      ],
-      fallbackRatioText: 'יחס 1:1 ציר + כף מיץ לימון לכל כוס',
-      tags: ['closest', 'healthy'],
-      note: 'ללא אלכוהול; הלימון מדמה את החמיצות של היין.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'מיץ תפוחים טבעי + מעט חומץ',
-      components: [
-        { ingredient: 'מיץ תפוחים', multiplier: 1 },
-        { ingredient: 'חומץ תפוחים', multiplier: 0.05 },
-      ],
-      fallbackRatioText: '1 כוס מיץ תפוחים + כפית חומץ',
-      tags: ['vegan', 'gf'],
-      note: 'מוסיף מתיקות עדינה לצד חמיצות מאוזנת.',
-      kosherCategory: 'parve',
-    },
-  ],
-  'יין אדום': [
-    {
-      name: 'ציר בקר / ירקות + חומץ בלסמי',
-      components: [
-        { ingredient: 'ציר ירקות / בקר', multiplier: 1 },
-        { ingredient: 'חומץ בלסמי', multiplier: 0.0625 },
-      ],
-      fallbackRatioText: 'יחס 1:1 ציר + כף חומץ בלסמי לכל כוס',
-      tags: ['closest'],
-      note: 'מעניק צבע עמוק וחמיצות ללא אלכוהול.',
-      kosherCategory: 'unsure',
-    },
-    {
-      name: 'מיץ רימונים / ענבים ללא סוכר',
-      components: [{ ingredient: 'מיץ רימונים טבעי', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan', 'gf'],
-      note: 'מצוין לתבשילי קדירה וצלי; ניתן להוסיף כפית חומץ לאיזון מתיקות.',
-      kosherCategory: 'parve',
-    },
-  ],
-  טחינה: [
-    {
-      name: 'חמאת שקדים / קשיו טבעית',
-      components: [{ ingredient: 'חמאת שקדים', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest', 'vegan', 'gf', 'healthy'],
-      note: 'מרקם קרמי דומה וטעם עדין ומעט מתקתק יותר (מעולה בקינוחים).',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'חמאת בוטנים טבעית',
-      components: [{ ingredient: 'חמאת בוטנים טבעית', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['vegan', 'gf'],
-      note: 'מתאים לרטבים אסייתיים ולמאפים מתוקים; טעם בוטנים מורגש.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'יוגורט יווני (לרטבים מלוחים)',
-      components: [{ ingredient: 'יוגורט יווני', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['healthy'],
-      note: 'למטבלים וסלטים קלים יותר עם פחות קלוריות.',
-      kosherCategory: 'dairy',
-    },
-  ],
-  יוגורט: [
-    {
-      name: 'שמנת חמוצה',
-      components: [{ ingredient: 'שמנת חמוצה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest'],
-      note: 'עשיר ושומני יותר מיוגורט; מעולה לעוגות ולמטבלים.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'יוגורט קוקוס / סויה טבעי',
-      components: [{ ingredient: 'יוגורט סויה / קוקוס', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan', 'gf'],
-      note: 'תחליף פרווה ישיר לאפייה ולקערות בוקר.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'רוויון',
-      components: [{ ingredient: 'רוויון', multiplier: 0.75 }],
-      fallbackRatioText: '¾ מכמות היוגורט',
-      tags: ['healthy'],
-      note: 'דליל יותר, לכן מומלץ להפחית מעט מהכמות בבלילות.',
-      kosherCategory: 'dairy',
-    },
-  ],
-  'גבינת שמנת': [
-    {
-      name: 'גבינת ריקוטה + יוגורט יווני',
-      components: [
-        { ingredient: 'ריקוטה', multiplier: 0.75 },
-        { ingredient: 'יוגורט יווני', multiplier: 0.25 },
-      ],
-      fallbackRatioText: '¾ ריקוטה + ¼ יוגורט יווני',
-      tags: ['healthy', 'closest'],
-      note: 'מומלץ לסנן את הריקוטה קודם מנוזלים לקבלת יציבות.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'מסקרפונה',
-      components: [{ ingredient: 'מסקרפונה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest'],
-      note: 'עשיר וקטיפתי יותר, אידיאלי לעוגות גבינה וקינוחים.',
-      kosherCategory: 'dairy',
-    },
-    {
-      name: 'גבינת שמנת טבעונית (קשיו/סויה)',
-      components: [{ ingredient: 'גבינת שמנת טבעונית', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['df', 'vegan', 'gf'],
-      note: 'תחליף פרווה מלא לממרחים ועוגות.',
-      kosherCategory: 'parve',
-    },
-  ],
-  קורנפלור: [
-    {
-      name: 'קמח תפוחי אדמה',
-      components: [{ ingredient: 'קמח תפוחי אדמה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['closest', 'gf', 'vegan'],
-      note: 'כשר לפסח ומסמיך רטבים במהירות; לא להרתיח יתר על המידה.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'קמח לבן רגיל (להסמכה)',
-      components: [{ ingredient: 'קמח לבן', multiplier: 2 }],
-      fallbackRatioText: 'פי 2 כמות קמח לבן',
-      tags: ['vegan'],
-      note: 'מסמיך רטבים למרקם אטום מעט יותר מקורנפלור.',
-      kosherCategory: 'parve',
-    },
-    {
-      name: 'אבקת טפיוקה / ארארוט',
-      components: [{ ingredient: 'קמח טפיוקה', multiplier: 1 }],
-      fallbackRatioText: 'יחס 1:1',
-      tags: ['gf', 'vegan', 'healthy'],
-      note: 'יוצר ברק חלק ברטבים ופירות מבושלים.',
-      kosherCategory: 'parve',
-    },
-  ],
-};
+function formatStaticItems(items, amount, unit, extra = {}) {
+  return items.map((item) => {
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    return {
+      name: item.name,
+      components: item.components,
+      fallbackRatioText: item.fallbackRatioText,
+      computedAmount: computeSubstituteAmount(amount, unit, item),
+      tags,
+      tagLabels: tags.map((t) => SUBSTITUTION_TAG_LABELS[t] || t),
+      note: item.note || '',
+      kosherCategory: item.kosherCategory || 'parve',
+      isStatic: true,
+      ...extra,
+    };
+  });
+}
 
 /**
  * Looks up static substitutes for a given ingredient, computing exact scaled quantities.
  */
 export function getStaticSubstitutes({ ingredientName, amount, unit, displayText } = {}) {
   const normalizedKey = normalizeHebrewIngredientName(ingredientName || displayText || '');
-  const list = normalizedKey ? STATIC_SUBSTITUTIONS[normalizedKey] : null;
+  const entry = normalizedKey ? STATIC_SUBSTITUTIONS[normalizedKey] : null;
+  const list = entry && Array.isArray(entry.substitutes) ? entry.substitutes : null;
+
   if (!list || list.length === 0) {
     return {
       matched: false,
       normalizedKey,
+      category: null,
       substitutes: [],
     };
   }
 
-  const substitutes = list.slice(0, 3).map((item) => ({
-    name: item.name,
-    components: item.components,
-    fallbackRatioText: item.fallbackRatioText,
-    computedAmount: computeSubstituteAmount(amount, unit, item),
-    tags: item.tags,
-    tagLabels: item.tags.map((t) => SUBSTITUTION_TAG_LABELS[t] || t),
-    note: item.note,
-    kosherCategory: item.kosherCategory,
-    isStatic: true,
-  }));
-
   return {
     matched: true,
     normalizedKey,
-    substitutes,
+    category: entry.category || null,
+    substitutes: formatStaticItems(list.slice(0, 4), amount, unit),
   };
+}
+
+/**
+ * Returns up to 3 category-level fallback suggestions when an ingredient
+ * is not directly matched in STATIC_SUBSTITUTIONS and AI lookup fails.
+ */
+export function getCategoryFallbackSubstitutes({ ingredientName, amount, unit } = {}) {
+  const normalized = normalizeHebrewIngredientName(ingredientName || '');
+  const rawCleaned = basicClean(ingredientName || '');
+  const searchStr = `${normalized} ${rawCleaned}`.trim();
+
+  if (!searchStr) {
+    return { matched: false, category: null, categoryLabel: null, substitutes: [] };
+  }
+
+  const tokens = searchStr.split(' ').filter(Boolean);
+
+  for (const [category, catData] of Object.entries(CATEGORY_FALLBACKS)) {
+    const keywords = Array.isArray(catData.keywords) ? catData.keywords : [];
+    const hit = keywords.some((kw) => {
+      const cleanKw = basicClean(kw);
+      return tokens.includes(cleanKw) || searchStr.includes(cleanKw);
+    });
+
+    if (hit && Array.isArray(catData.substitutes) && catData.substitutes.length > 0) {
+      return {
+        matched: true,
+        category,
+        categoryLabel: catData.label,
+        substitutes: formatStaticItems(catData.substitutes.slice(0, 3), amount, unit, {
+          isStatic: false,
+          isCategoryFallback: true,
+        }),
+      };
+    }
+  }
+
+  return { matched: false, category: null, categoryLabel: null, substitutes: [] };
 }
 
 const MEAT_KEYWORDS_REGEX =
@@ -1031,11 +509,10 @@ function getCachedAiEntry(normalizedKey) {
 }
 
 function setCachedAiEntry(normalizedKey, substitutes) {
-  if (!normalizedKey || !Array.isArray(substitutes)) return;
+  if (!normalizedKey || !Array.isArray(substitutes) || substitutes.length === 0) return;
   const map = readAiCacheMap();
   const keys = Object.keys(map);
   if (keys.length >= AI_CACHE_MAX_ENTRIES && !map[normalizedKey]) {
-    // Evict oldest entry
     let oldestKey = keys[0];
     let oldestTs = map[oldestKey]?.cachedAt || 0;
     for (const k of keys) {
@@ -1072,9 +549,26 @@ function formatAiSubstitutes(rawSubstitutes, amount, unit) {
   });
 }
 
+function mapAiErrorToHebrew(errorCode, retryAfter) {
+  if (errorCode === 'AI_RATE_LIMITED') {
+    if (typeof retryAfter === 'number' && Number.isFinite(retryAfter) && retryAfter > 0) {
+      return `יותר מדי בקשות, נסו שוב בעוד ${Math.ceil(retryAfter)} שניות`;
+    }
+    return 'יותר מדי בקשות, נסו שוב בעוד מספר שניות';
+  }
+  if (errorCode === 'AI_TIMEOUT') {
+    return 'ה-AI לקח יותר מדי זמן, נסו שוב';
+  }
+  if (errorCode === 'OFFLINE') {
+    return 'אין חיבור לאינטרנט';
+  }
+  return 'שירות ה-AI אינו זמין כרגע';
+}
+
 /**
  * Fetches AI-generated ingredient substitutes via backend fallback,
  * using localStorage ('myrecipes_sub_ai_cache_v1') keyed by normalized ingredient name.
+ * Failures are never cached and return structured { ok: false, errorCode, retryAfter, errorHebrew }.
  */
 export async function fetchAiSubstitutes({
   ingredientName,
@@ -1082,13 +576,18 @@ export async function fetchAiSubstitutes({
   unit,
   recipeTitle,
   recipeKosher,
+  activeFilter,
   apiBase = '',
 } = {}) {
   const rawName = typeof ingredientName === 'string' ? ingredientName.trim() : '';
   const normalizedKey = normalizeHebrewIngredientName(rawName) || rawName.toLowerCase();
 
   if (!rawName) {
-    return { ok: false, errorHebrew: 'לא צוין שם מצרך לחיפוש תחליפים.' };
+    return {
+      ok: false,
+      errorCode: 'INVALID_INPUT',
+      errorHebrew: 'לא צוין שם מצרך לחיפוש תחליפים.',
+    };
   }
 
   const cachedRaw = getCachedAiEntry(normalizedKey);
@@ -1104,7 +603,8 @@ export async function fetchAiSubstitutes({
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return {
       ok: false,
-      errorHebrew: 'אין חיבור לאינטרנט. הצעות AI זמינות רק בחיבור לרשת.',
+      errorCode: 'OFFLINE',
+      errorHebrew: mapAiErrorToHebrew('OFFLINE'),
     };
   }
 
@@ -1114,7 +614,7 @@ export async function fetchAiSubstitutes({
   try {
     const signal =
       typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-        ? AbortSignal.timeout(7000)
+        ? AbortSignal.timeout(AI_FETCH_TIMEOUT_MS)
         : undefined;
 
     const res = await fetch(endpoint, {
@@ -1125,33 +625,39 @@ export async function fetchAiSubstitutes({
         recipeTitle: typeof recipeTitle === 'string' && recipeTitle.trim() ? recipeTitle.trim() : undefined,
         kosherConstraint:
           recipeKosher && recipeKosher !== 'unknown' ? recipeKosher : undefined,
+        activeFilter: typeof activeFilter === 'string' && activeFilter.trim() ? activeFilter.trim() : undefined,
       }),
       signal,
     });
 
     if (!res.ok) {
-      let serverMsg = '';
+      let errBody = null;
       try {
-        const errBody = await res.json();
-        serverMsg = errBody?.message || '';
+        errBody = await res.json();
       } catch {
-        // ignore
+        errBody = null;
       }
-      if (res.status === 429) {
-        return {
-          ok: false,
-          errorHebrew: serverMsg || 'בוצעו יותר מדי בקשות בדקה האחרונה. נסו שוב בעוד רגע.',
-        };
-      }
-      if (res.status === 504) {
-        return {
-          ok: false,
-          errorHebrew: 'הבקשה ל-AI ארכה זמן רב מדי. נסו שוב בעוד מספר שניות.',
-        };
-      }
+
+      const rawCode = errBody?.code || errBody?.error;
+      const errorCode =
+        typeof rawCode === 'string' && rawCode
+          ? rawCode
+          : res.status === 429
+          ? 'AI_RATE_LIMITED'
+          : res.status === 504
+          ? 'AI_TIMEOUT'
+          : 'AI_UPSTREAM_ERROR';
+
+      const retryAfter =
+        typeof errBody?.retryAfter === 'number' && Number.isFinite(errBody.retryAfter) && errBody.retryAfter > 0
+          ? Math.ceil(errBody.retryAfter)
+          : undefined;
+
       return {
         ok: false,
-        errorHebrew: serverMsg || 'שירות הצעות התחליפים אינו זמין כרגע. נסו שוב מאוחר יותר.',
+        errorCode,
+        retryAfter,
+        errorHebrew: mapAiErrorToHebrew(errorCode, retryAfter),
       };
     }
 
@@ -1160,10 +666,12 @@ export async function fetchAiSubstitutes({
     if (rawList.length === 0) {
       return {
         ok: false,
-        errorHebrew: 'לא נמצאו תחליפים מתאימים למצרך זה.',
+        errorCode: 'AI_BAD_RESPONSE',
+        errorHebrew: mapAiErrorToHebrew('AI_BAD_RESPONSE'),
       };
     }
 
+    // Only cache successful non-empty AI responses
     setCachedAiEntry(normalizedKey, rawList);
 
     return {
@@ -1176,12 +684,21 @@ export async function fetchAiSubstitutes({
     if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
       return {
         ok: false,
-        errorHebrew: 'החיבור לשרת ארך זמן רב מדי (Timeout). נסו שוב.',
+        errorCode: 'AI_TIMEOUT',
+        errorHebrew: mapAiErrorToHebrew('AI_TIMEOUT'),
+      };
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return {
+        ok: false,
+        errorCode: 'OFFLINE',
+        errorHebrew: mapAiErrorToHebrew('OFFLINE'),
       };
     }
     return {
       ok: false,
-      errorHebrew: 'שגיאת תקשורת בעת חיפוש תחליפי AI. בדקו את החיבור לרשת.',
+      errorCode: 'AI_UPSTREAM_ERROR',
+      errorHebrew: mapAiErrorToHebrew('AI_UPSTREAM_ERROR'),
     };
   }
 }

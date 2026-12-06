@@ -122,7 +122,10 @@ function runSyntaxGate(customTargets) {
       'custom-photo.js',
       'exit-confirm.js',
       'cooking-tray.js',
-      'ingredient-substitutions.js'
+      'ingredient-substitutions-data.js',
+      'ingredient-substitutions.js',
+      'merged-ingredients.js',
+      'cooking-ingredients-merge.js'
     ]) {
       const modPath = path.join(REPO_ROOT, 'public', modName);
       if (fs.existsSync(modPath)) {
