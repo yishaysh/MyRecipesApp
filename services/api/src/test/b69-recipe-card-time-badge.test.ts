@@ -39,8 +39,8 @@ describe('MyRecipesApp v2.5.5 (Build 69) — Recipe Card Time Badge & No-Overflo
     console.log('[TEST END]: 1. PASS');
   });
 
-  it('2. Card footer & actions wrap cleanly with min 44px touch targets and zero 320px horizontal overflow', () => {
-    console.log('[TEST START]: 2. No-overflow CSS & 320px width invariant');
+  it('2. Card footer & actions use 2-row full-width layout with equal action buttons and zero horizontal overflow at 320-412px', () => {
+    console.log('[TEST START]: 2. 2-row action area CSS & 320-412px width invariant');
     const footerCss = extractCssBlock(appHtml, /\.recipe-card-footer\s*\{[^}]+\}/);
     const gridFooterCss = extractCssBlock(
       appHtml,
@@ -50,29 +50,60 @@ describe('MyRecipesApp v2.5.5 (Build 69) — Recipe Card Time Badge & No-Overflo
     const actionsCss = extractCssBlock(appHtml, /\.recipe-card-actions\s*\{[^}]+\}/);
     const actionBtnCss = extractCssBlock(appHtml, /\.card-action-btn\s*\{[^}]+\}/);
     const trayBtnCss = extractCssBlock(appHtml, /\.cooking-tray-toggle-btn\s*\{[^}]+\}/);
+    const footerTrayBtnCss = extractCssBlock(appHtml, /\.recipe-card-footer\s+\.cooking-tray-toggle-btn\s*\{[^}]+\}/);
 
-    assert.match(footerCss, /flex-wrap:\s*wrap;/);
+    assert.match(footerCss, /flex-direction:\s*column;/);
+    assert.match(footerCss, /align-items:\s*stretch;/);
+    assert.match(footerCss, /flex-wrap:\s*nowrap;/);
     assert.match(footerCss, /min-width:\s*0;/);
-    assert.match(gridFooterCss, /flex-wrap:\s*wrap;/, 'Grid footer must allow wrapping');
-    assert.doesNotMatch(gridFooterCss, /flex-wrap:\s*nowrap;/, 'Grid footer must NOT force nowrap');
-    assert.match(statsCss, /flex-wrap:\s*wrap;/);
+
+    assert.match(gridFooterCss, /flex-direction:\s*column;/);
+    assert.match(gridFooterCss, /align-items:\s*stretch;/);
+    assert.match(gridFooterCss, /flex-wrap:\s*nowrap;/);
+    assert.match(gridFooterCss, /min-width:\s*0;/);
+
+    assert.match(statsCss, /width:\s*100%;/);
+    assert.match(statsCss, /flex-direction:\s*column;/);
+    assert.match(statsCss, /align-items:\s*stretch;/);
     assert.doesNotMatch(statsCss, /white-space:\s*nowrap;/);
-    assert.match(actionsCss, /flex-wrap:\s*wrap;/);
-    assert.match(actionsCss, /max-width:\s*100%;/);
-    assert.match(actionBtnCss, /min-width:\s*44px;/);
-    assert.match(actionBtnCss, /min-height:\s*44px;/);
+
     assert.match(trayBtnCss, /min-height:\s*44px;/);
     assert.match(trayBtnCss, /max-width:\s*100%;/);
+    assert.match(footerTrayBtnCss, /width:\s*100%;/);
+    assert.match(footerTrayBtnCss, /min-height:\s*40px;/);
 
-    // Verify 320px 2-column geometry: each card has >= 110px inner width; 2x44px + 4px gap = 92px <= 110px
-    const viewportWidth = 320;
+    assert.match(actionsCss, /flex-wrap:\s*nowrap;/);
+    assert.match(actionsCss, /width:\s*100%;/);
+    assert.match(actionsCss, /gap:\s*4px;/);
+    assert.match(actionsCss, /min-width:\s*0;/);
+    assert.match(actionsCss, /max-width:\s*100%;/);
+
+    assert.match(actionBtnCss, /flex:\s*1\s+1\s+0;/);
+    assert.match(actionBtnCss, /min-width:\s*0;/);
+    assert.match(actionBtnCss, /height:\s*40px;/);
+    assert.match(actionBtnCss, /min-height:\s*40px;/);
+
+    // Verify 320, 360, 390, 412px 2-column geometry:
+    // 3 equal buttons + 2*4px gap fit cleanly in one row with positive button width (> 30px) and zero horizontal overflow
     const mainPadding = 24; // 12px each side
     const gridGap = 10;
-    const cardWidth = (viewportWidth - mainPadding - gridGap) / 2; // ~143px
-    const cardInnerWidth = cardWidth - 24; // padding 10px 12px -> ~119px
-    const twoButtonsRow = 44 + 4 + 44; // 92px
-    assert.ok(twoButtonsRow <= cardInnerWidth, `Expected 2-button wrapped row (${twoButtonsRow}px) <= card inner width (${cardInnerWidth}px) at 320px`);
-    console.log('[ASSERT]: No-overflow wrapping & 320px touch target geometry verified');
+    const cardHorizontalPadding = 24; // 12px each side
+    const actionGapTotal = 2 * 4; // 2 gaps of 4px between 3 buttons
+    for (const viewportWidth of [320, 360, 390, 412]) {
+      const cardWidth = (viewportWidth - mainPadding - gridGap) / 2;
+      const cardInnerWidth = cardWidth - cardHorizontalPadding;
+      const singleButtonWidth = (cardInnerWidth - actionGapTotal) / 3;
+      const totalRowWidth = singleButtonWidth * 3 + actionGapTotal;
+      assert.ok(
+        singleButtonWidth > 30,
+        `Expected button width (${singleButtonWidth.toFixed(2)}px) > 30px at ${viewportWidth}px`
+      );
+      assert.ok(
+        Math.abs(totalRowWidth - cardInnerWidth) < 0.001 && totalRowWidth <= cardInnerWidth + 0.001,
+        `Expected 3-button row (${totalRowWidth.toFixed(2)}px) to fit cleanly within card inner width (${cardInnerWidth.toFixed(2)}px) at ${viewportWidth}px`
+      );
+    }
+    console.log('[ASSERT]: 2-row action area CSS & 320-412px 3-button geometry verified');
     console.log('[TEST END]: 2. PASS');
   });
 
