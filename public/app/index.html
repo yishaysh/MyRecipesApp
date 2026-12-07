@@ -161,11 +161,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 0 16px;
       position: sticky;
       top: 0;
       z-index: 100;
       padding-top: env(safe-area-inset-top, 0px);
+      box-sizing: border-box;
+      max-width: 100%;
     }
 
     .top-nav-brand {
@@ -173,6 +176,8 @@
       align-items: center;
       gap: 10px;
       cursor: pointer;
+      flex: 1 1 0;
+      min-width: 0;
     }
 
     .top-nav-logo {
@@ -181,19 +186,25 @@
       border-radius: 8px;
       object-fit: cover;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
     }
 
     .top-nav-title {
-      font-size: 1.15rem;
+      font-size: clamp(0.92rem, 3.8vw, 1.15rem);
       font-weight: 800;
       color: var(--primary);
       letter-spacing: -0.01em;
+      white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .top-nav-actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .top-nav-badge {
@@ -205,6 +216,7 @@
       padding: 4px 10px;
       border-radius: 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      white-space: nowrap;
     }
 
     body.dark-theme .top-nav,
@@ -437,10 +449,16 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 10px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     .search-bar-wrap {
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       background: var(--surface-card);
@@ -459,10 +477,13 @@
       font-size: 1rem;
       color: var(--text-muted);
       margin-left: 8px;
+      flex-shrink: 0;
     }
 
     .search-input {
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
+      width: 100%;
       background: transparent;
       border: none;
       outline: none;
@@ -480,6 +501,7 @@
       font-size: 0.95rem;
       cursor: pointer;
       padding: 4px;
+      flex-shrink: 0;
     }
 
     .favorites-toggle-btn {
@@ -498,6 +520,8 @@
       color: var(--text);
       transition: all 0.2s ease;
       white-space: nowrap;
+      flex-shrink: 0;
+      box-sizing: border-box;
     }
 
     .favorites-toggle-btn.active {
@@ -518,6 +542,54 @@
     .favorites-toggle-btn.active .favorites-badge {
       background: #51644C;
       color: #ffffff;
+    }
+
+    @media (max-width: 380px) {
+      .top-nav {
+        padding: 0 10px;
+        gap: 6px;
+      }
+
+      .top-nav-brand {
+        gap: 6px;
+      }
+
+      .top-nav-logo {
+        width: 26px;
+        height: 26px;
+      }
+
+      .top-nav-actions {
+        gap: 5px;
+      }
+
+      .top-nav-badge {
+        font-size: 0.66rem;
+        padding: 3px 7px;
+      }
+
+      .top-nav-profile-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 0.9rem;
+      }
+
+      .search-section {
+        gap: 6px;
+      }
+
+      .search-bar-wrap {
+        padding: 0 10px;
+      }
+
+      .search-icon {
+        margin-left: 6px;
+      }
+
+      .favorites-toggle-btn {
+        padding: 0 10px;
+        gap: 4px;
+      }
     }
 
     /* Horizontal Category Chips Scroll - 1:1 Match to Android */
