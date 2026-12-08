@@ -309,4 +309,152 @@ describe('MyRecipesApp v2.5.5 (Build 69) — Cooking Timers v2', () => {
     console.log('[ASSERT]: All 5 timer DOM IDs and v2.5.5 (Build 69) verified in public/app.html');
     console.log('[TEST END]: 7. PASS');
   });
+
+  it('8. Bug 1 regression: startStepTimer persists recipeRoute/recipeFallback; app.html & cooking-timers-ui.js navigation/bar updates', () => {
+    console.log('[TEST START]: 8. Bug 1 regression (recipeRoute/recipeFallback, #panel-recipe, in-place bar update)');
+    const t0 = 1_700_000_000_000;
+    const sampleRoute = {
+      type: 'curated' as const,
+      id: 'curated-42',
+      slug: 'shakshuka-classic',
+      title: 'שקשוקה קלאסית',
+    };
+    const sampleFallback = {
+      id: 'curated-42',
+      title: 'שקשוקה קלאסית',
+      instructions: ['חימום מחבת', 'הוספת ביצים'],
+    };
+
+    const record = timersMod.startStepTimer({
+      recipeId: 'curated-42',
+      recipeTitle: 'שקשוקה קלאסית',
+      stepIndex: 1,
+      stepLabel: 'הוספת ביצים',
+      durationMinutes: 5,
+      recipeRoute: sampleRoute,
+      recipeFallback: sampleFallback,
+      now: t0,
+    });
+
+    assert.deepEqual(record.recipeRoute, sampleRoute);
+    assert.deepEqual(record.recipeFallback, sampleFallback);
+
+    const reloaded = timersMod.loadTimers();
+    assert.equal(reloaded.length, 1);
+    assert.deepEqual(reloaded[0].recipeRoute, sampleRoute);
+    assert.deepEqual(reloaded[0].recipeFallback, sampleFallback);
+
+    const appHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'app.html'), 'utf8');
+    const openFnStart = appHtml.indexOf('function openRecipeByIdOrTitle(');
+    assert.ok(openFnStart !== -1, 'Expected openRecipeByIdOrTitle in public/app.html');
+    const openFnSlice = appHtml.slice(openFnStart, openFnStart + 3500);
+    assert.ok(
+      openFnSlice.includes('#panel-recipe .step-card[data-step-index='),
+      'Expected openRecipeByIdOrTitle to query #panel-recipe .step-card[data-step-index=...]',
+    );
+    assert.ok(
+      !openFnSlice.includes('#recipe-view'),
+      'Expected openRecipeByIdOrTitle not to reference #recipe-view',
+    );
+
+    const timersUiJs = fs.readFileSync(path.join(PUBLIC_DIR, 'cooking-timers-ui.js'), 'utf8');
+    assert.ok(
+      timersUiJs.includes("bar.querySelector('.global-timer-bar-title')"),
+      'Expected cooking-timers-ui.js to update .global-timer-bar-title in-place',
+    );
+    assert.ok(
+      timersUiJs.includes("bar.querySelector('.global-timer-bar-time')"),
+      'Expected cooking-timers-ui.js to update .global-timer-bar-time in-place',
+    );
+
+    console.log('[ASSERT]: recipeRoute/recipeFallback persistence, #panel-recipe selector, and in-place bar update verified');
+    console.log('[TEST END]: 8. PASS');
+  });
+
+  it('9. Bug 2 regression: syncRecipeStepTimerPanels uses #panel-recipe, updates pause/resume label, and actions call tickCookingTimers', () => {
+    console.log('[TEST START]: 9. Bug 2 regression (syncRecipeStepTimerPanels & tickCookingTimers calls)');
+    const timersUiJs = fs.readFileSync(path.join(PUBLIC_DIR, 'cooking-timers-ui.js'), 'utf8');
+
+    const syncStart = timersUiJs.indexOf('export function syncRecipeStepTimerPanels(');
+    assert.ok(syncStart !== -1, 'Expected syncRecipeStepTimerPanels in cooking-timers-ui.js');
+    const syncSlice = timersUiJs.slice(syncStart, syncStart + 2200);
+    assert.ok(
+      syncSlice.includes("document.getElementById('panel-recipe')"),
+      "Expected syncRecipeStepTimerPanels to check document.getElementById('panel-recipe')",
+    );
+    assert.ok(
+      !syncSlice.includes("getElementById('recipe-view')"),
+      "Expected syncRecipeStepTimerPanels not to check getElementById('recipe-view')",
+    );
+    assert.ok(
+      syncSlice.includes("snap.status === 'paused' ? '▶️ המשך' : '⏸️ השהה'"),
+      'Expected syncRecipeStepTimerPanels to update pause/resume button label',
+    );
+
+    for (const fnName of [
+      'adjustTimerAction',
+      'togglePauseResumeTimerAction',
+      'addFiveMinutesAction',
+      'acknowledgeTimerAction',
+      'resetTimerAction',
+    ]) {
+      const fnIdx = timersUiJs.indexOf(`export function ${fnName}(`);
+      assert.ok(fnIdx !== -1, `Expected ${fnName} in cooking-timers-ui.js`);
+      const fnSlice = timersUiJs.slice(fnIdx, fnIdx + 800);
+      assert.ok(
+        fnSlice.includes('tickCookingTimers(now)'),
+        `Expected ${fnName} to call tickCookingTimers(now)`,
+      );
+    }
+
+    console.log('[ASSERT]: syncRecipeStepTimerPanels (#panel-recipe + label) and tickCookingTimers in all 5 actions verified');
+    console.log('[TEST END]: 9. PASS');
+  });
+
+  it('10. Notification permission state & public/app.html notification UI elements', () => {
+    console.log('[TEST START]: 10. getNotificationPermissionState() & notification DOM IDs');
+    const globalAny = globalThis as unknown as { Notification?: { permission: string } };
+    const origNotification = globalAny.Notification;
+    try {
+      delete globalAny.Notification;
+      assert.equal(alertMod.getNotificationPermissionState(), 'unsupported');
+
+      for (const perm of ['default', 'granted', 'denied'] as const) {
+        globalAny.Notification = { permission: perm };
+        assert.equal(alertMod.getNotificationPermissionState(), perm);
+      }
+    } finally {
+      if (origNotification === undefined) {
+        delete globalAny.Notification;
+      } else {
+        globalAny.Notification = origNotification;
+      }
+    }
+
+    const appHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'app.html'), 'utf8');
+    for (const id of [
+      'timer-notification-toggle',
+      'timer-notification-status',
+      'timer-notification-help',
+      'timer-notification-ios-hint',
+    ]) {
+      assert.ok(appHtml.includes(`id="${id}"`), `Expected public/app.html to contain id="${id}"`);
+    }
+
+    console.log('[ASSERT]: getNotificationPermissionState() and 4 notification DOM IDs verified');
+    console.log('[TEST END]: 10. PASS');
+  });
+
+  it('11. public/sw.js has SW_REV = timersv2fix1 and CACHE_VERSION = v2.5.5 (Build 69)', () => {
+    console.log('[TEST START]: 11. Verify public/sw.js SW_REV and CACHE_VERSION');
+    const swJs = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
+    assert.ok(swJs.includes("const SW_REV = 'timersv2fix1';"), "Expected SW_REV = 'timersv2fix1' in public/sw.js");
+    assert.ok(
+      swJs.includes("const CACHE_VERSION = 'v2.5.5 (Build 69)';"),
+      "Expected CACHE_VERSION = 'v2.5.5 (Build 69)' in public/sw.js",
+    );
+
+    console.log('[ASSERT]: public/sw.js SW_REV and CACHE_VERSION verified');
+    console.log('[TEST END]: 11. PASS');
+  });
 });

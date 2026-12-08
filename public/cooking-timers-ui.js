@@ -82,6 +82,10 @@ export function renderGlobalTimerBar(now = getNow()) {
   if (active.length === 0) {
     bar.style.display = 'none';
     bar.classList.remove('is-finished');
+    bar.dataset.timerId = '';
+    bar.dataset.extraCount = '';
+    bar.dataset.isFinished = '';
+    bar.__primaryTimer = null;
     bar.innerHTML = '';
     return;
   }
@@ -93,15 +97,39 @@ export function renderGlobalTimerBar(now = getNow()) {
 
   bar.style.display = 'flex';
   bar.classList.toggle('is-finished', isFinished);
+  bar.__primaryTimer = primary;
 
+  const titleText = primary.recipeTitle || 'מתכון';
   const statusText = isFinished
     ? `${snap.displayText} • ${snap.elapsedHebrewText}`
     : snap.displayText;
 
+  const sameStructure =
+    bar.dataset.timerId === String(primary.id) &&
+    bar.dataset.extraCount === String(extraCount) &&
+    bar.dataset.isFinished === String(isFinished) &&
+    Boolean(bar.querySelector('.global-timer-bar-main'));
+
+  if (sameStructure) {
+    const titleEl = bar.querySelector('.global-timer-bar-title');
+    const timeEl = bar.querySelector('.global-timer-bar-time');
+    if (titleEl && titleEl.textContent !== titleText) {
+      titleEl.textContent = titleText;
+    }
+    if (timeEl && timeEl.textContent !== statusText) {
+      timeEl.textContent = statusText;
+    }
+    return;
+  }
+
+  bar.dataset.timerId = String(primary.id);
+  bar.dataset.extraCount = String(extraCount);
+  bar.dataset.isFinished = String(isFinished);
+
   bar.innerHTML = `
     <button type="button" class="global-timer-bar-main" data-action="jump-primary" title="מעבר למתכון ולשלב">
       ${renderClockSvg()}
-      <span class="global-timer-bar-title">${escapeHtmlSafe(primary.recipeTitle || 'מתכון')}</span>
+      <span class="global-timer-bar-title">${escapeHtmlSafe(titleText)}</span>
       <span class="global-timer-bar-time">${escapeHtmlSafe(statusText)}</span>
     </button>
     ${extraCount > 0 ? `<button type="button" class="global-timer-bar-more" data-action="open-list" aria-label="עוד ${extraCount} טיימרים פעילים">+${extraCount}</button>` : ''}
@@ -110,7 +138,7 @@ export function renderGlobalTimerBar(now = getNow()) {
   const mainBtn = bar.querySelector('[data-action="jump-primary"]');
   if (mainBtn) {
     mainBtn.addEventListener('click', () => {
-      jumpToTimerRecipeStep(primary);
+      jumpToTimerRecipeStep(bar.__primaryTimer || primary);
     });
   }
 
@@ -127,7 +155,7 @@ export function jumpToTimerRecipeStep(timer) {
   if (!timer) return;
   closeGlobalTimerListModal();
   if (hostDeps && typeof hostDeps.openRecipeByIdOrTitle === 'function') {
-    hostDeps.openRecipeByIdOrTitle(timer.recipeId, timer.recipeTitle, timer.stepIndex);
+    hostDeps.openRecipeByIdOrTitle(timer.recipeId, timer.recipeTitle, timer.stepIndex, timer);
   }
 }
 
@@ -297,14 +325,18 @@ export function renderStepTimerPanelHtml(recipe, stepIndex, durationMinutes) {
 }
 
 export function syncRecipeStepTimerPanels(now = getNow()) {
+  const recipeTab = document.getElementById('panel-recipe');
+  const isRecipeTabActive = Boolean(recipeTab && recipeTab.classList.contains('active'));
   const panels = document.querySelectorAll('.step-timer-panel[data-step-timer-id]');
-  if (panels.length === 0) return;
+  if (panels.length === 0 && !isRecipeTabActive) return;
 
   const activeList = timersApi.getActiveTimers(now);
   let needsFullRecipeRender = false;
+  const mountedIds = new Set();
 
   panels.forEach((panel) => {
     const id = panel.getAttribute('data-step-timer-id');
+    if (id) mountedIds.add(id);
     const prevState = panel.getAttribute('data-step-timer-state');
     const timer = activeList.find((t) => t.id === id);
     if (!timer) {
@@ -326,14 +358,34 @@ export function syncRecipeStepTimerPanels(now = getNow()) {
       if (elapsedEl) {
         elapsedEl.textContent = snap.elapsedHebrewText;
       }
+    } else {
+      const toggleBtn = panel.querySelector('.step-timer-actions .step-timer-action-btn.primary');
+      if (toggleBtn) {
+        const expectedLabel = snap.status === 'paused' ? '▶️ המשך' : '⏸️ השהה';
+        if (toggleBtn.textContent !== expectedLabel) {
+          toggleBtn.textContent = expectedLabel;
+        }
+      }
     }
   });
 
-  if (needsFullRecipeRender && hostDeps && typeof hostDeps.renderRecipe === 'function') {
-    const currentTab = document.getElementById('recipe-view');
-    if (currentTab && currentTab.classList.contains('active')) {
-      hostDeps.renderRecipe();
+  if (!needsFullRecipeRender && isRecipeTabActive && hostDeps && typeof hostDeps.getCurrentRecipe === 'function') {
+    const recipe = hostDeps.getCurrentRecipe();
+    if (recipe && Array.isArray(recipe.instructions)) {
+      const recipeId = recipe.id ? String(recipe.id) : null;
+      const recipeTitle = recipe.title ? String(recipe.title) : '';
+      for (let i = 0; i < recipe.instructions.length; i += 1) {
+        const timerId = timersApi.buildTimerId(recipeId, recipeTitle, i);
+        if (activeList.some((t) => t.id === timerId) && !mountedIds.has(timerId)) {
+          needsFullRecipeRender = true;
+          break;
+        }
+      }
     }
+  }
+
+  if (needsFullRecipeRender && isRecipeTabActive && hostDeps && typeof hostDeps.renderRecipe === 'function') {
+    hostDeps.renderRecipe();
   }
 }
 
@@ -465,7 +517,7 @@ export function submitManualEditModal() {
     }
   }
   closeManualEditModal();
-  refreshAllTimerViews(now);
+  tickCookingTimers(now);
   refreshLibraryBadges();
 }
 
@@ -480,7 +532,7 @@ export function adjustTimerAction(timerId, deltaSec) {
     maybeStopAlertLoop(now);
     syncForegroundBannerVisibility(now);
   }
-  refreshAllTimerViews(now);
+  tickCookingTimers(now);
   refreshLibraryBadges();
 }
 
@@ -496,7 +548,7 @@ export function togglePauseResumeTimerAction(timerId) {
   if (updated) {
     knownStatuses.set(updated.id, updated.status);
   }
-  refreshAllTimerViews(now);
+  tickCookingTimers(now);
   refreshLibraryBadges();
 }
 
@@ -510,7 +562,7 @@ export function addFiveMinutesAction(timerId) {
   }
   maybeStopAlertLoop(now);
   syncForegroundBannerVisibility(now);
-  refreshAllTimerViews(now);
+  tickCookingTimers(now);
   refreshLibraryBadges();
 }
 
@@ -521,10 +573,10 @@ export function acknowledgeTimerAction(timerId) {
   backgroundFinishedIds.delete(timerId);
   maybeStopAlertLoop(now);
   syncForegroundBannerVisibility(now);
-  refreshAllTimerViews(now);
+  tickCookingTimers(now);
   refreshLibraryBadges();
   if (hostDeps && typeof hostDeps.renderRecipe === 'function') {
-    const recipeTab = document.getElementById('recipe-view');
+    const recipeTab = document.getElementById('panel-recipe');
     if (recipeTab && recipeTab.classList.contains('active')) {
       hostDeps.renderRecipe();
     }
@@ -543,7 +595,7 @@ export function resetTimerAction(timerId) {
   }
   maybeStopAlertLoop(now);
   syncForegroundBannerVisibility(now);
-  refreshAllTimerViews(now);
+  tickCookingTimers(now);
   refreshLibraryBadges();
 }
 
@@ -632,6 +684,81 @@ export function syncTimerSettingsUI() {
   if (typeEl) typeEl.value = settings.soundType || 'chime';
   if (volEl) volEl.value = String(settings.volume ?? 0.8);
   if (volLabelEl) volLabelEl.textContent = `${Math.round((settings.volume ?? 0.8) * 100)}%`;
+
+  const notifStatusEl = document.getElementById('timer-notification-status');
+  const notifToggleEl = document.getElementById('timer-notification-toggle');
+  const notifHelpEl = document.getElementById('timer-notification-help');
+  const notifIosHintEl = document.getElementById('timer-notification-ios-hint');
+
+  const permState = alertApi.getNotificationPermissionState();
+  const statusLabels = {
+    granted: 'מופעל',
+    denied: 'חסום',
+    default: 'לא התבקש',
+    unsupported: 'לא נתמך',
+  };
+
+  if (notifStatusEl) {
+    notifStatusEl.textContent = statusLabels[permState] || 'לא נתמך';
+  }
+  if (notifToggleEl) {
+    notifToggleEl.checked = permState === 'granted';
+    notifToggleEl.disabled = permState === 'unsupported';
+  }
+  if (notifHelpEl) {
+    if (permState === 'denied') {
+      notifHelpEl.textContent =
+        'ההתראות חסומות. באייפון: הגדרות ← ספר המתכונים (או Safari) ← עדכונים ← אפשר עדכונים.';
+      notifHelpEl.style.display = 'block';
+    } else {
+      notifHelpEl.style.display = 'none';
+    }
+  }
+  if (notifIosHintEl) {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+    const isIos = /iPad|iPhone|iPod/.test(ua);
+    const isStandalone =
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(display-mode: standalone)').matches) ||
+      (typeof navigator !== 'undefined' && Boolean(navigator.standalone));
+    if (isIos && !isStandalone) {
+      notifIosHintEl.textContent =
+        'באייפון: התראות פועלות רק כשהאפליקציה מותקנת למסך הבית (ואינן מובטחות כשהאפליקציה סגורה).';
+      notifIosHintEl.style.display = 'block';
+    } else {
+      notifIosHintEl.style.display = 'none';
+    }
+  }
+}
+
+export async function handleNotificationToggleClick() {
+  const permState = alertApi.getNotificationPermissionState();
+  const notifToggleEl = document.getElementById('timer-notification-toggle');
+  const notifHelpEl = document.getElementById('timer-notification-help');
+
+  if (permState === 'default') {
+    await alertApi.requestTimerNotificationPermission();
+    syncTimerSettingsUI();
+    return;
+  }
+
+  if (permState === 'denied') {
+    if (notifToggleEl) notifToggleEl.checked = false;
+    if (notifHelpEl) notifHelpEl.style.display = 'block';
+    showToastSafe('ההתראות חסומות בהגדרות הדפדפן', 'warning', '🔕');
+    syncTimerSettingsUI();
+    return;
+  }
+
+  if (permState === 'granted') {
+    if (notifToggleEl) notifToggleEl.checked = true;
+    showToastSafe('התראות כבר מופעלות בדפדפן', 'info', '🔔');
+    syncTimerSettingsUI();
+    return;
+  }
+
+  syncTimerSettingsUI();
 }
 
 export function updateTimerSetting(partial) {
@@ -670,6 +797,7 @@ export function initCookingTimersUi(deps) {
     syncTimerSettingsUI,
     updateTimerSetting,
     testTimerSound: testTimerSoundAction,
+    toggleNotifications: handleNotificationToggleClick,
     tick: tickCookingTimers,
     markKnownStatus: (id, status) => knownStatuses.set(id, status),
   };

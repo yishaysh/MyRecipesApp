@@ -323,6 +323,14 @@ export function startRepeatingAlertLoop(onTickCheck) {
 }
 
 /**
+ * Get the current Notification API permission state.
+ * @returns {'granted'|'denied'|'default'|'unsupported'}
+ */
+export function getNotificationPermissionState() {
+  return typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+}
+
+/**
  * Request Notification API permission if available.
  * @returns {Promise<'granted'|'denied'|'default'|'unsupported'>}
  */

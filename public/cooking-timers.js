@@ -24,6 +24,8 @@ export const TIMERS_STORAGE_KEY = 'myrecipes_timers_v2';
  * @property {TimerStatus} status
  * @property {boolean} acknowledged
  * @property {number | null} lastReminderAt
+ * @property {{ type: 'saved' | 'curated' | 'discover', id: string | null, slug: string | null, title: string } | null} [recipeRoute]
+ * @property {Object | null} [recipeFallback]
  */
 
 /**
@@ -129,6 +131,8 @@ export function saveTimers(timers) {
  * @param {number} params.stepIndex
  * @param {string} params.stepLabel
  * @param {number} params.durationMinutes
+ * @param {{ type?: 'saved' | 'curated' | 'discover', id?: string | null, slug?: string | null, title?: string } | null} [params.recipeRoute]
+ * @param {Object | null} [params.recipeFallback]
  * @param {number} [params.now=Date.now()]
  * @returns {CookingTimerRecord}
  */
@@ -138,6 +142,8 @@ export function startStepTimer({
   stepIndex,
   stepLabel,
   durationMinutes,
+  recipeRoute = null,
+  recipeFallback = null,
   now = Date.now(),
 }) {
   const normalizedRecipeId = recipeId ? String(recipeId) : null;
@@ -145,6 +151,27 @@ export function startStepTimer({
   const id = buildTimerId(normalizedRecipeId, normalizedTitle, stepIndex);
   const durationSec = Math.max(0, Math.round(Number(durationMinutes) * 60));
   const endTime = now + durationSec * 1000;
+
+  const normalizedRoute =
+    recipeRoute && typeof recipeRoute === 'object'
+      ? {
+          type:
+            recipeRoute.type === 'curated' || recipeRoute.type === 'discover'
+              ? recipeRoute.type
+              : 'saved',
+          id: recipeRoute.id != null ? String(recipeRoute.id) : normalizedRecipeId,
+          slug: recipeRoute.slug != null ? String(recipeRoute.slug) : null,
+          title:
+            recipeRoute.title != null
+              ? String(recipeRoute.title)
+              : normalizedTitle,
+        }
+      : {
+          type: 'saved',
+          id: normalizedRecipeId,
+          slug: null,
+          title: normalizedTitle,
+        };
 
   /** @type {CookingTimerRecord} */
   const record = {
@@ -159,6 +186,10 @@ export function startStepTimer({
     status: durationSec > 0 ? 'running' : 'finished',
     acknowledged: false,
     lastReminderAt: null,
+    recipeRoute: normalizedRoute,
+    ...(recipeFallback && typeof recipeFallback === 'object'
+      ? { recipeFallback }
+      : {}),
   };
 
   const timers = loadTimers(now).filter((t) => t.id !== id);

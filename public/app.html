@@ -4867,6 +4867,22 @@
             <button type="button" class="profile-action-btn outline" onclick="window.__cookingTimersUi?.testTimerSound()">
               <span>🔊 בדוק צליל</span>
             </button>
+            <div id="timer-notification-row" class="profile-row" style="margin-top: 2px; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label for="timer-notification-toggle" style="font-size: 0.9rem; font-weight: 600; cursor: pointer;">התראות דפדפן לטיימרים</label>
+                <span id="timer-notification-status" style="font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);">לא התבקש</span>
+              </div>
+              <input type="checkbox" id="timer-notification-toggle"
+                onchange="window.__cookingTimersUi?.toggleNotifications()"
+                aria-label="התראות דפדפן לטיימרים"
+                style="width: 20px; height: 20px; cursor: pointer;">
+            </div>
+            <p id="timer-notification-help" style="display: none; font-size: 0.78rem; color: var(--danger, #dc2626); line-height: 1.45; margin: 0;">
+              ההתראות חסומות. באייפון: הגדרות ← ספר המתכונים (או Safari) ← עדכונים ← אפשר עדכונים.
+            </p>
+            <p id="timer-notification-ios-hint" style="display: none; font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; margin: 0;">
+              באייפון: התראות פועלות רק כשהאפליקציה מותקנת למסך הבית (ואינן מובטחות כשהאפליקציה סגורה).
+            </p>
             <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; margin: 0;">
               באייפון (Safari) התראות קוליות פועלות כשהאפליקציה פתוחה על המסך; במצב רקע הדפדפן עלול לחסום שמע.
             </p>
@@ -8681,15 +8697,55 @@
       return flatIngredients.filter(ing => matchedIds.has(ing.id || ing.name));
     }
 
+    function buildTimerRecipeContext(recipe) {
+      if (!recipe || typeof recipe !== 'object') {
+        return { recipeRoute: { type: 'saved', id: null, slug: null, title: '' }, recipeFallback: null };
+      }
+      const id = recipe.id ? String(recipe.id) : null;
+      const title = recipe.title ? String(recipe.title) : '';
+      const slug = recipe.__curatedSlug || recipe.slug || null;
+      const isCurated = Boolean(recipe.__isCuratedReadOnly || recipe.isCurated || recipe.__curatedSlug);
+      const list = Array.isArray(savedRecipes) ? savedRecipes : [];
+      const inSaved = Boolean(id && list.some((r) => r && String(r.id) === id));
+      const type = isCurated ? 'curated' : (inSaved ? 'saved' : 'discover');
+      const recipeRoute = { type, id, slug: slug ? String(slug) : null, title };
+      let recipeFallback = null;
+      if (!inSaved) {
+        const compactImageUrl =
+          typeof recipe.imageUrl === 'string' && !recipe.imageUrl.startsWith('data:')
+            ? recipe.imageUrl
+            : undefined;
+        recipeFallback = {
+          id,
+          title,
+          ...(slug ? { slug: String(slug), __curatedSlug: String(slug) } : {}),
+          ...(isCurated ? { __isCuratedReadOnly: true } : {}),
+          ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
+          instructions: Array.isArray(recipe.instructions) ? recipe.instructions : [],
+          ...(recipe.servings != null ? { servings: recipe.servings } : {}),
+          ...(recipe.prepTime != null ? { prepTime: recipe.prepTime } : {}),
+          ...(recipe.cookTime != null ? { cookTime: recipe.cookTime } : {}),
+          ...(recipe.totalTime != null ? { totalTime: recipe.totalTime } : {}),
+          ...(recipe.category ? { category: recipe.category } : {}),
+          ...(compactImageUrl ? { imageUrl: compactImageUrl } : {}),
+          ...(recipe.rating != null ? { rating: recipe.rating } : {})
+        };
+      }
+      return { recipeRoute, recipeFallback };
+    }
+
     function startTimerForStep(minutes, btn, stepIndex) {
       window.__cookingTimersAlertApi?.unlockTimerAudio();
       if (window.__cookingTimersApi && typeof stepIndex === 'number') {
+        const timerCtx = buildTimerRecipeContext(currentRecipe);
         const created = window.__cookingTimersApi.startStepTimer({
           recipeId: currentRecipe && currentRecipe.id ? String(currentRecipe.id) : null,
           recipeTitle: currentRecipe && currentRecipe.title ? String(currentRecipe.title) : 'מתכון',
           stepIndex,
           stepLabel: 'שלב ' + (stepIndex + 1),
-          durationMinutes: minutes
+          durationMinutes: minutes,
+          recipeRoute: timerCtx.recipeRoute,
+          recipeFallback: timerCtx.recipeFallback
         });
         if (created && window.__cookingTimersUi) {
           window.__cookingTimersUi.markKnownStatus(created.id, created.status);
@@ -11262,19 +11318,46 @@
       }
     }
 
-    function openRecipeByIdOrTitle(recipeId, recipeTitle, stepIndex) {
-      const list = Array.isArray(savedRecipes) ? savedRecipes : [];
-      let target = null;
-      if (recipeId) {
-        target = list.find((r) => r && String(r.id) === String(recipeId)) || null;
+    function openRecipeByIdOrTitle(recipeId, recipeTitle, stepIndex, timerObj = null) {
+      if ((!Array.isArray(savedRecipes) || savedRecipes.length === 0) && typeof loadSavedRecipesFromStorage === 'function') {
+        loadSavedRecipesFromStorage();
       }
-      if (!target && recipeTitle) {
-        target = list.find((r) => r && r.title === recipeTitle) || null;
+      const list = Array.isArray(savedRecipes) ? savedRecipes : [];
+      const route = timerObj && timerObj.recipeRoute ? timerObj.recipeRoute : null;
+      const effectiveId = recipeId || (route && route.id) || null;
+      const effectiveTitle = recipeTitle || (route && route.title) || '';
+      let target = null;
+      if (effectiveId) {
+        target = list.find((r) => r && String(r.id) === String(effectiveId)) || null;
+      }
+      if (!target && effectiveTitle) {
+        target = list.find((r) => r && r.title === effectiveTitle) || null;
       }
       if (!target && currentRecipe) {
-        const matchesId = recipeId && String(currentRecipe.id) === String(recipeId);
-        const matchesTitle = recipeTitle && currentRecipe.title === recipeTitle;
+        const matchesId = effectiveId && String(currentRecipe.id) === String(effectiveId);
+        const matchesTitle = effectiveTitle && currentRecipe.title === effectiveTitle;
         if (matchesId || matchesTitle) target = currentRecipe;
+      }
+      if (!target && route && route.type === 'curated' && typeof showcaseState !== 'undefined' && Array.isArray(showcaseState.curatedRecipes)) {
+        const curItem = showcaseState.curatedRecipes.find((r) =>
+          r && (
+            (route.slug && r.slug === route.slug) ||
+            (effectiveId && String(r.id) === String(effectiveId)) ||
+            (effectiveTitle && ((r.recipePayload && r.recipePayload.title === effectiveTitle) || r.title === effectiveTitle))
+          )
+        );
+        if (curItem && curItem.recipePayload) {
+          activeCuratedMeta = curItem;
+          target = {
+            ...curItem.recipePayload,
+            __isCuratedReadOnly: true,
+            __curatedSlug: curItem.slug,
+            rating: curItem.rating || curItem.recipePayload.rating || null
+          };
+        }
+      }
+      if (!target && timerObj && timerObj.recipeFallback && typeof timerObj.recipeFallback === 'object' && timerObj.recipeFallback.title) {
+        target = timerObj.recipeFallback;
       }
       if (!target) {
         showToast('המתכון לא נמצא בספרייה', 'warning', '⚠️');
@@ -11287,10 +11370,13 @@
       currentRecipe = target;
       servingMultiplier = 1;
       renderRecipe();
+      if (target.__isCuratedReadOnly && typeof injectCuratedOwnerBannerOnRecipeView === 'function') {
+        injectCuratedOwnerBannerOnRecipeView();
+      }
       switchTab('recipe');
       if (typeof stepIndex === 'number' && Number.isFinite(stepIndex)) {
         setTimeout(() => {
-          const stepEl = document.querySelector(`#recipe-view .step-card[data-step-index="${stepIndex}"]`);
+          const stepEl = document.querySelector(`#panel-recipe .step-card[data-step-index="${stepIndex}"]`);
           if (stepEl && typeof stepEl.scrollIntoView === 'function') {
             stepEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
@@ -11758,12 +11844,15 @@
       triggerWrap.style.display = 'none';
       activeCard.style.display = 'block';
       if (window.__cookingTimersApi && currentRecipe) {
+        const timerCtx = buildTimerRecipeContext(currentRecipe);
         const created = window.__cookingTimersApi.startStepTimer({
           recipeId: currentRecipe.id ? String(currentRecipe.id) : null,
           recipeTitle: currentRecipe.title || 'מתכון',
           stepIndex: kitchenStepIndex,
           stepLabel: 'שלב ' + (kitchenStepIndex + 1),
-          durationMinutes: timerInfo.durationMinutes
+          durationMinutes: timerInfo.durationMinutes,
+          recipeRoute: timerCtx.recipeRoute,
+          recipeFallback: timerCtx.recipeFallback
         });
         if (created && window.__cookingTimersUi) {
           window.__cookingTimersUi.markKnownStatus(created.id, created.status);
