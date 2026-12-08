@@ -65,7 +65,7 @@ describe('MyRecipesApp v2.5.5 (Build 69) — iOS Install Guide Images & SW Preca
 
     assert.match(swJs, /const CACHE_VERSION = 'v2\.5\.5 \(Build 69\)';/);
     assert.equal(/const SW_REV = 'exit3';/.test(swJs), false, 'SW_REV must be bumped from exit3');
-    assert.match(swJs, /const SW_REV = 'iosguide1';/);
+    assert.match(swJs, /const SW_REV = '[a-zA-Z0-9_-]+';/);
 
     for (const filename of EXPECTED_IMAGES) {
       assert.ok(

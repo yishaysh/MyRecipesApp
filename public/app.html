@@ -2920,6 +2920,388 @@
       color: #ffffff;
     }
 
+    /* Global Active-Timer Bar (sticky directly below .top-nav) */
+    #global-timer-bar {
+      position: sticky;
+      top: calc(56px + env(safe-area-inset-top, 0px));
+      z-index: 95;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--surface-card);
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      direction: rtl;
+    }
+
+    #global-timer-bar.is-finished {
+      background: #fef2f2;
+      border-bottom-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    body.dark-theme #global-timer-bar.is-finished,
+    html.dark-theme #global-timer-bar.is-finished {
+      background: #3b1717;
+      border-bottom-color: #7f1d1d;
+      color: #fca5a5;
+    }
+
+    .global-timer-bar-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: right;
+    }
+
+    .global-timer-bar-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .global-timer-bar-time {
+      flex-shrink: 0;
+      font-size: 0.86rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    #global-timer-bar.is-finished .global-timer-bar-time {
+      color: #dc2626;
+    }
+
+    body.dark-theme #global-timer-bar.is-finished .global-timer-bar-time,
+    html.dark-theme #global-timer-bar.is-finished .global-timer-bar-time {
+      color: #fca5a5;
+    }
+
+    .global-timer-bar-more {
+      flex-shrink: 0;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #global-timer-bar.is-finished .global-timer-bar-more {
+      background: #dc2626;
+    }
+
+    /* Foreground Timer Completion Banner */
+    #global-timer-foreground-banner {
+      position: sticky;
+      top: calc(56px + env(safe-area-inset-top, 0px));
+      z-index: 96;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #b91c1c;
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 800;
+      direction: rtl;
+      box-shadow: 0 4px 12px rgba(185, 28, 28, 0.28);
+    }
+
+    .global-timer-fg-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .global-timer-fg-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .global-timer-fg-btn.ack {
+      background: #ffffff;
+      color: #b91c1c;
+    }
+
+    .global-timer-fg-btn.add5 {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    /* Multi-Timer List Modal Items */
+    .global-timer-list-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .global-timer-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .global-timer-list-item.is-finished {
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    body.dark-theme .global-timer-list-item.is-finished,
+    html.dark-theme .global-timer-list-item.is-finished {
+      border-color: #7f1d1d;
+      background: #3b1717;
+    }
+
+    .global-timer-list-jump {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: transparent;
+      border: none;
+      text-align: right;
+      font-family: inherit;
+      color: var(--text);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .global-timer-list-recipe {
+      font-size: 0.9rem;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .global-timer-list-step {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .global-timer-list-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .global-timer-list-time {
+      font-size: 0.85rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    .global-timer-list-item.is-finished .global-timer-list-time {
+      color: #dc2626;
+    }
+
+    body.dark-theme .global-timer-list-item.is-finished .global-timer-list-time,
+    html.dark-theme .global-timer-list-item.is-finished .global-timer-list-time {
+      color: #fca5a5;
+    }
+
+    .global-timer-list-stop {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Per-Step Inline Timer Panel (Recipe View) */
+    .step-timer-panel {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .step-timer-panel.is-finished {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+
+    body.dark-theme .step-timer-panel.is-finished,
+    html.dark-theme .step-timer-panel.is-finished {
+      background: #3b1717;
+      border-color: #7f1d1d;
+    }
+
+    .step-timer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .step-timer-digits {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .step-timer-digits.is-finished {
+      color: #dc2626;
+      border-color: #fca5a5;
+    }
+
+    body.dark-theme .step-timer-digits.is-finished,
+    html.dark-theme .step-timer-digits.is-finished {
+      color: #fca5a5;
+      border-color: #7f1d1d;
+    }
+
+    .step-timer-elapsed {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #b91c1c;
+    }
+
+    body.dark-theme .step-timer-elapsed,
+    html.dark-theme .step-timer-elapsed {
+      color: #fca5a5;
+    }
+
+    .step-timer-adjust-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .step-timer-nudge-btn {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .step-timer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-timer-action-btn {
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .step-timer-action-btn.primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .step-timer-action-btn.danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .step-timer-action-btn.outline {
+      background: var(--surface-card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Library Recipe Card Active Timer Pill */
+    .recipe-timer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(201, 130, 43, 0.14);
+      color: #b45309;
+      border: 1px solid rgba(201, 130, 43, 0.35);
+    }
+
+    .recipe-timer-badge.is-finished {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    body.dark-theme .recipe-timer-badge.is-finished,
+    html.dark-theme .recipe-timer-badge.is-finished {
+      background: #450a0a;
+      color: #fca5a5;
+      border-color: #7f1d1d;
+    }
+
+    #kitchen-step-timer-active-card.is-finished {
+      border-color: #dc2626 !important;
+      background: #2b1215 !important;
+    }
+
     /* Kitchen Mode Fullscreen Modal */
     .kitchen-modal {
       position: fixed;
@@ -3883,6 +4265,16 @@
         </button>
       </div>
     </header>
+    <div id="global-timer-bar" role="region" aria-label="טיימר פעיל" dir="rtl"></div>
+    <div id="global-timer-foreground-banner" role="alert" aria-live="assertive" dir="rtl">
+      <span id="global-timer-fg-text">⏰ הטיימר הסתיים!</span>
+      <div class="global-timer-fg-actions">
+        <button type="button" class="global-timer-fg-btn ack"
+          onclick="window.__cookingTimersUi?.acknowledge(document.getElementById('global-timer-foreground-banner')?.dataset?.timerId)">עצור/אישור</button>
+        <button type="button" class="global-timer-fg-btn add5"
+          onclick="window.__cookingTimersUi?.addFiveMinutes(document.getElementById('global-timer-foreground-banner')?.dataset?.timerId)">הוסף 5 דק'</button>
+      </div>
+    </div>
     <div id="sw-update-banner"
       style="display: none; background: #5E7259; color: #ffffff; padding: 8px 14px; font-size: 0.84rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px;">
       <span>✨ זמינה גרסה חדשה של האפליקציה</span>
@@ -4448,6 +4840,37 @@
               onchange="toggleAutoGroupSuggestions(this.checked)" aria-label="הצעות לסידור אוטומטי"
               style="width: 20px; height: 20px; cursor: pointer;">
           </div>
+          <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px;">
+            <div style="font-size: 0.92rem; font-weight: 800; color: var(--primary);">⏱️ התראות ושמע טיימרים</div>
+            <div class="profile-row">
+              <label for="timer-sound-enabled-toggle" style="font-size: 0.9rem; font-weight: 600; cursor: pointer;">צליל בסיום טיימר</label>
+              <input type="checkbox" id="timer-sound-enabled-toggle" checked
+                onchange="window.__cookingTimersUi?.updateTimerSetting({ soundEnabled: this.checked })"
+                style="width: 20px; height: 20px; cursor: pointer;">
+            </div>
+            <div class="profile-row">
+              <label for="timer-sound-type-select" style="font-size: 0.9rem; font-weight: 600;">סוג צליל</label>
+              <select id="timer-sound-type-select"
+                onchange="window.__cookingTimersUi?.updateTimerSetting({ soundType: this.value })"
+                style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-weight: 700;">
+                <option value="chime">פעמון עדין</option>
+                <option value="bell">צפצוף מטבח</option>
+                <option value="pulse">טון כפול</option>
+              </select>
+            </div>
+            <div class="profile-row" style="gap: 10px;">
+              <label for="timer-sound-volume-slider" style="font-size: 0.9rem; font-weight: 600; flex-shrink: 0;">עוצמת שמע (<span id="timer-sound-volume-label">80%</span>)</label>
+              <input type="range" id="timer-sound-volume-slider" min="0" max="1" step="0.05" value="0.8"
+                oninput="window.__cookingTimersUi?.updateTimerSetting({ volume: Number(this.value) })"
+                style="flex: 1; cursor: pointer;">
+            </div>
+            <button type="button" class="profile-action-btn outline" onclick="window.__cookingTimersUi?.testTimerSound()">
+              <span>🔊 בדוק צליל</span>
+            </button>
+            <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; margin: 0;">
+              באייפון (Safari) התראות קוליות פועלות כשהאפליקציה פתוחה על המסך; במצב רקע הדפדפן עלול לחסום שמע.
+            </p>
+          </div>
           <button type="button" id="replay-onboarding-tour-btn" class="profile-action-btn outline"
             style="margin-top: 10px;" onclick="reopenWelcomeGuide()">
             <span>✨</span>
@@ -4573,18 +4996,38 @@
             style="display: none; background: #0f172a; border-radius: 18px; padding: 16px; border: 1px solid #334155; text-align: center;">
             <div id="kitchen-step-timer-label"
               style="color: #A8B5A0; font-size: 0.9rem; font-weight: 700; margin-bottom: 8px;">⏱️ טיימר לשלב זה</div>
-            <div
-              style="background: #1e293b; border-radius: 14px; padding: 10px 24px; border: 1px solid #334155; display: inline-block; min-width: 160px; margin-bottom: 14px;">
+            <button type="button" onclick="openKitchenTimerManualEdit()" title="לחיצה לעריכת זמן"
+              style="background: #1e293b; border-radius: 14px; padding: 10px 24px; border: 1px solid #334155; display: inline-block; min-width: 160px; margin-bottom: 10px; cursor: pointer;">
               <div id="kitchen-step-timer-digits"
                 style="color: #ffffff; font-size: 2.2rem; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums;">
                 00:00</div>
+            </button>
+            <div id="kitchen-step-timer-elapsed"
+              style="display: none; color: #fca5a5; font-size: 0.9rem; font-weight: 800; margin-bottom: 10px;"></div>
+            <div id="kitchen-step-timer-nudge-row"
+              style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px;">
+              <button type="button" onclick="adjustKitchenModalTimer(-300)"
+                style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">-5 דק'</button>
+              <button type="button" onclick="adjustKitchenModalTimer(-60)"
+                style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">-1 דק'</button>
+              <button type="button" onclick="adjustKitchenModalTimer(60)"
+                style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">+1 דק'</button>
+              <button type="button" onclick="adjustKitchenModalTimer(300)"
+                style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">+5 דק'</button>
+            </div>
+            <div id="kitchen-step-timer-finished-row"
+              style="display: none; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px;">
+              <button type="button" onclick="addFiveMinutesKitchenModalTimer()"
+                style="flex: 1; background: #5E7259; color: #ffffff; border: none; padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; font-weight: 800; cursor: pointer;">הוסף 5 דקות</button>
+              <button type="button" onclick="acknowledgeKitchenModalTimer()"
+                style="flex: 1; background: #dc2626; color: #ffffff; border: none; padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; font-weight: 800; cursor: pointer;">עצור/אישור</button>
             </div>
             <div style="display: flex; gap: 10px; justify-content: center;">
               <button type="button" id="kitchen-step-timer-btn" onclick="toggleKitchenModalTimer()"
-                style="flex: 1; background: #5E7259; color: #ffffff; border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer;">▶️
+                style="flex: 1; background: #5E7259; color: #ffffff; border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer; align-items: center; justify-content: center;">▶️
                 התחל טיימר</button>
-              <button type="button" onclick="resetKitchenModalTimer()"
-                style="background: #3D4239; color: var(--cream); border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;">איפוס</button>
+              <button type="button" id="kitchen-step-timer-reset-btn" onclick="resetKitchenModalTimer()"
+                style="background: #3D4239; color: var(--cream); border: none; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;">איפוס לזמן המקורי</button>
             </div>
           </div>
         </div>
@@ -4604,6 +5047,37 @@
           →</button>
         <button type="button" class="kitchen-nav-btn primary" id="kitchen-next-btn" onclick="nextKitchenStep()">←
           הבא</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Active Timers List Modal -->
+  <div id="global-timer-list-modal" class="app-dialog-backdrop" style="display: none;" role="dialog" aria-modal="true"
+    aria-label="טיימרים פעילים" onclick="if (event.target === this) window.__cookingTimersUi?.closeGlobalTimerListModal()">
+    <div class="app-dialog-card" dir="rtl">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 class="app-dialog-title" style="margin: 0;">⏱️ טיימרים פעילים</h3>
+        <button type="button" onclick="window.__cookingTimersUi?.closeGlobalTimerListModal()" aria-label="סגור"
+          style="background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 4px 10px; font-weight: 800; cursor: pointer;">✕</button>
+      </div>
+      <div id="global-timer-list-items" class="global-timer-list-items"></div>
+    </div>
+  </div>
+
+  <!-- Manual Timer mm:ss Edit Modal -->
+  <div id="timer-manual-edit-modal" class="app-dialog-backdrop" style="display: none; z-index: 10060;" role="dialog"
+    aria-modal="true" aria-label="עריכת זמן טיימר"
+    onclick="if (event.target === this) window.__cookingTimersUi?.closeManualEdit()">
+    <div class="app-dialog-card" dir="rtl">
+      <h3 class="app-dialog-title" style="margin: 0 0 8px 0;">⏱️ עריכת זמן טיימר</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 10px 0;">הזן זמן בפורמט דקות:שניות (למשל 07:30) או דקות שלמות:</p>
+      <input type="text" id="timer-manual-edit-input" inputmode="numeric" placeholder="05:00"
+        onkeydown="if (event.key === 'Enter') window.__cookingTimersUi?.submitManualEdit()"
+        style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.2rem; font-weight: 800; text-align: center; direction: ltr; font-variant-numeric: tabular-nums;">
+      <div id="timer-manual-edit-error" style="display: none; color: #dc2626; font-size: 0.8rem; font-weight: 700; margin-top: 6px;"></div>
+      <div style="display: flex; gap: 8px; margin-top: 14px;">
+        <button type="button" class="app-dialog-btn confirm" onclick="window.__cookingTimersUi?.submitManualEdit()" style="flex: 1;">עדכן זמן</button>
+        <button type="button" class="app-dialog-btn cancel" onclick="window.__cookingTimersUi?.closeManualEdit()" style="flex: 1;">ביטול</button>
       </div>
     </div>
   </div>
@@ -6263,6 +6737,10 @@
         )
           ? window.__v250RatingsUi.renderCardRatingBadge(libRatingSummary)
           : '';
+        const timerBadgeStatus = window.__cookingTimersApi?.hasActiveTimerForRecipe?.(r.id, r.title);
+        const timerBadgeHtml = (timerBadgeStatus && timerBadgeStatus.active)
+          ? `<span class="recipe-timer-badge ${timerBadgeStatus.hasFinished ? 'is-finished' : ''}">${timerBadgeStatus.hasFinished ? '⏰ הזמן תם!' : '⏱️ טיימר פעיל'}</span>`
+          : '';
 
         return `
           <div class="recipe-card" onclick="openSavedRecipe(${originalIdx})" title="לחיצה לצפייה במתכון המלא">
@@ -6278,6 +6756,7 @@
             <div class="recipe-card-body">
               <div class="recipe-card-tags">
                 <span class="badge-category">${escapeHtml(r.category || 'כללי')}</span>
+                ${timerBadgeHtml}
                 ${r.slideIndex ? `<span class="recipe-tag-pill" style="background: rgba(94, 114, 89,0.12); color: var(--primary);" title="${escapeHtml(r.carouselGroupLabel || 'מתכון מקרוסלה')}">📑 ${r.slideIndex}${r.carouselTotal ? '/' + r.carouselTotal : ''}</span>` : ''}
                 ${matchedIn ? `<span class="recipe-tag-pill" style="background: rgba(94, 114, 89,0.12); color: var(--primary);">🔎 נמצא ב${escapeHtml(matchedIn)}</span>` : ''}
                 ${recipeTags.slice(0, 2).map(t => `<span class="recipe-tag-pill">#${escapeHtml(t)}</span>`).join('')}
@@ -7492,14 +7971,16 @@
         <div>
           <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 12px;">👩‍🍳 שלבי ההכנה:</h3>
           ${(currentRecipe.instructions || []).map((inst, sIdx) => `
-            <div class="step-card">
+            <div class="step-card" data-step-index="${sIdx}">
               <div class="step-header">
                 <div class="step-badge">${sIdx + 1}</div>
-                ${inst.durationMinutes ? `
-                  <button type="button" class="timer-btn" onclick="startTimerForStep(${inst.durationMinutes}, this)">
+                ${window.__cookingTimersUi
+                  ? window.__cookingTimersUi.renderStepTimerPanelHtml(currentRecipe, sIdx, inst.durationMinutes)
+                  : (inst.durationMinutes ? `
+                  <button type="button" class="timer-btn" onclick="startTimerForStep(${inst.durationMinutes}, this, ${sIdx})">
                     ⏱️ ${inst.durationMinutes} דק'
                   </button>
-                ` : ''}
+                ` : '')}
               </div>
               <div style="font-size: 1rem; line-height: 1.6; font-weight: 600; color: var(--text);">
                 ${escapeHtml(inst.instruction)}
@@ -8200,7 +8681,24 @@
       return flatIngredients.filter(ing => matchedIds.has(ing.id || ing.name));
     }
 
-    function startTimerForStep(minutes, btn) {
+    function startTimerForStep(minutes, btn, stepIndex) {
+      window.__cookingTimersAlertApi?.unlockTimerAudio();
+      if (window.__cookingTimersApi && typeof stepIndex === 'number') {
+        const created = window.__cookingTimersApi.startStepTimer({
+          recipeId: currentRecipe && currentRecipe.id ? String(currentRecipe.id) : null,
+          recipeTitle: currentRecipe && currentRecipe.title ? String(currentRecipe.title) : 'מתכון',
+          stepIndex,
+          stepLabel: 'שלב ' + (stepIndex + 1),
+          durationMinutes: minutes
+        });
+        if (created && window.__cookingTimersUi) {
+          window.__cookingTimersUi.markKnownStatus(created.id, created.status);
+        }
+        renderRecipe();
+        window.__cookingTimersUi?.renderGlobalTimerBar();
+        if (typeof updateLibraryUI === 'function') updateLibraryUI();
+        return;
+      }
       if (btn.dataset.interval) {
         clearInterval(Number(btn.dataset.interval));
         delete btn.dataset.interval;
@@ -10764,6 +11262,43 @@
       }
     }
 
+    function openRecipeByIdOrTitle(recipeId, recipeTitle, stepIndex) {
+      const list = Array.isArray(savedRecipes) ? savedRecipes : [];
+      let target = null;
+      if (recipeId) {
+        target = list.find((r) => r && String(r.id) === String(recipeId)) || null;
+      }
+      if (!target && recipeTitle) {
+        target = list.find((r) => r && r.title === recipeTitle) || null;
+      }
+      if (!target && currentRecipe) {
+        const matchesId = recipeId && String(currentRecipe.id) === String(recipeId);
+        const matchesTitle = recipeTitle && currentRecipe.title === recipeTitle;
+        if (matchesId || matchesTitle) target = currentRecipe;
+      }
+      if (!target) {
+        showToast('המתכון לא נמצא בספרייה', 'warning', '⚠️');
+        return;
+      }
+      const kitchenModal = document.getElementById('kitchen-modal');
+      if (kitchenModal && kitchenModal.style.display === 'flex') {
+        closeKitchenMode();
+      }
+      currentRecipe = target;
+      servingMultiplier = 1;
+      renderRecipe();
+      switchTab('recipe');
+      if (typeof stepIndex === 'number' && Number.isFinite(stepIndex)) {
+        setTimeout(() => {
+          const stepEl = document.querySelector(`#recipe-view .step-card[data-step-index="${stepIndex}"]`);
+          if (stepEl && typeof stepEl.scrollIntoView === 'function') {
+            stepEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 80);
+      }
+    }
+    window.openRecipeByIdOrTitle = openRecipeByIdOrTitle;
+
     function confirmAndDeleteSavedRecipe(idx, opts = {}) {
       const r = savedRecipes[idx];
       if (!r) return;
@@ -11183,7 +11718,38 @@
       };
     }
 
+    function getCurrentKitchenTimerId() {
+      if (!currentRecipe) return null;
+      if (!window.__cookingTimersApi) return null;
+      return window.__cookingTimersApi.buildTimerId(currentRecipe.id || null, currentRecipe.title || '', kitchenStepIndex);
+    }
+
+    function adjustKitchenModalTimer(deltaSec) {
+      const timerId = getCurrentKitchenTimerId();
+      if (!timerId || !window.__cookingTimersUi) return;
+      window.__cookingTimersUi.adjust(timerId, deltaSec);
+    }
+
+    function addFiveMinutesKitchenModalTimer() {
+      const timerId = getCurrentKitchenTimerId();
+      if (!timerId || !window.__cookingTimersUi) return;
+      window.__cookingTimersUi.addFiveMinutes(timerId);
+    }
+
+    function acknowledgeKitchenModalTimer() {
+      const timerId = getCurrentKitchenTimerId();
+      if (!timerId || !window.__cookingTimersUi) return;
+      window.__cookingTimersUi.acknowledge(timerId);
+    }
+
+    function openKitchenTimerManualEdit() {
+      const timerId = getCurrentKitchenTimerId();
+      if (!timerId || !window.__cookingTimersUi) return;
+      window.__cookingTimersUi.openManualEdit(timerId);
+    }
+
     function activateKitchenModalTimer() {
+      window.__cookingTimersAlertApi?.unlockTimerAudio();
       const step = currentRecipe && currentRecipe.instructions ? currentRecipe.instructions[kitchenStepIndex] : null;
       const timerInfo = getKitchenStepTimerInfo(step);
       const triggerWrap = document.getElementById('kitchen-step-timer-trigger-wrap');
@@ -11191,12 +11757,37 @@
       if (!timerInfo || !triggerWrap || !activeCard) return;
       triggerWrap.style.display = 'none';
       activeCard.style.display = 'block';
+      if (window.__cookingTimersApi && currentRecipe) {
+        const created = window.__cookingTimersApi.startStepTimer({
+          recipeId: currentRecipe.id ? String(currentRecipe.id) : null,
+          recipeTitle: currentRecipe.title || 'מתכון',
+          stepIndex: kitchenStepIndex,
+          stepLabel: 'שלב ' + (kitchenStepIndex + 1),
+          durationMinutes: timerInfo.durationMinutes
+        });
+        if (created && window.__cookingTimersUi) {
+          window.__cookingTimersUi.markKnownStatus(created.id, created.status);
+          window.__cookingTimersUi.syncKitchenModalTimerCard();
+          window.__cookingTimersUi.renderGlobalTimerBar();
+        }
+        if (typeof updateLibraryUI === 'function') updateLibraryUI();
+        return;
+      }
       if (!kitchenModalTimerInterval) {
         toggleKitchenModalTimer();
       }
     }
 
     function toggleKitchenModalTimer() {
+      window.__cookingTimersAlertApi?.unlockTimerAudio();
+      const timerId = getCurrentKitchenTimerId();
+      if (timerId && window.__cookingTimersApi && window.__cookingTimersUi) {
+        const active = window.__cookingTimersApi.getActiveTimers().find((t) => t.id === timerId);
+        if (active) {
+          window.__cookingTimersUi.togglePause(timerId);
+          return;
+        }
+      }
       const step = currentRecipe && currentRecipe.instructions ? currentRecipe.instructions[kitchenStepIndex] : null;
       const timerInfo = getKitchenStepTimerInfo(step);
       const btn = document.getElementById('kitchen-step-timer-btn');
@@ -11250,6 +11841,14 @@
     }
 
     function resetKitchenModalTimer() {
+      const timerId = getCurrentKitchenTimerId();
+      if (timerId && window.__cookingTimersApi && window.__cookingTimersUi) {
+        const active = window.__cookingTimersApi.getActiveTimers().find((t) => t.id === timerId);
+        if (active) {
+          window.__cookingTimersUi.reset(timerId);
+          return;
+        }
+      }
       const step = currentRecipe && currentRecipe.instructions ? currentRecipe.instructions[kitchenStepIndex] : null;
       const timerInfo = getKitchenStepTimerInfo(step);
       const btn = document.getElementById('kitchen-step-timer-btn');
@@ -11441,6 +12040,7 @@
           activeCard.style.display = 'none';
         }
       }
+      window.__cookingTimersUi?.syncKitchenModalTimerCard();
 
       renderKitchenIngredientsPeek();
 
@@ -17618,6 +18218,41 @@
       void ensureCookingTrayModules().catch(() => null);
     }
 
+    let cookingTimersBootPromise = null;
+    function bootCookingTimersModules() {
+      if (cookingTimersBootPromise) return cookingTimersBootPromise;
+      cookingTimersBootPromise = import('/cooking-timers-ui.js')
+        .then((uiMod) => {
+          uiMod.initCookingTimersUi({
+            getCurrentRecipe: () => currentRecipe,
+            getSavedRecipes: () => savedRecipes,
+            getKitchenStepIndex: () => kitchenStepIndex,
+            isKitchenModalOpen: () => {
+              const m = document.getElementById('kitchen-modal');
+              return Boolean(m && m.style.display === 'flex');
+            },
+            openRecipeByIdOrTitle,
+            renderRecipe,
+            updateLibraryUI,
+            updateKitchenStepDisplay,
+            showToast,
+            escapeHtml
+          });
+          if (currentActiveTabId === 'recipe' && currentRecipe) {
+            renderRecipe();
+          }
+          if (typeof updateLibraryUI === 'function') {
+            updateLibraryUI();
+          }
+          return uiMod;
+        })
+        .catch(() => {
+          cookingTimersBootPromise = null;
+          return null;
+        });
+      return cookingTimersBootPromise;
+    }
+
     function reconcileAndSyncCookingTray() {
       if (!window.__cookingTrayApi) return;
       window.__cookingTrayApi.reconcileCookingTray(Array.isArray(savedRecipes) ? savedRecipes : []);
@@ -18457,6 +19092,9 @@
       initLibraryTabSwipe();
       if (typeof bootCookingTrayModules === 'function') {
         bootCookingTrayModules();
+      }
+      if (typeof bootCookingTimersModules === 'function') {
+        bootCookingTimersModules();
       }
       if (typeof bootV250Modules === 'function') {
         void bootV250Modules();

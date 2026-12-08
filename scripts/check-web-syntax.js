@@ -125,7 +125,10 @@ function runSyntaxGate(customTargets) {
       'ingredient-substitutions-data.js',
       'ingredient-substitutions.js',
       'cooking-ingredients-merge.js',
-      'ios-install-guide.js'
+      'ios-install-guide.js',
+      'cooking-timers.js',
+      'cooking-timers-alert.js',
+      'cooking-timers-ui.js'
     ]) {
       const modPath = path.join(REPO_ROOT, 'public', modName);
       if (fs.existsSync(modPath)) {
