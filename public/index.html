@@ -4404,6 +4404,10 @@
             style="display: none; font-size: 0.82rem; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; line-height: 1.5;">
             ב־Safari באייפון: אפשר להוסיף למסך הבית דרך כפתור השיתוף ⬆️ ← <strong>"הוסף למסך הבית"</strong>. (שיתוף ישיר
             מאפליקציות אינו נתמך ב־iOS Safari)
+            <button type="button" id="ios-install-read-more-btn" onclick="openIosInstallGuideModal()"
+              style="background: none; border: none; padding: 0; margin-inline-start: 6px; color: var(--primary); font-family: inherit; font-size: inherit; font-weight: 800; text-decoration: underline; cursor: pointer;">
+              קרא עוד
+            </button>
           </div>
         </div>
 
@@ -5461,6 +5465,17 @@
         }).catch(() => { });
       } else {
         showToast('אפשר להתקין דרך תפריט הדפדפן ("הוספה למסך הבית")', 'info', '📲');
+      }
+    }
+
+    async function openIosInstallGuideModal() {
+      try {
+        const mod = await import('/ios-install-guide.js');
+        if (mod && typeof mod.openIosInstallGuideModal === 'function') {
+          mod.openIosInstallGuideModal();
+        }
+      } catch (_e) {
+        showToast('לא ניתן לטעון את מדריך ההתקנה כרגע', 'error', '⚠️');
       }
     }
 

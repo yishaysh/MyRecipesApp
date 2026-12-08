@@ -14,7 +14,8 @@ const APP_SHELL_URLS = [
   '/cooking-tray.js',
   '/ingredient-substitutions-data.js',
   '/ingredient-substitutions.js',
-  '/cooking-ingredients-merge.js'
+  '/cooking-ingredients-merge.js',
+  '/ios-install-guide.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -109,6 +110,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/ingredient-substitutions-data.js' ||
     url.pathname === '/ingredient-substitutions.js' ||
     url.pathname === '/cooking-ingredients-merge.js' ||
+    url.pathname === '/ios-install-guide.js' ||
     url.pathname.endsWith('.html');
 
   if (isNavigation) {
