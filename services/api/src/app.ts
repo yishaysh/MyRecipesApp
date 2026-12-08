@@ -152,6 +152,19 @@ export function buildApp(): FastifyInstance {
     });
   }
 
+  app.get('/img/ios-install/:file', async (req: any, reply: any) => {
+    const rawFile = String(req.params?.file || '');
+    if (!/^[a-zA-Z0-9_-]+\.png$/.test(rawFile)) {
+      return reply.status(404).send({ error: 'Not found' });
+    }
+    const file = resolvePublicFile(path.join('img', 'ios-install', rawFile));
+    if (!file) return reply.status(404).send({ error: 'Not found' });
+    return reply
+      .type('image/png')
+      .header('Cache-Control', 'public, max-age=86400, must-revalidate')
+      .send(fs.readFileSync(file));
+  });
+
   const sendPwaManifest = async (_req: any, reply: any) => {
     const file = resolvePublicFile('manifest.webmanifest');
     const body = file ? fs.readFileSync(file, 'utf8') : FALLBACK_PWA_MANIFEST;

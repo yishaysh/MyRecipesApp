@@ -1,5 +1,5 @@
 const CACHE_VERSION = 'v2.5.5 (Build 69)';
-const SW_REV = 'exit3';
+const SW_REV = 'iosguide1';
 const CACHE_NAME = 'my-recipes-' + SW_REV + '-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
 const APP_SHELL_URLS = [
   '/app',
@@ -15,10 +15,17 @@ const APP_SHELL_URLS = [
   '/ingredient-substitutions-data.js',
   '/ingredient-substitutions.js',
   '/cooking-ingredients-merge.js',
-  '/ios-install-guide.js'
+  '/ios-install-guide.js',
+  '/img/ios-install/ios-install-step1-light.png',
+  '/img/ios-install/ios-install-step2-light.png',
+  '/img/ios-install/ios-install-step3-light.png',
+  '/img/ios-install/ios-install-step1-dark.png',
+  '/img/ios-install/ios-install-step2-dark.png',
+  '/img/ios-install/ios-install-step3-dark.png'
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_URLS)).catch((err) => {
       console.warn('[SW] Precache failed:', err);
@@ -131,6 +138,7 @@ self.addEventListener('fetch', (event) => {
   // Stale-While-Revalidate for icon and brand assets so updated icons are never stuck
   const isIconOrBrand =
     url.pathname.startsWith('/brand/') ||
+    url.pathname.startsWith('/img/ios-install/') ||
     url.pathname === '/favicon.png' ||
     url.pathname === '/icon-192.png' ||
     url.pathname === '/icon-512.png' ||
