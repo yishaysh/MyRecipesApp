@@ -141,7 +141,7 @@ export function buildApp(): FastifyInstance {
       .send(fs.readFileSync(file, 'utf8'));
   });
 
-  for (const modName of ['recipe-ratings-ui.js', 'library-swipe-track.js', 'neutral-placeholder.js', 'custom-photo.js', 'exit-confirm.js', 'cooking-tray.js', 'ingredient-substitutions-data.js', 'ingredient-substitutions.js', 'cooking-ingredients-merge.js', 'ios-install-guide.js', 'cooking-timers.js', 'cooking-timers-alert.js', 'cooking-timers-ui.js']) {
+  for (const modName of ['recipe-ratings-ui.js', 'library-swipe-track.js', 'neutral-placeholder.js', 'custom-photo.js', 'exit-confirm.js', 'cooking-tray.js', 'ingredient-substitutions-data.js', 'ingredient-substitutions.js', 'cooking-ingredients-merge.js', 'ios-install-guide.js', 'first-run-install-prompt.js', 'cooking-timers.js', 'cooking-timers-alert.js', 'cooking-timers-ui.js']) {
     app.get(`/${modName}`, async (_req, reply) => {
       const file = resolvePublicFile(modName);
       if (!file) return reply.status(404).send({ error: `${modName} not found` });

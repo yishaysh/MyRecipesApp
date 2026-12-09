@@ -1,5 +1,5 @@
 const CACHE_VERSION = 'v2.5.5 (Build 69)';
-const SW_REV = 'timersv2fix1';
+const SW_REV = 'firstinstall1';
 const CACHE_NAME = 'my-recipes-' + SW_REV + '-' + CACHE_VERSION.replace(/[^a-zA-Z0-9._-]+/g, '-');
 const APP_SHELL_URLS = [
   '/app',
@@ -16,6 +16,7 @@ const APP_SHELL_URLS = [
   '/ingredient-substitutions.js',
   '/cooking-ingredients-merge.js',
   '/ios-install-guide.js',
+  '/first-run-install-prompt.js',
   '/cooking-timers.js',
   '/cooking-timers-alert.js',
   '/cooking-timers-ui.js',
@@ -121,6 +122,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/ingredient-substitutions.js' ||
     url.pathname === '/cooking-ingredients-merge.js' ||
     url.pathname === '/ios-install-guide.js' ||
+    url.pathname === '/first-run-install-prompt.js' ||
     url.pathname === '/cooking-timers.js' ||
     url.pathname === '/cooking-timers-alert.js' ||
     url.pathname === '/cooking-timers-ui.js' ||

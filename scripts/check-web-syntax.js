@@ -126,6 +126,7 @@ function runSyntaxGate(customTargets) {
       'ingredient-substitutions.js',
       'cooking-ingredients-merge.js',
       'ios-install-guide.js',
+      'first-run-install-prompt.js',
       'cooking-timers.js',
       'cooking-timers-alert.js',
       'cooking-timers-ui.js'

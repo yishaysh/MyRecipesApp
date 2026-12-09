@@ -7,9 +7,10 @@ const MODAL_ID = 'ios-install-guide-modal';
 const LIGHTBOX_ID = 'ios-install-guide-lightbox';
 
 function isDarkTheme() {
+  if (typeof document === 'undefined') return false;
   return (
-    document.body.classList.contains('dark-theme') ||
-    document.documentElement.classList.contains('dark-theme')
+    document.body?.classList.contains('dark-theme') ||
+    document.documentElement?.classList.contains('dark-theme')
   );
 }
 
@@ -40,7 +41,7 @@ const GUIDE_STEPS = [
   }
 ];
 
-function openImageLightbox(stepNumber, alt) {
+function openImageLightbox(stepNumber, alt, lightboxState = null) {
   const existing = document.getElementById(LIGHTBOX_ID);
   if (existing) existing.remove();
 
@@ -68,7 +69,16 @@ function openImageLightbox(stepNumber, alt) {
     }
     document.removeEventListener('keydown', onLightboxKeyDown);
     lightbox.remove();
+    if (lightboxState) {
+      lightboxState.lightboxEl = null;
+      lightboxState.close = null;
+    }
   };
+
+  if (lightboxState) {
+    lightboxState.lightboxEl = lightbox;
+    lightboxState.close = closeLightbox;
+  }
 
   const onLightboxKeyDown = (e) => {
     if (e.key === 'Escape') {
@@ -81,11 +91,101 @@ function openImageLightbox(stepNumber, alt) {
   lightbox.addEventListener('click', () => closeLightbox());
 }
 
+/**
+ * Render the 3-step illustrated iOS Safari "Add to Home Screen" guide cards.
+ * @param {{ dark?: boolean }} [options]
+ * @returns {string}
+ */
+export function renderIosInstallGuideStepsHtml(options = {}) {
+  const dark = typeof options.dark === 'boolean' ? options.dark : isDarkTheme();
+  return GUIDE_STEPS.map(
+    ({ step, headingHtml, alt }) => `
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px;">
+          <div style="font-weight:800; font-size:0.9rem; margin-bottom:8px; color:var(--text);">${headingHtml}</div>
+          <img
+            data-ios-step="${step}"
+            src="${getStepImageSrc(step, dark)}"
+            alt="${alt}"
+            width="473"
+            height="1024"
+            loading="lazy"
+            decoding="async"
+            style="max-width: 320px; width: 100%; height: auto; display:block; margin:0 auto; border-radius: 16px; border:1px solid var(--border); box-shadow:0 4px 16px rgba(0, 0, 0, 0.12); cursor:zoom-in;"
+          />
+        </div>
+    `
+  ).join('');
+}
+
+/**
+ * Attach live dark-theme image swapping and tap-to-zoom lightbox behavior
+ * to a container rendered with `renderIosInstallGuideStepsHtml()`.
+ * @param {HTMLElement} containerEl
+ * @param {{ lightboxEl?: HTMLElement|null, close?: Function|null }} [lightboxState]
+ * @returns {() => void} cleanup function
+ */
+export function attachIosInstallGuideThemeObserver(containerEl, lightboxState = {}) {
+  if (!containerEl || typeof document === 'undefined') {
+    return () => {};
+  }
+
+  const syncThemeImages = () => {
+    const dark = isDarkTheme();
+    const imgs = [...containerEl.querySelectorAll('img[data-ios-step]')];
+    const lightboxEl = document.getElementById(LIGHTBOX_ID);
+    if (lightboxEl) {
+      imgs.push(...lightboxEl.querySelectorAll('img[data-ios-step]'));
+    }
+    imgs.forEach((img) => {
+      const stepNum = img.getAttribute('data-ios-step');
+      if (!stepNum) return;
+      const nextSrc = getStepImageSrc(stepNum, dark);
+      if (img.getAttribute('src') !== nextSrc) {
+        img.setAttribute('src', nextSrc);
+      }
+    });
+  };
+
+  syncThemeImages();
+
+  const themeObserver = new MutationObserver(syncThemeImages);
+  if (document.body) {
+    themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.documentElement) {
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  const clickHandlers = [];
+  containerEl.querySelectorAll('img[data-ios-step]').forEach((img) => {
+    const onClick = () => {
+      const stepNum = Number(img.getAttribute('data-ios-step'));
+      openImageLightbox(stepNum, img.alt, lightboxState);
+    };
+    img.addEventListener('click', onClick);
+    clickHandlers.push({ img, onClick });
+  });
+
+  return function cleanup() {
+    themeObserver.disconnect();
+    clickHandlers.forEach(({ img, onClick }) => {
+      img.removeEventListener('click', onClick);
+    });
+    if (lightboxState?.close) {
+      lightboxState.close();
+    } else {
+      const activeLightbox = document.getElementById(LIGHTBOX_ID);
+      if (activeLightbox) {
+        window.__appNavStack?.remove?.(LIGHTBOX_ID);
+        activeLightbox.remove();
+      }
+    }
+  };
+}
+
 export function openIosInstallGuideModal() {
   const existing = document.getElementById(MODAL_ID);
   if (existing) existing.remove();
-
-  const initialDark = isDarkTheme();
 
   const overlay = document.createElement('div');
   overlay.id = MODAL_ID;
@@ -95,23 +195,7 @@ export function openIosInstallGuideModal() {
   overlay.style.cssText =
     'position:fixed; inset:0; background:rgba(27, 29, 25, 0.6); backdrop-filter:blur(4px); z-index:9960; display:flex; align-items:center; justify-content:center; padding:16px; direction:rtl;';
 
-  const stepsHtml = GUIDE_STEPS.map(
-    ({ step, headingHtml, alt }) => `
-        <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px;">
-          <div style="font-weight:800; font-size:0.9rem; margin-bottom:8px; color:var(--text);">${headingHtml}</div>
-          <img
-            data-ios-step="${step}"
-            src="${getStepImageSrc(step, initialDark)}"
-            alt="${alt}"
-            width="473"
-            height="1024"
-            loading="lazy"
-            decoding="async"
-            style="width:100%; max-width:320px; height:auto; display:block; margin:0 auto; border-radius:16px; border:1px solid var(--border); box-shadow:0 4px 16px rgba(0, 0, 0, 0.12); cursor:zoom-in;"
-          />
-        </div>
-    `
-  ).join('');
+  const stepsHtml = renderIosInstallGuideStepsHtml();
 
   overlay.innerHTML = `
     <div style="background:var(--surface-card); color:var(--text); border:1px solid var(--border); border-radius:20px; width:min(440px, 100%); max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 18px 48px rgba(0,0,0,0.28);">
@@ -132,34 +216,14 @@ export function openIosInstallGuideModal() {
 
   document.body.appendChild(overlay);
 
-  const syncThemeImages = () => {
-    const dark = isDarkTheme();
-    document
-      .querySelectorAll(`#${MODAL_ID} img[data-ios-step], #${LIGHTBOX_ID} img[data-ios-step]`)
-      .forEach((img) => {
-        const stepNum = img.getAttribute('data-ios-step');
-        if (!stepNum) return;
-        const nextSrc = getStepImageSrc(stepNum, dark);
-        if (img.getAttribute('src') !== nextSrc) {
-          img.setAttribute('src', nextSrc);
-        }
-      });
-  };
-
-  const themeObserver = new MutationObserver(syncThemeImages);
-  themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  const lightboxState = {};
+  const cleanupGuide = attachIosInstallGuideThemeObserver(overlay, lightboxState);
 
   const closeModal = (opts = {}) => {
-    const activeLightbox = document.getElementById(LIGHTBOX_ID);
-    if (activeLightbox) {
-      window.__appNavStack?.remove?.(LIGHTBOX_ID);
-      activeLightbox.remove();
-    }
+    cleanupGuide();
     if (!opts || !opts.fromPopstate) {
       window.__appNavStack?.remove?.(MODAL_ID);
     }
-    themeObserver.disconnect();
     document.removeEventListener('keydown', onKeyDown);
     overlay.remove();
   };
@@ -173,13 +237,6 @@ export function openIosInstallGuideModal() {
 
   window.__appNavStack?.push?.(MODAL_ID, () => closeModal({ fromPopstate: true }));
   document.addEventListener('keydown', onKeyDown);
-
-  overlay.querySelectorAll('img[data-ios-step]').forEach((img) => {
-    img.addEventListener('click', () => {
-      const stepNum = Number(img.getAttribute('data-ios-step'));
-      openImageLightbox(stepNum, img.alt);
-    });
-  });
 
   overlay.querySelector('#ios-guide-close-x')?.addEventListener('click', () => closeModal());
   overlay.querySelector('#ios-guide-done-btn')?.addEventListener('click', () => closeModal());

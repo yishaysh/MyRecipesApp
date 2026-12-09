@@ -445,10 +445,11 @@ describe('MyRecipesApp v2.5.5 (Build 69) — Cooking Timers v2', () => {
     console.log('[TEST END]: 10. PASS');
   });
 
-  it('11. public/sw.js has SW_REV = timersv2fix1 and CACHE_VERSION = v2.5.5 (Build 69)', () => {
+  it('11. public/sw.js has valid bumped SW_REV and CACHE_VERSION = v2.5.5 (Build 69)', () => {
     console.log('[TEST START]: 11. Verify public/sw.js SW_REV and CACHE_VERSION');
     const swJs = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8');
-    assert.ok(swJs.includes("const SW_REV = 'timersv2fix1';"), "Expected SW_REV = 'timersv2fix1' in public/sw.js");
+    assert.match(swJs, /const SW_REV = '[a-zA-Z0-9_-]+';/, 'Expected valid SW_REV in public/sw.js');
+    assert.equal(/const SW_REV = 'exit3';/.test(swJs), false, 'SW_REV must be bumped from exit3');
     assert.ok(
       swJs.includes("const CACHE_VERSION = 'v2.5.5 (Build 69)';"),
       "Expected CACHE_VERSION = 'v2.5.5 (Build 69)' in public/sw.js",

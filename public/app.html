@@ -4792,6 +4792,12 @@
             <span>➕</span>
             <span>הוסף למסך הבית</span>
           </button>
+          <button type="button" class="profile-action-btn" id="permanent-install-guide-btn"
+            onclick="openIosInstallGuideModal()"
+            style="margin-top: 8px; margin-bottom: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border);">
+            <span>📖</span>
+            <span>מדריך התקנה מצולם למסך הבית</span>
+          </button>
           <div id="ios-install-hint"
             style="display: none; font-size: 0.82rem; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; line-height: 1.5;">
             ב־Safari באייפון: אפשר להוסיף למסך הבית דרך כפתור השיתוף ⬆️ ← <strong>"הוסף למסך הבית"</strong>. (שיתוף ישיר
@@ -5941,20 +5947,59 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      window.__deferredInstallPrompt = e;
       const btn = document.getElementById('pwa-install-btn');
       if (btn) btn.style.display = 'flex';
     });
 
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      window.__deferredInstallPrompt = null;
+      try { localStorage.setItem('installPromptSeen', '1'); } catch (_e) { }
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.style.display = 'none';
+    });
+
     function triggerPwaInstall() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice.then(() => {
+      const promptEvent = deferredInstallPrompt || window.__deferredInstallPrompt;
+      if (promptEvent) {
+        promptEvent.prompt();
+        promptEvent.userChoice.then(() => {
           deferredInstallPrompt = null;
+          window.__deferredInstallPrompt = null;
           const btn = document.getElementById('pwa-install-btn');
           if (btn) btn.style.display = 'none';
         }).catch(() => { });
       } else {
         showToast('אפשר להתקין דרך תפריט הדפדפן ("הוספה למסך הבית")', 'info', '📲');
+      }
+    }
+
+    async function maybeShowFirstRunInstallPrompt() {
+      if (isSharedOrAdminEntry() || isExtractInFlight) return;
+      try {
+        if (localStorage.getItem('installPromptSeen') === '1') return;
+      } catch (_e) { }
+      const isStandalone = Boolean(
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator?.standalone === true
+      );
+      if (isStandalone) return;
+      const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+      if (!/iphone|ipad|ipod|android/i.test(ua)) return;
+      try {
+        const mod = await import('/first-run-install-prompt.js');
+        if (mod && typeof mod.openFirstRunInstallPrompt === 'function') {
+          mod.openFirstRunInstallPrompt({
+            getDeferredPrompt: () => deferredInstallPrompt || window.__deferredInstallPrompt,
+            clearDeferredPrompt: () => {
+              deferredInstallPrompt = null;
+              window.__deferredInstallPrompt = null;
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('[FirstRunInstallPrompt] Lazy load failed safely:', err);
       }
     }
 
@@ -17290,6 +17335,7 @@
 
     async function launchWelcomeGuideLazy(options = {}) {
       if (isExtractInFlight) return;
+      if (!options?.force && document.getElementById('first-run-install-modal')) return;
       try {
         if (!welcomeGuideModulePromise) {
           welcomeGuideModulePromise = import('/welcome-guide.js');
@@ -19191,6 +19237,7 @@
       syncAutoGroupSuggestionsToggleUI();
       setTimeout(() => { void refreshOrganizeBookEntryButton(); }, 350);
       registerAppServiceWorker();
+      void maybeShowFirstRunInstallPrompt();
       loadShowcaseAndUserCollections();
       if (window.__appNavStack && typeof window.__appNavStack.ensureSentinel === 'function') {
         setTimeout(() => window.__appNavStack.ensureSentinel(), 60);
