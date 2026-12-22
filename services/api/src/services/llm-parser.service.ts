@@ -1504,7 +1504,7 @@ ${dish.slideText ? `Text read from this slide:\n${dish.slideText}\n` : ''}
 ${captionText ? `General post caption:\n${captionText.slice(0, 500)}\n` : ''}
 
 CRITICAL RULES:
-0. NON-RECIPE GATE: First verify that "${dish.title}" is actually an edible food/drink recipe. If it is NOT a food/drink recipe (e.g. fitness, exercise, stretches, mobility, yoga, skincare, hair care, product promo, meme, or non-cooking content), return ONLY {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית"}. NEVER fabricate food ingredients for a non-food item!
+0. NON-RECIPE GATE: First verify that "${dish.title}" is actually an edible food/drink recipe. If it is NOT a food/drink recipe (e.g. fitness, exercise, stretches, mobility, yoga, skincare, hair care, product promo, meme, or non-cooking content), return ONLY {"isRecipe": false, "nonRecipeReason": "הסבר קצר בעברית"}. NEVER fabricate food ingredients for a non-food item! IMPORTANT: If "${dish.title}" IS a real food dish (e.g. a salad, main dish, dessert) whose slide only lists ingredients or components without preparation steps, it IS a valid recipe — NEVER reject it as a shopping list or return isRecipe: false; instead complete the missing preparation steps per Rule 3 and set "aiCompleted": true.
 1. Extract ONLY the recipe for "${dish.title}". Do NOT merge other dishes from the post.
 2. Read the attached slide image (if provided) carefully: take the dish name from the slide's overlaid title, and ingredients/quantities/steps from the slide's overlaid text.
 3. If the slide lacks exact quantities or full instructions (or no slide image is available), complete the missing quantities/steps accurately using your culinary expertise, set "aiCompleted": true, and include the exact phrase "הושלם ע\"י SousChef AI" in "description".
@@ -1535,7 +1535,7 @@ Return strict JSON:
     const parts: any[] = [{ text: prompt }];
     const [inline, preResolvedModels] = await Promise.all([
       dish.imageUrl && !dish.aiCompleted
-        ? this.fetchImageAsInlinePart(dish.imageUrl, 3500)
+        ? this.fetchImageAsInlinePart(dish.imageUrl, 5000)
         : Promise.resolve(null),
       resolveGeminiModelsToTry(geminiKey),
     ]);
@@ -1543,9 +1543,9 @@ Return strict JSON:
       parts.push({ inlineData: inline });
     }
 
-    const parsed = await this.callGeminiJson(geminiKey, parts, 10000, {
-      preferFast: true,
-      totalBudgetMs: 18000,
+    const parsed = await this.callGeminiJson(geminiKey, parts, 14000, {
+      preferFast: false,
+      totalBudgetMs: 22000,
       preResolvedModels,
     });
     if (parsed?.isRecipe === false) {
