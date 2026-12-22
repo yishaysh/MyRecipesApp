@@ -1013,10 +1013,40 @@ export class LlmParserService {
     }
   }
 
-  private async callGeminiJson(apiKey: string, parts: any[], timeoutMs = 24000): Promise<any> {
-    const modelsToTry = await resolveGeminiModelsToTry(apiKey);
+  private async callGeminiJson(
+    apiKey: string,
+    parts: any[],
+    timeoutMs = 20000,
+    options?: { preferFast?: boolean; totalBudgetMs?: number; preResolvedModels?: string[] }
+  ): Promise<any> {
+    const resolved = options?.preResolvedModels || (await resolveGeminiModelsToTry(apiKey));
+    const envModels = new Set(parseEnvGeminiModels().map((m) => m.toLowerCase()));
+    const modelsToTry = options?.preferFast
+      ? [...resolved].sort((a, b) => {
+          const aEnv = envModels.has(a.toLowerCase()) ? 1 : 0;
+          const bEnv = envModels.has(b.toLowerCase()) ? 1 : 0;
+          if (aEnv !== bEnv) return bEnv - aEnv;
+          const aFast = /lite|2\.0-flash/i.test(a) ? 1 : 0;
+          const bFast = /lite|2\.0-flash/i.test(b) ? 1 : 0;
+          return bFast - aFast;
+        })
+      : resolved;
+
+    const startedAt = Date.now();
+    const totalBudgetMs = options?.totalBudgetMs ?? Math.max(timeoutMs + 8000, 26000);
     let lastError: Error | null = null;
-    for (const model of modelsToTry) {
+
+    for (let idx = 0; idx < modelsToTry.length; idx++) {
+      const model = modelsToTry[idx];
+      const elapsedMs = Date.now() - startedAt;
+      const remainingBudgetMs = totalBudgetMs - elapsedMs;
+      if (idx > 0 && remainingBudgetMs < 3500) {
+        break;
+      }
+      const perModelTimeout = Math.max(
+        3500,
+        Math.min(idx === 0 ? timeoutMs : Math.min(timeoutMs, 8000), remainingBudgetMs)
+      );
       try {
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
         if (shouldDisableThinkingForModel(model)) {
@@ -1029,7 +1059,7 @@ export class LlmParserService {
             contents: [{ parts }],
             generationConfig
           }),
-          signal: AbortSignal.timeout(timeoutMs)
+          signal: AbortSignal.timeout(perModelTimeout)
         });
         if (!res.ok) {
           const errText = await res.text();
@@ -1503,14 +1533,21 @@ Return strict JSON:
 }`;
 
     const parts: any[] = [{ text: prompt }];
-    if (dish.imageUrl && !dish.aiCompleted) {
-      const inline = await this.fetchImageAsInlinePart(dish.imageUrl, 7000);
-      if (inline) {
-        parts.push({ inlineData: inline });
-      }
+    const [inline, preResolvedModels] = await Promise.all([
+      dish.imageUrl && !dish.aiCompleted
+        ? this.fetchImageAsInlinePart(dish.imageUrl, 3500)
+        : Promise.resolve(null),
+      resolveGeminiModelsToTry(geminiKey),
+    ]);
+    if (inline) {
+      parts.push({ inlineData: inline });
     }
 
-    const parsed = await this.callGeminiJson(geminiKey, parts, 24000);
+    const parsed = await this.callGeminiJson(geminiKey, parts, 10000, {
+      preferFast: true,
+      totalBudgetMs: 18000,
+      preResolvedModels,
+    });
     if (parsed?.isRecipe === false) {
       const reasonText = typeof parsed.nonRecipeReason === 'string' ? parsed.nonRecipeReason.trim() : '';
       const reasonCode = inferReasonCodeFromText(`${reasonText}\n${dish.title}\n${dish.slideText || ''}`, sourceUrl);

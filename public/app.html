@@ -10890,15 +10890,8 @@
         updateExtractionProgress(5, '🍽️ מחלץ מתכון 1 מתוך ' + total, chosenDishes[0].title || '');
         syncBackgroundExtractionBanner();
 
-        for (let i = 0; i < total; i++) {
-          const dish = chosenDishes[i];
-          const pctStart = Math.max(5, Math.round((i / total) * 90) + 4);
-          updateExtractionProgress(
-            pctStart,
-            '🍽️ מחלץ מתכון ' + (i + 1) + ' מתוך ' + total,
-            (dish.title || '') + (dish.slideIndex ? ' (שקופית ' + dish.slideIndex + ')' : '')
-          );
-
+        let processedCount = 0;
+        const extractSingleDish = async (dish) => {
           try {
             const res = await fetch('/api/v1/recipes/extract-dish', {
               method: 'POST',
@@ -10924,7 +10917,7 @@
               }
               failedCount++;
               lastErrMsg = errData.message || 'שגיאה בחילוץ המתכון';
-              continue;
+              return;
             }
 
             const data = await res.json();
@@ -10961,14 +10954,26 @@
             }
             failedCount++;
             lastErrMsg = dishErr?.message || 'שגיאה בחילוץ מתכון';
+          } finally {
+            processedCount++;
+            const pctAfter = Math.min(95, Math.round((processedCount / total) * 92) + 3);
+            updateExtractionProgress(
+              pctAfter,
+              '🍽️ חולצו ' + savedBatch.length + ' מתוך ' + totalAllSelected + ' מתכונים',
+              processedCount < total ? 'מחלץ את שאר המנות במקביל...' : 'מסיים ושומר בספר המתכונים...'
+            );
           }
+        };
 
-          const pctAfter = Math.min(95, Math.round(((i + 1) / total) * 92) + 3);
-          updateExtractionProgress(
-            pctAfter,
-            '🍽️ חולצו ' + savedBatch.length + ' מתוך ' + totalAllSelected + ' מתכונים',
-            i + 1 < total ? ('הבא בתור: ' + (chosenDishes[i + 1].title || '')) : 'מסיים ושומר בספר המתכונים...'
-          );
+        // Run dish 0 first so the single batch quota unit is durably charged once, then run remaining dishes in parallel (max 3)
+        if (total > 0) {
+          await extractSingleDish(chosenDishes[0]);
+        }
+        const remainingDishes = chosenDishes.slice(1);
+        const CONCURRENCY = 3;
+        for (let start = 0; start < remainingDishes.length; start += CONCURRENCY) {
+          const chunk = remainingDishes.slice(start, start + CONCURRENCY);
+          await Promise.all(chunk.map((d) => extractSingleDish(d)));
         }
 
         if (savedBatch.length === 0) {

@@ -739,34 +739,40 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         }
       });
 
-      await persistExtractedRecipeImages([recipe]);
+      await Promise.race([
+        persistExtractedRecipeImages([recipe]),
+        new Promise<void>((resolve) => setTimeout(resolve, 4000)),
+      ]);
       storage.save(recipe);
 
-      // Durable server-side cloud save immediately as each batch recipe completes (FIX 1A & 1D)
-      const persistedToCloud = await persistRecipesForAuthenticatedUser(effectiveUserId, [recipe]);
+      // Durable server-side cloud save & quota charge in parallel (FIX 1A & 1D)
+      const shouldChargeQuota = Boolean(effectiveUserId && !alreadyChargedForBatch);
+      const [persistedToCloud] = await Promise.all([
+        persistRecipesForAuthenticatedUser(effectiveUserId, [recipe]),
+        shouldChargeQuota
+          ? SyncService.incrementUsage(effectiveUserId!).then(() => {
+              chargedMultiDishBatches.set(batchQuotaKey, Date.now());
+            })
+          : Promise.resolve(),
+      ]);
+      const quotaCharged = shouldChargeQuota;
 
-      let quotaCharged = false;
-      if (effectiveUserId && !alreadyChargedForBatch) {
-        await SyncService.incrementUsage(effectiveUserId);
-        chargedMultiDishBatches.set(batchQuotaKey, Date.now());
-        quotaCharged = true;
-      }
-
-      // Incrementally record completed & pending dishes in the durable batch job (FIX 1B & 1D)
-      await ExtractionJobService.appendCarouselDishResult({
-        jobId: batchId,
-        ownerUserId: effectiveUserId,
-        dishId,
-        recipe,
-        totalExpected: body.totalSelected || (Array.isArray(body.allDishIds) ? body.allDishIds.length : undefined),
-        allDishIds: Array.isArray(body.allDishIds) ? body.allDishIds : undefined,
-        persistedToCloud,
-        quotaCharged: quotaCharged || alreadyChargedForBatch,
-        sourceUrl,
-        groupLabel: body.groupLabel,
-      });
-
-      const latestUsage = effectiveUserId ? await SyncService.checkUsageLimit(effectiveUserId) : undefined;
+      // Incrementally record completed & pending dishes + fetch latest usage in parallel
+      const [, latestUsage] = await Promise.all([
+        ExtractionJobService.appendCarouselDishResult({
+          jobId: batchId,
+          ownerUserId: effectiveUserId,
+          dishId,
+          recipe,
+          totalExpected: body.totalSelected || (Array.isArray(body.allDishIds) ? body.allDishIds.length : undefined),
+          allDishIds: Array.isArray(body.allDishIds) ? body.allDishIds : undefined,
+          persistedToCloud,
+          quotaCharged: quotaCharged || alreadyChargedForBatch,
+          sourceUrl,
+          groupLabel: body.groupLabel,
+        }),
+        effectiveUserId ? SyncService.checkUsageLimit(effectiveUserId) : Promise.resolve(undefined),
+      ]);
       return reply.send({
         success: true,
         jobId: batchId,
