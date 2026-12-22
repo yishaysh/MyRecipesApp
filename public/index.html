@@ -9285,6 +9285,9 @@
             <button type="button" class="back-btn" onclick="shareShoppingWhatsApp()" style="font-size: 0.8rem; padding: 6px 10px;">
               💬 שיתוף ל-WhatsApp
             </button>
+            <button type="button" id="shop-clear-all-btn" class="back-btn" onclick="clearAllShoppingWeb()" style="font-size: 0.8rem; padding: 6px 10px; color: #b91c1c; border-color: rgba(185, 28, 28, 0.25);">
+              🗑️ נקה הכל
+            </button>
           </div>
         </div>
         ${skippedBanner}
@@ -9489,6 +9492,27 @@
       const items = loadShoppingItems().filter(i => !i.checked);
       saveShoppingItems(items);
       renderShopping();
+    }
+
+    function clearAllShopping() {
+      saveShoppingItems([]);
+      lastSkippedPantryItems = [];
+      renderShopping();
+    }
+
+    function clearAllShoppingWeb() {
+      showAppConfirm({
+        title: 'ניקוי כל רשימת הקניות',
+        text: 'האם למחוק את כל הפריטים מרשימת הקניות?',
+        icon: '🗑️',
+        confirmLabel: 'כן, נקה הכל',
+        cancelLabel: 'ביטול',
+        isDanger: true,
+        onConfirm: function () {
+          clearAllShopping();
+          showToast('רשימת הקניות נוקתה בהצלחה 🛒', 'info', '🧹');
+        }
+      });
     }
 
     function addSkippedPantryItems() {

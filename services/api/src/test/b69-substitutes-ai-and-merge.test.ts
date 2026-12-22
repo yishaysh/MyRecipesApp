@@ -258,7 +258,7 @@ describe('MyRecipesApp v2.5.5 (Build 69) — Substitutions AI Fallback, Static I
   // =========================================================================
   // 3. Backend AI Fallback Endpoint (MOCK_GEMINI_IN_TEST=1)
   // =========================================================================
-  describe('3. Backend POST /api/v1/recipes/ingredient-substitutes (MOCK_GEMINI_IN_TEST=1)', () => {
+  describe('3. Backend POST /api/v1/recipes/ingredient-substitutes (MOCK_GEMINI_IN_TEST=1)', { concurrency: 1 }, () => {
     let app: Awaited<ReturnType<typeof buildApp>>;
     let origFetch: typeof globalThis.fetch;
     let origMockFlag: string | undefined;

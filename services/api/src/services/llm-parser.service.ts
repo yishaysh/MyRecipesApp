@@ -14,6 +14,146 @@ import {
   validateNormalizedCropBox
 } from './image-crop.util.js';
 
+const GEMINI_FAILOVER_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-2.0-flash',
+] as const;
+
+const GEMINI_MODEL_DISCOVERY_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+let cachedDiscoveredFlashModels: { models: string[]; fetchedAt: number } | null = null;
+
+export function resetGeminiModelDiscoveryCacheForTest(): void {
+  cachedDiscoveredFlashModels = null;
+}
+
+function shouldDisableThinkingForModel(model: string): boolean {
+  const m = model.toLowerCase();
+  if (m.includes('lite') || m.startsWith('gemini-2.0-')) return false;
+  return m === 'gemini-flash-latest' || /^gemini-(2\.5|3\.\d+|4\.\d+)-flash\b/.test(m);
+}
+
+function parseEnvGeminiModels(): string[] {
+  const raw = process.env.GEMINI_MODELS;
+  if (!raw || typeof raw !== 'string') return [];
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && /^[a-zA-Z0-9._-]+$/.test(s));
+}
+
+function scoreGeminiFlashModel(modelId: string): number {
+  const m = modelId.toLowerCase();
+  const verMatch = m.match(/^gemini-(\d+)(?:\.(\d+))?/);
+  const major = verMatch ? Number(verMatch[1]) : 0;
+  const minor = verMatch && verMatch[2] ? Number(verMatch[2]) : 0;
+  const isLite = m.includes('lite') ? 0 : 1;
+  const isPreview = m.includes('preview') || m.includes('exp') ? 0 : 1;
+  const isLatestAlias = m.includes('-latest') ? 1 : 0;
+  return major * 10000 + minor * 100 + isPreview * 20 + isLite * 10 + (isLatestAlias ? -5 : 0);
+}
+
+export async function discoverGeminiFlashModels(
+  apiKey: string,
+  options: { forceRefresh?: boolean; allowInTest?: boolean } = {}
+): Promise<string[]> {
+  if (!apiKey) return [];
+  if (
+    (process.env.NODE_ENV === 'test' || process.env.MOCK_GEMINI_IN_TEST === '1') &&
+    !options.allowInTest &&
+    process.env.FORCE_LIVE_MODEL_DISCOVERY_IN_TEST !== '1'
+  ) {
+    return [];
+  }
+
+  const now = Date.now();
+  if (
+    !options.forceRefresh &&
+    cachedDiscoveredFlashModels &&
+    now - cachedDiscoveredFlashModels.fetchedAt < GEMINI_MODEL_DISCOVERY_TTL_MS
+  ) {
+    return cachedDiscoveredFlashModels.models;
+  }
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}&pageSize=100`,
+      { method: 'GET', signal: AbortSignal.timeout(4000) }
+    );
+    if (!res.ok) {
+      return cachedDiscoveredFlashModels?.models || [];
+    }
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const rawList = Array.isArray(data?.models) ? data.models : [];
+    const flashModels = rawList
+      .filter((entry) => {
+        const name = String(entry?.name || '');
+        const methods = Array.isArray(entry?.supportedGenerationMethods)
+          ? entry.supportedGenerationMethods
+          : [];
+        if (!methods.includes('generateContent')) return false;
+        const id = name.replace(/^models\//i, '').toLowerCase();
+        if (!id.startsWith('gemini-') || !id.includes('flash')) return false;
+        if (/(tts|image|audio|thinking|gemini-1\.|live|robotics)/i.test(id)) return false;
+        return true;
+      })
+      .map((entry) => String(entry.name || '').replace(/^models\//i, '').trim())
+      .filter(Boolean);
+
+    const uniqueSorted = Array.from(new Set(flashModels)).sort(
+      (a, b) => scoreGeminiFlashModel(b) - scoreGeminiFlashModel(a)
+    );
+    cachedDiscoveredFlashModels = { models: uniqueSorted, fetchedAt: now };
+    return uniqueSorted;
+  } catch {
+    return cachedDiscoveredFlashModels?.models || [];
+  }
+}
+
+export async function resolveGeminiModelsToTry(apiKey: string): Promise<string[]> {
+  const envModels = parseEnvGeminiModels();
+  const discovered = await discoverGeminiFlashModels(apiKey);
+  const merged = [...envModels, ...discovered, ...GEMINI_FAILOVER_MODELS];
+  return Array.from(new Set(merged));
+}
+
+export async function checkGeminiModelsHealth(
+  apiKey = process.env.GEMINI_API_KEY || '',
+  options: { allowInTest?: boolean } = {}
+): Promise<{
+  ok: boolean;
+  configuredModels: string[];
+  discoveredFlashModels: string[];
+  missingModels: string[];
+}> {
+  const configuredModels = Array.from(new Set([...parseEnvGeminiModels(), ...GEMINI_FAILOVER_MODELS]));
+  if (!apiKey) {
+    return { ok: false, configuredModels, discoveredFlashModels: [], missingModels: [] };
+  }
+  const discoveredFlashModels = await discoverGeminiFlashModels(apiKey, {
+    forceRefresh: true,
+    allowInTest: options.allowInTest,
+  });
+  if (discoveredFlashModels.length === 0) {
+    return { ok: false, configuredModels, discoveredFlashModels: [], missingModels: [] };
+  }
+  const discoveredSet = new Set(discoveredFlashModels.map((m) => m.toLowerCase()));
+  const missingModels = configuredModels.filter((m) => !discoveredSet.has(m.toLowerCase()));
+  if (missingModels.length > 0) {
+    console.warn(`[GEMINI_MODEL_HEALTH] Models not found in ListModels: ${missingModels.join(', ')}`);
+  }
+  return {
+    ok: missingModels.length === 0,
+    configuredModels,
+    discoveredFlashModels: discoveredFlashModels.slice(0, 10),
+    missingModels,
+  };
+}
+
 export interface DiscoveredDish {
   dishId: string;
   slideIndex: number;
@@ -874,17 +1014,12 @@ export class LlmParserService {
   }
 
   private async callGeminiJson(apiKey: string, parts: any[], timeoutMs = 24000): Promise<any> {
-    const modelsToTry = [
-      'gemini-3.5-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-flash-lite-latest',
-      'gemini-flash-latest'
-    ];
+    const modelsToTry = await resolveGeminiModelsToTry(apiKey);
     let lastError: Error | null = null;
     for (const model of modelsToTry) {
       try {
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
-        if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
+        if (shouldDisableThinkingForModel(model)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -1505,19 +1640,14 @@ Return a JSON array of recipes in the following format:
       parts.push(item.part);
     }
 
-    const modelsToTry = [
-      'gemini-3.5-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-flash-lite-latest',
-      'gemini-flash-latest'
-    ];
+    const modelsToTry = await resolveGeminiModelsToTry(apiKey);
 
     let lastError: Error | null = null;
     for (const model of modelsToTry) {
       try {
         console.log(`[LLM_PARSER] Calling Gemini Vision model: ${model}...`);
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
-        if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
+        if (shouldDisableThinkingForModel(model)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -1785,12 +1915,7 @@ ${text}`;
       }
     }
 
-    const modelsToTry = [
-      'gemini-3.5-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-flash-lite-latest',
-      'gemini-flash-latest'
-    ];
+    const modelsToTry = await resolveGeminiModelsToTry(apiKey);
     let lastError: Error | null = null;
 
     for (let modelIdx = 0; modelIdx < modelsToTry.length; modelIdx++) {
@@ -1814,7 +1939,7 @@ ${text}`;
         console.log(`[LLM_PARSER] Calling Gemini model: ${model} (attempt=${attemptNum}, timeoutMs=${modelTimeoutMs})...`);
         const generationConfig: Record<string, any> = { responseMimeType: 'application/json' };
         // Disable hidden thinking tokens on thinking-capable Flash models for fast structured JSON extraction
-        if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
+        if (shouldDisableThinkingForModel(model)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -2908,12 +3033,7 @@ ${text}`;
     const RETRY_BACKOFF_MS = 400;
 
     if (geminiKey) {
-      const modelsToTry = [
-        'gemini-3.5-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-flash-lite-latest',
-        'gemini-flash-latest',
-      ] as const;
+      const modelsToTry = await resolveGeminiModelsToTry(geminiKey);
 
       for (const model of modelsToTry) {
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -2923,7 +3043,7 @@ ${text}`;
               responseMimeType: 'application/json',
               responseSchema: substituteResponseSchema,
             };
-            if (model === 'gemini-3.5-flash' || model === 'gemini-flash-latest') {
+            if (shouldDisableThinkingForModel(model)) {
               generationConfig.thinkingConfig = { thinkingBudget: 0 };
             }
 

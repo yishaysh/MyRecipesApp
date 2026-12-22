@@ -599,7 +599,18 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           jobId: trackedJob.jobId,
         });
       }
-      const message = err?.message || 'לא הצלחנו לחלץ את המתכון מהקישור הזה — ייתכן שהפוסט פרטי, חסום לגישה או שאין בו טקסט מתכון.';
+      const rawMessage = err?.message || '';
+      const isUpstreamBusy = /\b(503|429)\b|high demand|UNAVAILABLE|overloaded/i.test(rawMessage);
+      if (isUpstreamBusy) {
+        return reply.status(503).send({
+          statusCode: 503,
+          error: 'AI_TEMPORARILY_UNAVAILABLE',
+          code: 'AI_TEMPORARILY_UNAVAILABLE',
+          message: 'שירות ה-AI עמוס זמנית כרגע. נסו שוב בעוד מספר שניות.',
+          jobId: trackedJob.jobId,
+        });
+      }
+      const message = rawMessage || 'לא הצלחנו לחלץ את המתכון מהקישור הזה — ייתכן שהפוסט פרטי, חסום לגישה או שאין בו טקסט מתכון.';
       const statusCode = err?.statusCode === 400 ? 400 : 422;
       return reply.status(statusCode).send({
         statusCode,
@@ -790,7 +801,17 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           jobId: batchId,
         });
       }
-      const message = err?.message || 'לא הצלחנו לחלץ את המתכון מהשקופית הזו.';
+      const rawMessage = err?.message || '';
+      if (/\b(503|429)\b|high demand|UNAVAILABLE|overloaded/i.test(rawMessage)) {
+        return reply.status(503).send({
+          statusCode: 503,
+          error: 'AI_TEMPORARILY_UNAVAILABLE',
+          code: 'AI_TEMPORARILY_UNAVAILABLE',
+          message: 'שירות ה-AI עמוס זמנית כרגע. נסו שוב בעוד מספר שניות.',
+          jobId: batchId,
+        });
+      }
+      const message = rawMessage || 'לא הצלחנו לחלץ את המתכון מהשקופית הזו.';
       return reply.status(422).send({
         statusCode: 422,
         error: 'Unprocessable Entity',
@@ -913,6 +934,17 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         { err, message: errMsg, errName: err?.name, elapsedMs, mode: imageBase64 ? 'image' : 'text', jobId: trackedJob.jobId, stack: err?.stack },
         '[EXTRACT_CONTENT] Failed to extract recipe from text/image'
       );
+      const isUpstreamBusy = /\b(503|429)\b|high demand|UNAVAILABLE|overloaded/i.test(errMsg);
+      if (isUpstreamBusy) {
+        return reply.status(503).send({
+          statusCode: 503,
+          error: 'AI_TEMPORARILY_UNAVAILABLE',
+          code: 'AI_TEMPORARILY_UNAVAILABLE',
+          retryable: true,
+          message: 'שירות ה-AI עמוס זמנית כרגע. נסו שוב בעוד מספר שניות.',
+          jobId: trackedJob.jobId,
+        });
+      }
       const isMissingKey = /GEMINI_API_KEY|מפתח ה-AI/i.test(errMsg);
       return reply.status(500).send({
         error: isMissingKey ? 'MISSING_AI_API_KEY' : 'Extraction failed',
@@ -1267,7 +1299,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     ingredientName: z.string().trim().min(1, 'Ingredient name is required').max(120),
     recipeTitle: z.string().trim().max(200).optional(),
     kosherConstraint: z.string().trim().max(40).optional(),
-    activeFilter: z.enum(['closest', 'healthy', 'gf', 'df', 'vegan']).optional(),
+    activeFilter: z.enum(['all', 'closest', 'healthy', 'gf', 'df', 'vegan']).optional(),
   });
 
   const SUBSTITUTE_CACHE_MAX_ENTRIES = 200;
@@ -1360,7 +1392,8 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
     }
 
     const { ingredientName, recipeTitle, kosherConstraint, activeFilter } = parsed.data;
-    const cacheKey = `${ingredientName.toLowerCase()}|${(kosherConstraint || '').toLowerCase()}|${(activeFilter || '').toLowerCase()}`;
+    const effectiveFilter = activeFilter && activeFilter !== 'all' ? activeFilter : undefined;
+    const cacheKey = `${ingredientName.toLowerCase()}|${(kosherConstraint || '').toLowerCase()}|${(effectiveFilter || '').toLowerCase()}`;
 
     const cached = getCachedSubstitute(cacheKey);
     if (cached) {
@@ -1376,7 +1409,7 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
         ingredientName,
         recipeTitle,
         kosherConstraint,
-        activeFilter,
+        activeFilter: effectiveFilter,
       });
       if (Array.isArray(substitutes) && substitutes.length > 0) {
         setCachedSubstitute(cacheKey, substitutes);

@@ -21,6 +21,7 @@ import {
   MissingCloudinaryConfigError,
   runRecipeImageRepair,
 } from '../services/recipe-image-repair.service.js';
+import { checkGeminiModelsHealth } from '../services/llm-parser.service.js';
 
 type AdminUserFilter = 'all' | 'registered' | 'guests' | 'vip';
 
@@ -755,7 +756,11 @@ export async function adminRoutes(fastify: FastifyInstance) {
     }
 
     const results = await ChainCatalogService.syncAllEnabledChains();
-    return { success: true, timestamp: new Date().toISOString(), results };
+    let geminiModelsHealth = null;
+    try {
+      geminiModelsHealth = await checkGeminiModelsHealth();
+    } catch {}
+    return { success: true, timestamp: new Date().toISOString(), results, geminiModelsHealth };
   });
 
   // 4. List mapping suggestions queue

@@ -625,7 +625,10 @@ export async function fetchAiSubstitutes({
         recipeTitle: typeof recipeTitle === 'string' && recipeTitle.trim() ? recipeTitle.trim() : undefined,
         kosherConstraint:
           recipeKosher && recipeKosher !== 'unknown' ? recipeKosher : undefined,
-        activeFilter: typeof activeFilter === 'string' && activeFilter.trim() ? activeFilter.trim() : undefined,
+        activeFilter:
+          typeof activeFilter === 'string' && activeFilter.trim() && activeFilter.trim() !== 'all'
+            ? activeFilter.trim()
+            : undefined,
       }),
       signal,
     });
