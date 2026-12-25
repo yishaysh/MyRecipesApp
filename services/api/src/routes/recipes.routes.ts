@@ -495,7 +495,11 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           }
 
           const recipes = await parser.parseToRecipes(raw, { confirmSaveAnyway });
-          await persistExtractedRecipeImages(recipes);
+          // Cap cover image persistence at 4s so slow external image hosts / Cloudinary never stall extraction
+          await Promise.race([
+            persistExtractedRecipeImages(recipes),
+            new Promise<void>((resolve) => setTimeout(resolve, 4000)),
+          ]);
           for (const r of recipes) {
             storage.save(r);
           }
@@ -503,14 +507,18 @@ export const recipesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance
           let persistedToCloud = false;
           let quotaCharged = trackedJob.quotaCharged;
           if (recipes.length > 0) {
-            await SyncService.saveToGlobalCache(sourceUrl, {
-              recipes,
-              primary: recipes[0],
-              carouselCheckedV199: true,
-            });
-            persistedToCloud = await persistRecipesForAuthenticatedUser(effectiveUserId, recipes);
-            if (effectiveUserId && !quotaCharged) {
-              await SyncService.incrementUsage(effectiveUserId);
+            const shouldChargeQuota = Boolean(effectiveUserId && !quotaCharged);
+            const [, cloudResult] = await Promise.all([
+              SyncService.saveToGlobalCache(sourceUrl, {
+                recipes,
+                primary: recipes[0],
+                carouselCheckedV199: true,
+              }),
+              persistRecipesForAuthenticatedUser(effectiveUserId, recipes),
+              shouldChargeQuota ? SyncService.incrementUsage(effectiveUserId) : Promise.resolve(),
+            ]);
+            persistedToCloud = cloudResult;
+            if (shouldChargeQuota) {
               quotaCharged = true;
             }
           }

@@ -32,7 +32,7 @@ export function resetGeminiModelDiscoveryCacheForTest(): void {
 function shouldDisableThinkingForModel(model: string): boolean {
   const m = model.toLowerCase();
   if (m.includes('lite') || m.startsWith('gemini-2.0-')) return false;
-  return m === 'gemini-flash-latest' || /^gemini-(2\.5|3\.\d+|4\.\d+)-flash\b/.test(m);
+  return m === 'gemini-flash-latest' || /^gemini-(2\.5|3(?:\.\d+)?|4(?:\.\d+)?)-flash\b/.test(m);
 }
 
 function parseEnvGeminiModels(): string[] {
@@ -50,9 +50,11 @@ function scoreGeminiFlashModel(modelId: string): number {
   const major = verMatch ? Number(verMatch[1]) : 0;
   const minor = verMatch && verMatch[2] ? Number(verMatch[2]) : 0;
   const isLite = m.includes('lite') ? 0 : 1;
-  const isPreview = m.includes('preview') || m.includes('exp') ? 0 : 1;
+  const isStable = m.includes('preview') || m.includes('exp') ? 0 : 1;
   const isLatestAlias = m.includes('-latest') ? 1 : 0;
-  return major * 10000 + minor * 100 + isPreview * 20 + isLite * 10 + (isLatestAlias ? -5 : 0);
+  // Always rank stable GA Flash models ahead of preview/experimental models
+  // (e.g. stable gemini-2.5-flash beats gemini-3-flash-preview, while stable gemini-3.0-flash beats gemini-2.5-flash).
+  return isStable * 1000000 + major * 10000 + minor * 100 + isLite * 10 + (isLatestAlias ? -5 : 0);
 }
 
 export async function discoverGeminiFlashModels(
@@ -878,8 +880,8 @@ export class LlmParserService {
           if (geminiKey) {
             const geminiOut = await this.callGeminiApi(geminiKey, raw, combinedText, undefined, {
               attempt,
-              perModelTimeoutMs: 24000,
-              attemptBudgetMs: 38000,
+              perModelTimeoutMs: 14000,
+              attemptBudgetMs: 28000,
             });
             recipe = geminiOut;
             llmVerdict = (geminiOut as any).__llmVerdict;
@@ -907,11 +909,11 @@ export class LlmParserService {
       }
 
       // P1 Validation Pass: check Hebrew word order, ingredient quantity completeness, difficulty/time sanity.
-      // Only run optional polish retry if we still have comfortable serverless time budget (< 45s elapsed).
+      // Only run optional polish retry if we still have fast latency budget (< 20s elapsed).
       if (geminiKey && llmVerdict !== 'unsure') {
         const validationErrors = this.validateRecipeQuality(recipe, raw);
         const stage2ElapsedMs = Date.now() - stage2StartedAt;
-        if (validationErrors.length > 0 && stage2ElapsedMs < 45000) {
+        if (validationErrors.length > 0 && stage2ElapsedMs < 20000) {
           console.warn(
             `[LLM_PARSER] P1 Validation caught ${validationErrors.length} issue(s) at ${stage2ElapsedMs}ms; running 1 bounded polish retry:`,
             validationErrors
@@ -919,8 +921,8 @@ export class LlmParserService {
           try {
             const retried = await this.callGeminiApi(geminiKey, raw, combinedText, validationErrors, {
               attempt: 2,
-              perModelTimeoutMs: 16000,
-              attemptBudgetMs: 18000,
+              perModelTimeoutMs: 11000,
+              attemptBudgetMs: 13000,
             });
             const retryErrors = this.validateRecipeQuality(retried, raw);
             if (retryErrors.length < validationErrors.length) {

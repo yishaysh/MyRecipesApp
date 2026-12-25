@@ -239,6 +239,9 @@ export class ExtractorService {
           signal: AbortSignal.timeout(10000)
         });
         if (htmlRes.ok) {
+          if (htmlRes.url && /^https?:\/\//i.test(htmlRes.url)) {
+            resolvedUrl = htmlRes.url;
+          }
           const html = await htmlRes.text();
           const desc = this.extractMetaContent(html, 'og:description') || this.extractMetaContent(html, 'description');
           if (desc && !captionText.includes(desc)) {
@@ -378,6 +381,9 @@ export class ExtractorService {
           signal: AbortSignal.timeout(10000)
         });
         if (htmlRes.ok) {
+          if (htmlRes.url && /^https?:\/\//i.test(htmlRes.url)) {
+            resolvedUrl = htmlRes.url;
+          }
           const html = await htmlRes.text();
 
           // Try extracting Schema.org JSON-LD structured recipe first (highest quality for recipe blogs)

@@ -10407,9 +10407,61 @@
           throw new Error('לא התקבל מתכון תקין מהשרת');
         }
       } catch (err) {
+        const errMsg = err && err.message ? String(err.message) : '';
+        const isTransientNetworkOrAbort =
+          statusCode === 0 ||
+          (err && err.name === 'AbortError') ||
+          /failed to fetch|networkerror|network request failed|load failed|err_network|aborted|timeout|timed out/i.test(errMsg);
+
+        if (isTransientNetworkOrAbort && clientJobId) {
+          try {
+            const jobHeaders = {};
+            if (currentAuthToken) jobHeaders['Authorization'] = 'Bearer ' + currentAuthToken;
+            const jobRes = await fetch('/api/v1/recipes/extraction-jobs/' + encodeURIComponent(clientJobId), { headers: jobHeaders });
+            if (jobRes.ok) {
+              const jobData = await jobRes.json().catch(() => ({}));
+              const recoveredRecipes = Array.isArray(jobData.recipes) ? jobData.recipes : (jobData.recipe ? [jobData.recipe] : []);
+              if (jobData.status === 'completed' && recoveredRecipes.length > 0) {
+                if (typeof clearPendingExtractJob === 'function') clearPendingExtractJob();
+                let primaryMerged = null;
+                for (let i = recoveredRecipes.length - 1; i >= 0; i--) {
+                  const merged = saveRecipeToStorage(recoveredRecipes[i], {
+                    forceNewEntry: forceReExtract,
+                    preserveEditedDuplicate: forceReExtract,
+                    skipCloudSync: Boolean(jobData.persistedToCloud)
+                  });
+                  if (i === 0) primaryMerged = merged;
+                }
+                const readyRecipe = primaryMerged || recoveredRecipes[0];
+                if (typeof completeExtractionProgress === 'function') {
+                  await completeExtractionProgress('✨ המתכון מוכן!', 'החילוץ הושלם בהצלחה');
+                }
+                if (typeof handleCompletedExtractionNavigation === 'function') {
+                  handleCompletedExtractionNavigation(readyRecipe, recoveredRecipes.length, 'המתכון חולץ בהצלחה! 🍲', clientJobId);
+                } else {
+                  currentRecipe = readyRecipe;
+                  servingMultiplier = 1;
+                  renderRecipe();
+                  switchTab('recipe');
+                  showToast('המתכון חולץ בהצלחה! 🍲', 'success', '🎉');
+                }
+                return;
+              }
+              if (jobData.status === 'pending') {
+                // Server is still finishing; keep pending job so background recovery polling delivers it
+                if (typeof recoverPendingExtractionJob === 'function') {
+                  setTimeout(() => { void recoverPendingExtractionJob('network_drop'); }, 2500);
+                }
+              }
+            }
+          } catch (_recoverErr) {
+            // Keep pending job so visibilitychange/load recovery can still retrieve it
+          }
+        }
+
         keepErrorProgressVisible = true;
         if (typeof stopExtractionProgressOnError === 'function') stopExtractionProgressOnError();
-        if (err && err.name !== 'AbortError' && typeof clearPendingExtractJob === 'function') {
+        if (!isTransientNetworkOrAbort && typeof clearPendingExtractJob === 'function') {
           clearPendingExtractJob();
         }
         showError(friendlyExtractError(err, statusCode), url, true);

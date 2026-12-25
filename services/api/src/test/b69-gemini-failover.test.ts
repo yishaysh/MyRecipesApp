@@ -215,4 +215,41 @@ describe('MyRecipesApp v2.5.5 (Build 69) — Gemini 503 High-Demand Failover QA'
       resetGeminiModelDiscoveryCacheForTest();
     }
   });
+
+  it('6. Stable GA Flash models rank ahead of preview models (e.g. gemini-2.5-flash beats gemini-3-flash-preview)', async () => {
+    console.log('[TEST START]: 6. Stable GA Flash models rank ahead of preview models');
+    resetGeminiModelDiscoveryCacheForTest();
+
+    globalThis.fetch = (async (input: any) => {
+      const url = String(input);
+      if (url.includes('/v1beta/models?')) {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { name: 'models/gemini-3-flash-preview', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-3.1-flash-lite-preview', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    }) as any;
+
+    try {
+      const models = await discoverGeminiFlashModels('test-key', { allowInTest: true });
+      assert.equal(models[0], 'gemini-2.5-flash', 'Expected stable gemini-2.5-flash to rank ahead of preview models');
+      assert.equal(models[1], 'gemini-2.5-flash-lite', 'Expected stable gemini-2.5-flash-lite to rank ahead of preview models');
+      assert.ok(
+        models.indexOf('gemini-2.5-flash') < models.indexOf('gemini-3-flash-preview'),
+        'Preview model must not preempt stable GA model'
+      );
+      console.log('[ASSERT]: Stable models prioritized:', models.join(' > '));
+      console.log('[TEST END]: 6. PASS');
+    } finally {
+      resetGeminiModelDiscoveryCacheForTest();
+    }
+  });
 });
